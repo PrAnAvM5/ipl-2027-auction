@@ -15,7 +15,7 @@
     "monitor": "node scripts/monitor/run.ts"
   },
   "devDependencies": {
-    "@types/node": "22.20.8",
+    "@types/node": "26.6.12",
     "@types/pg": "8.23.1",
     "pg": "8.23.1",
     "supabase": "3.7.0",
