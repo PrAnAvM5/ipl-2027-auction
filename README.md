@@ -3,9 +3,9 @@
 Web app for the IPL 2027 fantasy auction league: retentions, a live auction room
 with RTM and chat, trade windows, and season scoring from real matches.
 
-Stack: Next.js (web app, Vercel) + Supabase (Postgres, Auth, Realtime).
+Stack: Next.js (web app, Vercel) + Supabase (Postgres, Auth, Realtime), hosted in Mumbai.
 All game rules live in the database (`supabase/migrations`), so every screen
-agrees and two bids can never race. See `docs/ARCHITECTURE.md`.
+agrees and two bids can never race. See `docs/ARCHITECTURE.md` and `docs/DECISIONS.md`.
 
 ## Build status
 
