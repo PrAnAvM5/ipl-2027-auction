@@ -25,7 +25,18 @@ Needs Node 22 (`.nvmrc`) and any Postgres 16+ server.
 npm ci
 npm run test:unit
 DATABASE_URL=postgres://postgres@localhost:5432/postgres npm run test:db
+npm run lint
 ```
+
+End-to-end tests drive a production build in a phone-sized browser:
+
+```bash
+npm run build
+npm run test:e2e            # PW_CHANNEL=chrome uses your installed Chrome
+```
+
+With `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` set (from `npx supabase status`)
+and `E2E_EXPECT_DB=1`, they also check the app reaches the database. CI always runs them that way.
 
 ## Run a full local Supabase
 
@@ -34,6 +45,7 @@ Needs Docker.
 ```bash
 npx supabase start          # Postgres, Auth, Realtime, local mail inbox
 npx supabase db reset       # re-applies migrations + supabase/seed.sql
+npm run dev                 # app on http://localhost:3000
 ```
 
 ## Money

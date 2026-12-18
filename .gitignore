@@ -9,3 +9,7 @@ supabase/.temp/
 supabase/.branches/
 *.log
 .DS_Store
+tsconfig.tsbuildinfo
+next-env.d.ts
+playwright-report/
+test-results/

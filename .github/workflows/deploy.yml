@@ -63,6 +63,10 @@ jobs:
       - name: Build and deploy web app
         if: steps.cfg.outputs.ready == 'true' && hashFiles('next.config.*') != ''
         run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "::notice::Vercel is not set up for this environment yet. Database migrated; web deploy skipped."
+            exit 0
+          fi
           VERCEL_ENV=$([ "$IS_PROD" = "true" ] && echo production || echo preview)
           npx vercel@69.5.0 pull --yes --environment=$VERCEL_ENV --token=$VERCEL_TOKEN
           if [ "$IS_PROD" = "true" ]; then
