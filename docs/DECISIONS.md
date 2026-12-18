@@ -13,6 +13,10 @@ Short records of choices that shape the project. Newest last.
 | 7 | 2026-12-18 | Supabase and Vercel functions in Mumbai (ap-south-1 / bom1) | Most players are in India; region is the biggest factor in bid delay | Frankfurt |
 | 8 | 2026-12-18 | Sentry (free plan) for browser and server errors | See the exact error, device and step when a player hits a bug | Vercel logs only |
 | 9 | 2026-12-18 | Staging and production as separate free Supabase projects | Testing never touches real squads; free plan allows two projects | One project with schemas |
+| 10 | 2026-12-18 | RTM is declared in a 20 s window after the timer ends, before SOLD | Bidding finishes normally, nobody is cut out early; satisfies "declare before SOLD" | Declaring at any time during bidding; both |
+| 11 | 2026-12-18 | After RTM, the leading bidder may raise by any amount or keep the price | The rulebook gives one final bid but does not require a raise | Raise required by at least one step |
+| 12 | 2026-12-18 | Retained players are entered by an admin, not auctioned | Fixed prices (18/14/11/18/14, 4 uncapped) are applied exactly, no fake bidding | Host and retaining team bid up to the retention price |
+| 13 | 2026-12-18 | RTM eligibility depends on the player (in that franchise's official squad, not retained), so it applies in every round including the accelerated one | Owner's rule: RTM is tied to the cricketer, not the round | No RTM for unsold players |
 
 ## Staying on free plans
 
