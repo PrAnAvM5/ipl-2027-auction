@@ -49,7 +49,8 @@ require the `Unit tests and types`, `Database rules (integration tests)` and
 | Unit | `tests/unit` | plain TypeScript | `npm run test:unit` |
 | Integration | `tests/db` | a fresh Postgres database per test, with every migration | `npm run test:db` |
 | Compatibility | CI job | a real local Supabase (Docker) | CI only |
-| UI / end-to-end | `tests/e2e` (with the web app) | browser against local Supabase | coming with the UI |
+| UI / end-to-end | `tests/e2e` | a production build in a phone-sized Chrome, against a full local Supabase (auth, realtime) | `npm run build && npm run test:e2e` |
+| Bad networks | `tests/e2e/support/network.ts` | the same, with added delay, low bandwidth or going offline | part of `test:e2e` |
 
 Every bug fix comes with a test that fails before the fix.
 
