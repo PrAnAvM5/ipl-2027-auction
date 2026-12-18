@@ -1,0 +1,301 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { Game } from "./harness";
+
+let g: Game;
+beforeEach(async () => {
+  g = await Game.create();
+});
+afterEach(async () => {
+  await g.close();
+});
+
+const bid = (team: Parameters<Game["as"]>[0], lot: number, lakh: number) =>
+  g.as(team, `select place_bid($1, $2)`, [lot, lakh]);
+const bidErr = (team: Parameters<Game["as"]>[0], lot: number, lakh: number) =>
+  g.err(team, `select place_bid($1, $2)`, [lot, lakh]);
+
+describe("bidding", () => {
+  it("opens at the base price and enforces increments", async () => {
+    const lot = await g.startLotFor("Ben Stokes"); // capped, base 2 Cr
+    expect(await bidErr("DC", lot, 150)).toBe("bid_too_low");
+    await bid("DC", lot, 200);
+    expect(await bidErr("GT", lot, 220)).toBe("bid_too_low"); // +50 lakh at or above 2 Cr
+    await bid("GT", lot, 250);
+    expect(await bidErr("GT", lot, 300)).toBe("already_leading");
+    const l = await g.lot(lot);
+    expect(l.current_lakh).toBe(250);
+    expect(l.leader_id).toBe(g.pid("GT"));
+  });
+
+  it("uses 25 lakh steps below 2 Cr", async () => {
+    const lot = await g.startLotFor("Siddharth Joon"); // uncapped, base 30 lakh
+    await bid("DC", lot, 30);
+    expect(await bidErr("GT", lot, 50)).toBe("bid_too_low");
+    await bid("GT", lot, 55);
+  });
+
+  it("lets exactly one of two simultaneous bids win", async () => {
+    const lot = await g.startLotFor("Ben Stokes");
+    const results = await Promise.allSettled([bid("DC", lot, 200), bid("GT", lot, 200), bid("KKR", lot, 200)]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    const losers = results.filter((r) => r.status === "rejected") as PromiseRejectedResult[];
+    for (const r of losers) expect(r.reason.message).toBe("bid_too_low");
+  });
+
+  it("resets the timer on each bid and rejects bids after time is up", async () => {
+    const lot = await g.startLotFor("Ben Stokes");
+    await g.q(`update lots set deadline = clock_timestamp() + interval '2 seconds' where id = $1`, [lot]);
+    await bid("DC", lot, 200);
+    const l = await g.lot(lot);
+    const left = (new Date(l.deadline).getTime() - Date.now()) / 1000;
+    expect(left).toBeGreaterThan(25); // reset to the 30 s timer
+    await g.expire(lot);
+    expect(await bidErr("GT", lot, 250)).toBe("time_up");
+  });
+
+  it("sells to the leader when the timer runs out and charges the purse", async () => {
+    const lot = await g.startLotFor("Ben Stokes");
+    await bid("DC", lot, 200);
+    await bid("GT", lot, 450);
+    await g.expire(lot);
+    await g.as("KKR", `select tick($1)`, [lot]); // any participant may advance an expired lot
+    const l = await g.lot(lot);
+    expect(l.status).toBe("sold");
+    expect(l.sold_to).toBe(g.pid("GT"));
+    expect(await g.purse("GT")).toBe(12000 - 450);
+    const [o] = await g.q(`select * from ownerships where player_id = $1 and valid_to is null`, [l.player_id]);
+    expect(o.participant_id).toBe(g.pid("GT"));
+  });
+
+  it("tick does nothing before the deadline", async () => {
+    const lot = await g.startLotFor("Ben Stokes");
+    await g.as("KKR", `select tick($1)`, [lot]);
+    expect((await g.lot(lot)).status).toBe("live");
+  });
+
+  it("marks a lot unsold when nobody bids", async () => {
+    const lot = await g.startLotFor("Ben Stokes");
+    await g.as("CSK", `select host_hammer()`);
+    expect((await g.lot(lot)).status).toBe("unsold");
+  });
+});
+
+describe("squad limits", () => {
+  it("blocks overseas bids once a team has 8 overseas players", async () => {
+    const overseas = await g.q(
+      `select id from auction_pool where is_overseas and name <> 'Ben Stokes' order by id limit 8`,
+    );
+    for (const p of overseas) {
+      await g.as("CSK", `select admin_assign_player($1, $2, 0)`, [p.id, g.pid("PBKS")]);
+    }
+    const lot = await g.startLotFor("Ben Stokes");
+    expect(await bidErr("PBKS", lot, 200)).toBe("overseas_full");
+    await g.as("CSK", `select host_hammer()`);
+    const lot2 = await g.startLotFor("Siddharth Joon");
+    await bid("PBKS", lot2, 30); // Indian players are still fine
+  });
+
+  it("blocks all bids once a team has 25 players", async () => {
+    const players = await g.q(`select id from auction_pool where not is_overseas and name <> 'Siddharth Joon' order by id limit 25`);
+    for (const p of players) await g.as("CSK", `select admin_assign_player($1, $2, 0)`, [p.id, g.pid("RR")]);
+    const lot = await g.startLotFor("Siddharth Joon");
+    expect(await bidErr("RR", lot, 30)).toBe("squad_full");
+  });
+
+  it("keeps enough purse to complete an 18-player squad", async () => {
+    await g.as("CSK", `select admin_adjust_purse($1, -11000, 'test')`, [g.pid("GT")]); // 10 Cr left, 0 players
+    const lot = await g.startLotFor("Ben Stokes");
+    await bid("DC", lot, 200);
+    // Reserve after buying = 17 more players x 30 lakh = 510 lakh, so max bid is 490.
+    expect(await bidErr("GT", lot, 500)).toBe("insufficient_purse");
+    await bid("GT", lot, 475);
+    const [ss] = await g.q(`select max_bid_lakh from squad_summary where participant_id = $1`, [g.pid("GT")]);
+    expect(ss.max_bid_lakh).toBe(490);
+  });
+});
+
+describe("host controls", () => {
+  it("pauses and resumes with the remaining time", async () => {
+    const lot = await g.startLotFor("Ben Stokes");
+    await g.as("CSK", `select host_pause()`);
+    expect(await bidErr("DC", lot, 200)).toBe("lot_not_open");
+    const paused = await g.lot(lot);
+    expect(paused.paused_remaining_ms).toBeGreaterThan(25_000);
+    await g.as("CSK", `select host_resume()`);
+    const l = await g.lot(lot);
+    expect(l.status).toBe("live");
+    await bid("DC", lot, 200);
+  });
+
+  it("only accepts 10, 20, 30 or 60 second timers", async () => {
+    const lot = await g.startLotFor("Ben Stokes");
+    expect(await g.err("CSK", `select host_set_timer(15)`)).toBe("invalid_timer");
+    await g.as("CSK", `select host_set_timer(10)`);
+    const l = await g.lot(lot);
+    expect(l.timer_seconds).toBe(10);
+    const left = (new Date(l.deadline).getTime() - Date.now()) / 1000;
+    expect(left).toBeLessThanOrEqual(10);
+    const [st] = await g.q(`select default_timer_seconds from auction_state`);
+    expect(st.default_timer_seconds).toBe(10);
+  });
+
+  it("keeps host actions for the admin only", async () => {
+    await g.startLotFor("Ben Stokes");
+    for (const fn of ["host_pause()", "host_hammer()", "admin_undo_last()", "host_set_timer(20)"]) {
+      expect(await g.err("DC", `select ${fn}`)).toBe("admin_only");
+    }
+  });
+
+  it("allows only one lot on the block at a time", async () => {
+    await g.startLotFor("Ben Stokes");
+    await expect(g.startLotFor("Siddharth Joon")).rejects.toThrow("lot_in_progress");
+  });
+});
+
+describe("RTM", () => {
+  async function setupRtm() {
+    await g.as("CSK", `select admin_set_rtm_cards($1, 1)`, [g.pid("MI")]);
+    const lot = await g.startLotFor("Rohit Sharma"); // real IPL team: MI
+    await bid("RR", lot, 200);
+    await bid("DC", lot, 500);
+    await g.as("CSK", `select host_hammer()`);
+    return lot;
+  }
+
+  it("offers RTM to the player's IPL franchise after the hammer", async () => {
+    const lot = await setupRtm();
+    const l = await g.lot(lot);
+    expect(l.status).toBe("rtm_offer");
+    expect(l.rtm_holder_id).toBe(g.pid("MI"));
+  });
+
+  it("claim, raise, match: holder gets the player at the raised price", async () => {
+    const lot = await setupRtm();
+    expect(await g.err("RR", `select rtm_respond(true)`)).toBe("not_rtm_holder");
+    await g.as("MI", `select rtm_respond(true)`);
+    await g.as("DC", `select rtm_raise(700)`);
+    await g.as("MI", `select rtm_decide(true)`);
+    const l = await g.lot(lot);
+    expect(l.status).toBe("sold");
+    expect(l.sold_to).toBe(g.pid("MI"));
+    expect(l.sold_via).toBe("rtm");
+    expect(await g.purse("MI")).toBe(12000 - 700);
+    expect(await g.purse("DC")).toBe(12000);
+    const [mi] = await g.q(`select rtm_cards from participants where id = $1`, [g.pid("MI")]);
+    expect(mi.rtm_cards).toBe(0);
+  });
+
+  it("holder passes after the raise: buyer pays the raised price", async () => {
+    const lot = await setupRtm();
+    await g.as("MI", `select rtm_respond(true)`);
+    await g.as("DC", `select rtm_raise(650)`);
+    await g.as("MI", `select rtm_decide(false)`);
+    const l = await g.lot(lot);
+    expect(l.sold_to).toBe(g.pid("DC"));
+    expect(await g.purse("DC")).toBe(12000 - 650);
+  });
+
+  it("declined or lapsed RTM sells to the highest bidder", async () => {
+    const lot = await setupRtm();
+    await g.expire(lot);
+    await g.as("KKR", `select tick($1)`, [lot]);
+    const l = await g.lot(lot);
+    expect(l.status).toBe("sold");
+    expect(l.sold_to).toBe(g.pid("DC"));
+    expect(l.sold_lakh).toBe(500);
+  });
+
+  it("is not offered when the franchise has no RTM card", async () => {
+    const lot = await g.startLotFor("Rohit Sharma");
+    await bid("DC", lot, 200);
+    await g.as("CSK", `select host_hammer()`);
+    expect((await g.lot(lot)).status).toBe("sold");
+  });
+});
+
+describe("undo", () => {
+  it("undoes a bid and restores the previous leader, paused", async () => {
+    const lot = await g.startLotFor("Ben Stokes");
+    await bid("DC", lot, 200);
+    await bid("GT", lot, 250);
+    await g.as("CSK", `select admin_undo_last()`);
+    const l = await g.lot(lot);
+    expect(l.current_lakh).toBe(200);
+    expect(l.leader_id).toBe(g.pid("DC"));
+    expect(l.status).toBe("paused");
+    await g.as("CSK", `select host_resume()`);
+    await bid("GT", lot, 250);
+  });
+
+  it("undoes a sale: refunds the purse and removes the player", async () => {
+    const lot = await g.startLotFor("Ben Stokes");
+    await bid("DC", lot, 200);
+    await g.as("CSK", `select host_hammer()`);
+    expect(await g.purse("DC")).toBe(11800);
+    await g.as("CSK", `select admin_undo_last()`);
+    expect(await g.purse("DC")).toBe(12000);
+    const l = await g.lot(lot);
+    expect(l.status).toBe("paused");
+    expect(l.paused_from).toBe("live");
+    expect(await g.q(`select 1 from ownerships where player_id = $1 and valid_to is null`, [l.player_id])).toHaveLength(0);
+  });
+
+  it("undoes an RTM match and gives the card back", async () => {
+    await g.as("CSK", `select admin_set_rtm_cards($1, 1)`, [g.pid("MI")]);
+    const lot = await g.startLotFor("Rohit Sharma");
+    await bid("DC", lot, 300);
+    await g.as("CSK", `select host_hammer()`);
+    await g.as("MI", `select rtm_respond(true)`);
+    await g.as("DC", `select rtm_raise()`);
+    await g.as("MI", `select rtm_decide(true)`);
+    await g.as("CSK", `select admin_undo_last()`);
+    const [mi] = await g.q(`select rtm_cards, purse_lakh from participants where id = $1`, [g.pid("MI")]);
+    expect(mi).toEqual({ rtm_cards: 1, purse_lakh: 12000 });
+    expect((await g.lot(lot)).paused_from).toBe("rtm_decide");
+  });
+
+  it("can step all the way back to before the lot started", async () => {
+    const lot = await g.startLotFor("Ben Stokes");
+    await bid("DC", lot, 200);
+    await g.as("CSK", `select admin_undo_last()`);
+    await g.as("CSK", `select admin_undo_last()`);
+    expect((await g.lot(lot)).status).toBe("queued");
+    expect(await g.err("CSK", `select admin_undo_last()`)).toBe("nothing_to_undo");
+  });
+});
+
+describe("realtime and chat", () => {
+  it("broadcasts lot changes, squads and chat on the private auction channel", async () => {
+    const lot = await g.startLotFor("Ben Stokes");
+    await bid("DC", lot, 200);
+    await g.as("CSK", `select host_hammer()`);
+    await g.as("GT", `select send_chat('well bought')`);
+    const msgs = await g.q(`select event, payload, private from realtime.messages where topic = 'auction' order by id`);
+    const lotMsgs = msgs.filter((m) => m.event === "lot");
+    expect(lotMsgs.at(-1).payload.status).toBe("sold");
+    expect(lotMsgs.at(-1).payload.server_now).toBeTypeOf("number");
+    expect(msgs.some((m) => m.event === "squad" && m.payload.participant_id === g.pid("DC"))).toBe(true);
+    const chat = msgs.find((m) => m.event === "chat");
+    expect(chat.payload).toMatchObject({ body: "well bought", franchise_code: "GT" });
+    expect(msgs.every((m) => m.private)).toBe(true);
+  });
+
+  it("rejects empty or very long chat messages", async () => {
+    expect(await g.err("GT", `select send_chat('   ')`)).toMatch(/check constraint/);
+    expect(await g.err("GT", `select send_chat($1)`, ["x".repeat(501)])).toMatch(/check constraint/);
+  });
+});
+
+describe("access control", () => {
+  it("blocks direct writes to tables", async () => {
+    expect(await g.err("DC", `update participants set purse_lakh = 99999`)).toMatch(/permission denied/);
+    expect(await g.err("DC", `insert into bids (lot_id, participant_id, amount_lakh, event_id) values (1, $1, 1, 1)`, [g.pid("DC")])).toMatch(
+      /permission denied/,
+    );
+  });
+
+  it("lets participants read squads and purses", async () => {
+    const rows = await g.as<any[]>("DC", `select * from squad_summary order by franchise_code`);
+    expect(rows).toHaveLength(10);
+  });
+});
