@@ -106,3 +106,11 @@ the service-role key never leaves the server.
 3. Push to `main` (staging) or tag (production); the workflow applies migrations.
 4. Run `scripts/bootstrap_admin.sql` once in that project's SQL editor.
 5. Log in with the admin email and add the other participants in the app.
+
+## Where the web app's public settings come from
+
+`NEXT_PUBLIC_APP_ENV`, `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are injected by the
+Deploy workflow from the GitHub environment's variables (`SUPABASE_URL`, `SUPABASE_ANON_KEY`), not read from
+Vercel. Vercel gives values marked *Sensitive* to outside builds as the text `[SENSITIVE]`, which once shipped a
+build that could not reach its database. `scripts/check_public_config.mjs` stops the deploy if any of the three is
+missing or malformed.
