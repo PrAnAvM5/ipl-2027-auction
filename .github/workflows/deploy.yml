@@ -34,16 +34,16 @@ jobs:
         run: |
           if [ -n "$DB_URL" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"
           else echo "::notice::No Supabase project configured for this environment yet. Skipping deploy."; fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.cfg.outputs.ready == 'true'
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: steps.cfg.outputs.ready == 'true'
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
         if: steps.cfg.outputs.ready == 'true'
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v3
         if: steps.cfg.outputs.ready == 'true'
         with:
           version: 3.7.0
