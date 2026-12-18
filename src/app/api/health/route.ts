@@ -20,6 +20,8 @@ export async function GET() {
     if (!res.ok) return NextResponse.json({ ...body, ok: false, db: `http_${res.status}` }, { status: 503 });
     return NextResponse.json({ ...body, db: "ok", dbMs: Date.now() - started, health: await res.json() });
   } catch (e) {
-    return NextResponse.json({ ...body, ok: false, db: (e as Error).name }, { status: 503 });
+    // The message says what went wrong (bad URL, timeout, refused) without exposing any key.
+    const err = e as Error;
+    return NextResponse.json({ ...body, ok: false, db: err.name, error: err.message.slice(0, 200) }, { status: 503 });
   }
 }
