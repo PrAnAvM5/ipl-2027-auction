@@ -1,0 +1,26 @@
+# Decision log
+
+Short records of choices that shape the project. Newest last.
+
+| # | Date | Decision | Why | Alternatives considered |
+| --- | --- | --- | --- | --- |
+| 1 | 2026-12-18 | Next.js on Vercel + Supabase (Postgres, Auth, Realtime) | One free stack covering database, login, live updates and hosting | Custom Node + Socket.IO server; Firebase |
+| 2 | 2026-12-18 | All game rules in Postgres functions; tables read-only to clients | One source of truth, row locks stop bid races, rules tested directly | Rules in an API server |
+| 3 | 2026-12-18 | Money as integer lakhs | No floating-point rounding errors | Decimal crore values |
+| 4 | 2026-12-18 | Realtime via broadcast from database on one private channel | Lowest latency, one message per change with the full row | Postgres changes subscriptions |
+| 5 | 2026-12-18 | Public GitHub repo | Unlimited free Actions minutes, so hourly monitoring fits; no secrets in the repo | Private repo with monitoring every 3 hours |
+| 6 | 2026-12-18 | Google sign-in | Free, no email rate limits, one tap on phones | Email magic links (free tier sends ~2 per hour), Resend SMTP, admin-set passwords |
+| 7 | 2026-12-18 | Supabase and Vercel functions in Mumbai (ap-south-1 / bom1) | Most players are in India; region is the biggest factor in bid delay | Frankfurt |
+| 8 | 2026-12-18 | Sentry (free plan) for browser and server errors | See the exact error, device and step when a player hits a bug | Vercel logs only |
+| 9 | 2026-12-18 | Staging and production as separate free Supabase projects | Testing never touches real squads; free plan allows two projects | One project with schemas |
+
+## Staying on free plans
+
+| Service | Free limit | Our expected use |
+| --- | --- | --- |
+| Supabase | 2 projects, 500 MB database, 200 concurrent realtime connections, 2 M realtime messages a month; pauses after 7 days idle | 2 projects, under 10 MB, 11 connections, a few thousand messages per auction; the hourly monitor prevents pausing |
+| Vercel Hobby | Non-commercial use, generous bandwidth | A private game among friends |
+| GitHub Actions | Unlimited minutes on public repos | CI on every PR, hourly monitor |
+| Sentry Developer | 5,000 errors a month | A handful |
+
+None of these accounts need a payment method, so nothing can be billed by surprise.
