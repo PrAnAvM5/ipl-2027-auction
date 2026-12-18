@@ -1,0 +1,57 @@
+// Scheduled health check (see .github/workflows/monitor.yml).
+// Exits 1 with a readable summary when something is wrong.
+import { evaluate, type HealthReport } from "./evaluate.ts";
+
+const { SUPABASE_URL, SUPABASE_ANON_KEY, APP_URL } = process.env;
+
+async function timed<T>(fn: () => Promise<T>): Promise<[T, number]> {
+  const start = performance.now();
+  const value = await fn();
+  return [value, Math.round(performance.now() - start)];
+}
+
+async function main(): Promise<number> {
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+    console.log("Monitor not configured for this environment yet (SUPABASE_URL / SUPABASE_ANON_KEY missing). Skipping.");
+    return 0;
+  }
+  const problems: string[] = [];
+
+  try {
+    const [res, ms] = await timed(() =>
+      fetch(`${SUPABASE_URL}/rest/v1/rpc/health_check`, {
+        method: "POST",
+        headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, "Content-Type": "application/json" },
+        body: "{}",
+        signal: AbortSignal.timeout(10_000),
+      }),
+    );
+    if (!res.ok) {
+      problems.push(`health_check returned HTTP ${res.status}: ${await res.text()}`);
+    } else {
+      const report = (await res.json()) as HealthReport;
+      console.log(`Database OK in ${ms} ms:`, JSON.stringify(report));
+      problems.push(...evaluate(report, ms, Date.now()));
+    }
+  } catch (e) {
+    problems.push(`Database unreachable: ${(e as Error).message}`);
+  }
+
+  if (APP_URL) {
+    try {
+      const [res, ms] = await timed(() => fetch(APP_URL, { signal: AbortSignal.timeout(10_000) }));
+      if (!res.ok) problems.push(`Web app returned HTTP ${res.status}.`);
+      else console.log(`Web app OK in ${ms} ms`);
+    } catch (e) {
+      problems.push(`Web app unreachable: ${(e as Error).message}`);
+    }
+  }
+
+  if (problems.length) {
+    console.log("PROBLEMS:\n- " + problems.join("\n- "));
+    return 1;
+  }
+  return 0;
+}
+
+process.exit(await main());

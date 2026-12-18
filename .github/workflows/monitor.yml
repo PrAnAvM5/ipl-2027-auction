@@ -1,0 +1,61 @@
+name: Monitor
+
+# Hourly health check of staging and production. Also keeps free-tier Supabase
+# projects active (they pause after a week without traffic).
+# Run it by hand (Actions > Monitor > Run workflow) before and during an auction.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    name: Check ${{ matrix.environment }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: [staging, production]
+    environment: ${{ matrix.environment }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Health check
+        id: health
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          APP_URL: ${{ vars.APP_URL }}
+        run: node scripts/monitor/run.ts 2>&1 | tee monitor.log; exit ${PIPESTATUS[0]}
+
+      # One open issue per environment; later failures add a comment instead of a new issue.
+      - name: Open or update incident issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ENVIRONMENT: ${{ matrix.environment }}
+        run: |
+          TITLE="Monitor failing: $ENVIRONMENT"
+          BODY=$(printf 'Run: %s/%s/actions/runs/%s\n\n```\n%s\n```' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$(tail -n 30 monitor.log)")
+          NUM=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number --jq '.[0].number')
+          if [ -n "$NUM" ]; then
+            gh issue comment "$NUM" --body "$BODY"
+          else
+            gh issue create --title "$TITLE" --body "$BODY"
+          fi
+
+      - name: Close incident issue when healthy again
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ENVIRONMENT: ${{ matrix.environment }}
+        run: |
+          NUM=$(gh issue list --state open --search "in:title \"Monitor failing: $ENVIRONMENT\"" --json number --jq '.[0].number')
+          if [ -n "$NUM" ]; then gh issue close "$NUM" --comment "Healthy again: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; fi
