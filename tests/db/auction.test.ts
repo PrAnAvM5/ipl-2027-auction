@@ -205,6 +205,27 @@ describe("RTM", () => {
     expect(l.sold_lakh).toBe(500);
   });
 
+  it("gives the buyer the player at once if the holder cannot afford the raise", async () => {
+    const lot = await setupRtm(); // DC leads at 5 Cr, MI holds RTM
+    await g.as("MI", `select rtm_respond(true)`);
+    // MI can bid at most 7 Cr: leave 7 Cr + the 17-player reserve (5.1 Cr) in the purse.
+    await g.as("CSK", `select admin_adjust_purse($1, $2, 'test')`, [g.pid("MI"), 700 + 510 - 12000]);
+    await g.as("DC", `select rtm_raise(800)`);
+    const l = await g.lot(lot);
+    expect(l.status).toBe("sold");
+    expect(l.sold_to).toBe(g.pid("DC"));
+    expect(l.sold_lakh).toBe(800);
+  });
+
+  it("does not use up a card when the holder passes", async () => {
+    await setupRtm();
+    await g.as("MI", `select rtm_respond(true)`);
+    await g.as("DC", `select rtm_raise()`);
+    await g.as("MI", `select rtm_decide(false)`);
+    const [mi] = await g.q(`select rtm_cards from participants where id = $1`, [g.pid("MI")]);
+    expect(mi.rtm_cards).toBe(1);
+  });
+
   it("is not offered when the franchise has no RTM card", async () => {
     const lot = await g.startLotFor("Rohit Sharma");
     await bid("DC", lot, 200);

@@ -50,6 +50,18 @@ describe("retentions (league rulebook)", () => {
     expect(prices.map((r) => r.price_lakh)).toEqual([1800, 1400, 1100, 1800, 1400, 400]);
   });
 
+  it.each([
+    [0, 6],
+    [3, 3],
+    [6, 0],
+  ])("turns unused retention slots into RTM cards: %i retained -> %i cards", async (n, cards) => {
+    const names = ["Jasprit Bumrah", "Rohit Sharma", "Tilak Varma", "Arshdeep Singh", "Naman Dhir", "Raj Bawa"].slice(0, n);
+    const ids = await Promise.all(names.map((x) => g.playerId(x)));
+    await g.as("CSK", `select admin_record_retentions($1, $2)`, [g.pid("MI"), ids]);
+    const [mi] = await g.q(`select rtm_cards from participants where id = $1`, [g.pid("MI")]);
+    expect(mi.rtm_cards).toBe(cards);
+  });
+
   it("rejects players from another franchise and more than 5 capped", async () => {
     const other = await g.playerId("Virat Kohli");
     expect(await g.err("CSK", `select admin_record_retentions($1, $2)`, [g.pid("MI"), [other]])).toBe("not_from_own_franchise");
