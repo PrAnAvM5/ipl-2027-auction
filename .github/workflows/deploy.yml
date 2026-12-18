@@ -55,7 +55,9 @@ jobs:
         if: steps.cfg.outputs.ready == 'true'
         run: |
           supabase link --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
-          supabase db push
+          # CLI v3 targets the local stack unless told otherwise.
+          supabase db push --remote --dry-run --password "$SUPABASE_DB_PASSWORD"
+          supabase db push --remote --yes --password "$SUPABASE_DB_PASSWORD"
 
       - name: Build and deploy web app
         if: steps.cfg.outputs.ready == 'true' && hashFiles('next.config.*') != ''
