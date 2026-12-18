@@ -82,7 +82,8 @@ Set per environment (Settings, Environments, `staging` and `production`):
 | --- | --- |
 | `SUPABASE_ACCESS_TOKEN` | Supabase account, Access tokens |
 | `SUPABASE_PROJECT_REF` | project URL `https://<ref>.supabase.co` |
-| `SUPABASE_DB_PASSWORD` | set when creating the project |
+| `SUPABASE_DB_PASSWORD` | set when creating the project (kept for manual use) |
+| `SUPABASE_DB_URL` | project, Connect, **Session pooler** string with the password filled in. Used by the deploy to apply migrations over IPv4 |
 | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | Vercel account and `vercel link` |
 
 Variables (per environment): `SUPABASE_URL`, `SUPABASE_ANON_KEY` (public by design) and
