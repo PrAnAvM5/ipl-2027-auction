@@ -27,25 +27,38 @@ jobs:
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
     steps:
+      # Until the environment's Supabase project exists, skip instead of failing.
+      - name: Check environment is configured
+        id: cfg
+        env:
+          REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: |
+          if [ -n "$REF" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"
+          else echo "::notice::No Supabase project configured for this environment yet. Skipping deploy."; fi
       - uses: actions/checkout@v4
+        if: steps.cfg.outputs.ready == 'true'
       - uses: actions/setup-node@v4
+        if: steps.cfg.outputs.ready == 'true'
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+        if: steps.cfg.outputs.ready == 'true'
       - uses: supabase/setup-cli@v1
+        if: steps.cfg.outputs.ready == 'true'
         with:
           version: 3.7.0
 
       # Database first. Migrations must keep the currently deployed app working
       # (add columns/functions first, remove old ones in a later release).
       - name: Apply database migrations
+        if: steps.cfg.outputs.ready == 'true'
         run: |
           supabase link --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
           supabase db push
 
       - name: Build and deploy web app
-        if: hashFiles('next.config.*') != ''
+        if: steps.cfg.outputs.ready == 'true' && hashFiles('next.config.*') != ''
         run: |
           VERCEL_ENV=$([ "$IS_PROD" = "true" ] && echo production || echo preview)
           npx vercel@69.5.0 pull --yes --environment=$VERCEL_ENV --token=$VERCEL_TOKEN
