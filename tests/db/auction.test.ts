@@ -226,6 +226,34 @@ describe("RTM", () => {
     expect(mi.rtm_cards).toBe(1);
   });
 
+  it("lets the buyer keep the price: holder takes him at the closing bid", async () => {
+    const lot = await setupRtm(); // DC leads at 5 Cr
+    await g.as("MI", `select rtm_respond(true)`);
+    await g.as("DC", `select rtm_raise()`); // no raise
+    await g.as("MI", `select rtm_decide(true)`);
+    const l = await g.lot(lot);
+    expect(l.sold_to).toBe(g.pid("MI"));
+    expect(l.sold_lakh).toBe(500);
+    expect(await g.purse("MI")).toBe(12000 - 500);
+  });
+
+  it("offers RTM in the accelerated round too", async () => {
+    await g.as("CSK", `select admin_set_rtm_cards($1, 1)`, [g.pid("MI")]);
+    const first = await g.startLotFor("Rohit Sharma");
+    await g.as("CSK", `select host_hammer()`); // no bids
+    expect((await g.lot(first)).status).toBe("unsold");
+    expect(await g.as("CSK", `select admin_add_unsold_set()`)).toBe(1);
+    const [again] = await g.q(`select id from lots where player_id = $1 and status = 'queued'`, [
+      await g.playerId("Rohit Sharma"),
+    ]);
+    await g.as("CSK", `select host_start_lot($1)`, [again.id]);
+    await bid("DC", again.id, 200);
+    await g.as("CSK", `select host_hammer()`);
+    const l = await g.lot(again.id);
+    expect(l.status).toBe("rtm_offer");
+    expect(l.rtm_holder_id).toBe(g.pid("MI"));
+  });
+
   it("is not offered when the franchise has no RTM card", async () => {
     const lot = await g.startLotFor("Rohit Sharma");
     await bid("DC", lot, 200);
