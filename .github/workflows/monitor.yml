@@ -64,5 +64,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           ENVIRONMENT: ${{ matrix.environment }}
         run: |
+          # A skipped check (values not configured) proves nothing, so leave any open issue alone.
+          if grep -q "Monitor not configured" monitor.log; then echo "Check was skipped; not closing anything."; exit 0; fi
           NUM=$(gh issue list --state open --search "in:title \"Monitor failing: $ENVIRONMENT\"" --json number --jq '.[0].number')
           if [ -n "$NUM" ]; then gh issue close "$NUM" --comment "Healthy again: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; fi
