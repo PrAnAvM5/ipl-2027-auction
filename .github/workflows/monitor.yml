@@ -20,8 +20,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        environment: [staging, production]
-    environment: ${{ matrix.environment }}
+        include:
+          - environment: staging
+            prefix: STAGING
+          - environment: production
+            prefix: PROD
+    # No `environment:` here on purpose: production's protection rules (tags
+    # only, approval) are for deploys. The monitor only needs public values, so
+    # it reads repository variables: STAGING_* and PROD_* SUPABASE_URL,
+    # SUPABASE_ANON_KEY and APP_URL. Missing values mean "skip".
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,9 +37,9 @@ jobs:
       - name: Health check
         id: health
         env:
-          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
-          APP_URL: ${{ vars.APP_URL }}
+          SUPABASE_URL: ${{ vars[format('{0}_SUPABASE_URL', matrix.prefix)] }}
+          SUPABASE_ANON_KEY: ${{ vars[format('{0}_SUPABASE_ANON_KEY', matrix.prefix)] }}
+          APP_URL: ${{ vars[format('{0}_APP_URL', matrix.prefix)] }}
         run: node scripts/monitor/run.ts 2>&1 | tee monitor.log; exit ${PIPESTATUS[0]}
 
       # One open issue per environment; later failures add a comment instead of a new issue.

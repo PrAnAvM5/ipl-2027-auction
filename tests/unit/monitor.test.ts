@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { evaluate, type HealthReport } from "../../scripts/monitor/evaluate";
+import { evaluate, median, type HealthReport } from "../../scripts/monitor/evaluate";
 
 const healthy: HealthReport = {
   db_now: 1_000_000,
@@ -38,5 +38,12 @@ describe("monitor evaluate", () => {
 
   it("flags more than one lot on the block", () => {
     expect(evaluate({ ...healthy, lots_on_block: 2 }, 100, 1_000_000)[0]).toMatch(/at once/);
+  });
+});
+
+describe("median", () => {
+  it("handles odd and even counts", () => {
+    expect(median([300, 100, 200])).toBe(200);
+    expect(median([100, 200, 400, 300])).toBe(250);
   });
 });
