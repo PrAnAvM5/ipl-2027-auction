@@ -30,8 +30,8 @@ jobs:
     # it reads repository variables: STAGING_* and PROD_* SUPABASE_URL,
     # SUPABASE_ANON_KEY and APP_URL. Missing values mean "skip".
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
       - name: Health check
