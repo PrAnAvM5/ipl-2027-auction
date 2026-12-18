@@ -5,7 +5,7 @@
 - **Browser** (players and host): Next.js pages. Phones and laptops.
 - **Supabase Postgres**: tables plus every rule, as SQL functions.
 - **Supabase Realtime**: one private channel, `auction`, fed directly by database triggers.
-- **Supabase Auth**: magic-link email login. A login is linked to a participant by email.
+- **Supabase Auth**: Google sign-in. A login is linked to a participant by its email address.
 - **Scoring job** (phase 5): scheduled function that fetches match scorecards and writes points.
 
 ## Why the rules are in the database
