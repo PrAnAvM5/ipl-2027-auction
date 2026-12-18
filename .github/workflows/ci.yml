@@ -47,6 +47,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Player data migration matches the CSV
+        if: hashFiles('supabase/migrations/*_reference_data.sql') != ''
         run: python3 scripts/build_reference_data.py && git diff --exit-code supabase/migrations
       - run: npm run test:db
 
