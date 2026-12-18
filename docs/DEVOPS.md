@@ -1,0 +1,100 @@
+# Development and release process
+
+## Environments
+
+| Environment | Database | Web app | Updated by |
+| --- | --- | --- | --- |
+| Local | `supabase start` (Docker) or any Postgres for tests | `npm run dev` | you |
+| CI | throwaway Postgres 17 + throwaway Supabase | none | every PR and push |
+| Staging | Supabase project `ipl2027-staging` | Vercel preview, aliased to the staging domain | merge to `main` |
+| Production | Supabase project `ipl2027-prod` | Vercel production | tag `v*`, after approval |
+
+Staging and production are separate Supabase projects, so testing never
+touches real squads or purses.
+
+## Branches and pull requests
+
+1. Branch from `main`: `feat/...`, `fix/...`, `chore/...`.
+2. Commit in small steps with conventional messages (`feat: add rtm raise`).
+3. Open a pull request. CI must pass and the owner must approve.
+4. Squash-merge into `main`. `main` deploys to staging automatically.
+5. Check staging. To release, tag: `git tag v0.2.0 && git push --tags`.
+   The production deploy waits for approval in the GitHub `production` environment.
+
+Branch protection on `main` (Settings, Branches): require a pull request,
+require the `Unit tests and types`, `Database rules (integration tests)` and
+`Migrations on real Supabase` checks, require review from code owners, no force pushes.
+
+## Database migrations
+
+- One file per change in `supabase/migrations`, named with a timestamp.
+- Never edit a migration that is already on `main`. Add a new one.
+- Migrations run before the app deploys, so they must keep the currently
+  deployed app working: add new columns and functions first; remove old ones
+  in a later release.
+- `npx supabase migration new <name>` creates a correctly named file.
+
+## Reproducibility
+
+- Node version pinned in `.nvmrc`; exact dependency versions in `package-lock.json` (`npm ci`).
+- Supabase CLI and Vercel CLI versions pinned in the workflows.
+- Player data is a migration generated from the CSV; CI checks they match.
+- Random auction sets accept a seed, so a draw can be repeated.
+- Dependabot opens weekly update PRs, which go through the same CI.
+
+## Tests
+
+| Layer | Where | Runs against | Command |
+| --- | --- | --- | --- |
+| Unit | `tests/unit` | plain TypeScript | `npm run test:unit` |
+| Integration | `tests/db` | a fresh Postgres database per test, with every migration | `npm run test:db` |
+| Compatibility | CI job | a real local Supabase (Docker) | CI only |
+| UI / end-to-end | `tests/e2e` (with the web app) | browser against local Supabase | coming with the UI |
+
+Every bug fix comes with a test that fails before the fix.
+
+## Monitoring
+
+`.github/workflows/monitor.yml` runs every hour against staging and production:
+
+- Calls `health_check()` and times it: slow database, clock skew, lots stuck past
+  their timer, squads over 25 or 8 overseas, purses that don't match their ledger.
+- Fetches the web app's home page, if `APP_URL` is set.
+- On failure it opens one GitHub issue per environment (GitHub emails you), and
+  closes it once the check passes again.
+- The hourly call keeps free Supabase projects from pausing for inactivity.
+
+Run it by hand before and during an auction (Actions, Monitor, Run workflow).
+
+## Rolling back
+
+- Web app: in Vercel, open Deployments and promote the previous production
+  deployment (instant), or revert the merge commit and tag a new release.
+- Database: migrations only move forward. Write a new migration that undoes the
+  change, release it the normal way. Supabase also keeps daily backups.
+- Auction mistakes during play: use Undo in the host panel, not a rollback.
+
+## Secrets
+
+Set per environment (Settings, Environments, `staging` and `production`):
+
+| Secret | Where to get it |
+| --- | --- |
+| `SUPABASE_ACCESS_TOKEN` | Supabase account, Access tokens |
+| `SUPABASE_PROJECT_REF` | project URL `https://<ref>.supabase.co` |
+| `SUPABASE_DB_PASSWORD` | set when creating the project |
+| `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | Vercel account and `vercel link` |
+
+Variables (per environment): `SUPABASE_URL`, `SUPABASE_ANON_KEY` (public by design) and
+`APP_URL` for the monitor; `STAGING_DOMAIN` (staging only), for example `ipl2027-staging.vercel.app`.
+
+Never commit `.env` files. The Supabase anon key is safe in the browser;
+the service-role key never leaves the server.
+
+## First deploy of a new environment
+
+1. Create the Supabase project (region near the players) and the Vercel project.
+2. Add the secrets above.
+3. Push to `main` (staging) or tag (production); the workflow applies migrations.
+4. Run `scripts/bootstrap_admin.sql` once in that project's SQL editor.
+5. Log in with the admin email and add the other participants in the app.

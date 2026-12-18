@@ -1,0 +1,25 @@
+{
+  "name": "ipl-2027-auction",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22 <23"
+  },
+  "scripts": {
+    "db:data": "python3 scripts/build_reference_data.py",
+    "test": "npm run test:unit && npm run test:db",
+    "test:unit": "vitest run --config vitest.unit.config.ts",
+    "test:db": "vitest run --config vitest.db.config.ts",
+    "typecheck": "tsc --noEmit",
+    "monitor": "node scripts/monitor/run.ts"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "@types/pg": "8.23.1",
+    "pg": "8.23.1",
+    "supabase": "3.7.0",
+    "typescript": "5.9.3",
+    "vitest": "3.2.7"
+  }
+}

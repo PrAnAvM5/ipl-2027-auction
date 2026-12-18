@@ -1,0 +1,250 @@
+name,ipl_team,role,nationality,is_overseas,is_capped,ipl_price_cr,is_marquee
+Akeal Hosein,CSK,Bowler,West Indies,True,True,2.0,True
+Anshul Kamboj,CSK,Bowler,India,False,True,3.4,False
+Avesh Khan,CSK,Bowler,India,False,True,3.2,False
+Ayush Mhatre,CSK,Batter,India,False,False,0.3,False
+Daksh Kamra,CSK,Batter,India,False,False,0.3,False
+Dewald Brevis,CSK,Batter,South Africa,True,True,2.2,False
+Gurjapneet Singh,CSK,Bowler,India,False,False,2.2,False
+Jack Edwards,CSK,All-rounder,Australia,True,True,3.0,False
+Jamie Overton,CSK,All-rounder,England,True,True,1.5,False
+Kartik Sharma,CSK,Batter,India,False,False,14.2,False
+Mukesh Choudhary,CSK,Bowler,India,False,False,0.3,False
+Nathan Smith,CSK,All-rounder,New Zealand,True,True,2.0,False
+Nitish Rana,CSK,Batter,India,False,True,0.5,False
+Noor Ahmad,CSK,Bowler,Afghanistan,True,True,10.0,True
+Prashant Veer,CSK,Batter,India,False,False,0.3,False
+Rahul Chahar,CSK,Bowler,India,False,True,5.2,False
+Ramakrishna Ghosh,CSK,Batter,India,False,False,0.3,False
+Ruturaj Gaikwad,CSK,Batter,India,False,True,18.0,True
+Samant Jakhar,CSK,All-rounder,India,False,False,5.2,False
+Sanju Samson,CSK,Wicketkeeper,India,False,True,18.0,False
+Sarfaraz Khan,CSK,Batter,India,False,True,0.75,False
+Shivam Dube,CSK,All-rounder,India,False,True,12.0,True
+Shreyas Gopal,CSK,All-rounder,India,False,False,0.3,False
+Tushar Deshpande,CSK,Bowler,India,False,True,3.2,False
+Urvil Patel,CSK,Wicketkeeper,India,False,False,0.3,False
+Aryaman Singh,DC,All-rounder,India,False,False,0.3,False
+Ashutosh Sharma,DC,Batter,India,False,False,3.8,False
+Ashwin Hebbar,DC,Batter,India,False,False,0.3,False
+Auqib Nabi,DC,Bowler,India,False,True,8.4,False
+Axar Patel,DC,All-rounder,India,False,True,16.5,False
+David Miller,DC,Batter,South Africa,True,True,2.0,True
+Jaydev Unadkat,DC,Bowler,India,False,True,1.0,False
+KL Rahul,DC,Batter,India,False,True,14.0,False
+Kyle Jamieson,DC,Bowler,New Zealand,True,True,2.0,True
+Lungi Ngidi,DC,Bowler,South Africa,True,True,2.0,True
+Madhav Tiwari,DC,Batter,India,False,False,0.4,False
+Mahli Beardman,DC,Bowler,Australia,True,True,4.4,False
+Mukesh Kumar,DC,Bowler,India,False,True,8.0,False
+Paul Walter,DC,Batter,England,True,True,5.2,False
+Prithvi Shaw,DC,Batter,India,False,True,0.75,False
+Rishabh Pant,DC,Wicketkeeper,India,False,True,15.0,True
+Sahil Parakh,DC,Batter,India,False,False,0.3,False
+Sameer Rizvi,DC,Batter,India,False,False,0.95,False
+Sonny Baker,DC,Bowler,England,True,True,24.0,False
+Sukhdeep Singh Bajwa,DC,All-rounder,India,False,False,1.0,False
+Tripurana Vijay,DC,Bowler,India,False,False,0.3,False
+Tristan Stubbs,DC,Batter,South Africa,True,True,10.0,False
+Vipraj Nigam,DC,Bowler,India,False,False,0.5,False
+Vivek Shelar,DC,Bowler,India,False,False,0.3,False
+Zeeshan Ansari,DC,Bowler,India,False,False,0.4,False
+Anrich Nortje,GT,Bowler,South Africa,True,True,3.2,False
+Anuj Rawat,GT,Wicketkeeper,India,False,False,0.3,False
+Arshad Khan,GT,Bowler,India,False,False,1.3,False
+Ashok Sharma,GT,Bowler,India,False,True,0.9,False
+Glenn Phillips,GT,Batter,New Zealand,True,True,2.0,False
+Harshal Patel,GT,Bowler,India,False,True,4.0,False
+Jason Holder,GT,All-rounder,West Indies,True,True,7.0,True
+Jayant Yadav,GT,All-rounder,India,False,True,0.75,False
+Jos Buttler,GT,Wicketkeeper,England,True,True,15.75,False
+Kagiso Rabada,GT,Bowler,South Africa,True,True,10.75,True
+Kumar Kushagra,GT,Wicketkeeper,India,False,True,0.65,False
+Manav Suthar,GT,Bowler,India,False,True,0.3,False
+Md Kounain Quraishi,GT,All-rounder,India,False,False,0.3,False
+Mohammed Siraj,GT,Bowler,India,False,True,12.25,True
+Nishant Sindhu,GT,Batter,India,False,False,0.3,False
+Prasidh Krishna,GT,Bowler,India,False,True,9.5,False
+R Sai Kishore,GT,Bowler,India,False,True,2.0,False
+Rahul Tewatia,GT,Batter,India,False,False,4.0,False
+Rashid Khan,GT,Bowler,Afghanistan,True,True,18.0,False
+Sai Sudharsan,GT,Batter,India,False,True,8.5,False
+Shubman Gill,GT,Batter,India,False,True,16.5,False
+Suryansh Shedge,GT,Batter,India,False,True,1.0,False
+Tom Banton,GT,Batter,England,True,True,2.0,True
+Washington Sundar,GT,All-rounder,India,False,True,3.2,False
+Yash Rathod,GT,All-rounder,India,False,False,0.3,False
+Angkrish Raghuvanshi,KKR,Batter,India,False,False,3.0,False
+Anukul Roy,KKR,All-rounder,India,False,False,0.4,False
+Ben Stokes,KKR,All-rounder,England,True,True,14.0,False
+Cameron Green,KKR,All-rounder,Australia,True,True,25.2,False
+Dan Lawrence,KKR,All-rounder,England,True,True,9.0,False
+Finn Allen,KKR,Batter,New Zealand,True,True,2.0,True
+Harshit Rana,KKR,Bowler,India,False,True,4.0,False
+Kartik Tyagi,KKR,Bowler,India,False,False,0.3,False
+Manish Pandey,KKR,Batter,India,False,True,0.75,False
+Nehal Wadhera,KKR,Batter,India,False,False,6.0,False
+Onkar Tarmale,KKR,Bowler,India,False,False,0.3,False
+Prashant Solanki,KKR,Bowler,India,False,False,0.3,False
+Rahul Tripathi,KKR,Batter,India,False,True,0.75,False
+Ramandeep Singh,KKR,Batter,India,False,True,4.0,False
+Rinku Singh,KKR,Batter,India,False,True,13.0,False
+Rovman Powell,KKR,Batter,West Indies,True,True,1.5,False
+Sairaj Patil,KKR,All-rounder,India,False,False,0.3,False
+Sarthak Ranjan,KKR,Batter,India,False,False,0.3,False
+Saurabh Dubey,KKR,Bowler,India,False,False,0.3,False
+Shamar Joseph,KKR,Bowler,West Indies,True,True,0.75,False
+Sunil Narine,KKR,Bowler,West Indies,True,True,12.0,False
+Tim Seifert,KKR,Wicketkeeper,New Zealand,True,True,1.5,False
+Vaibhav Arora,KKR,Bowler,India,False,False,1.8,False
+Varun Chakravarthy,KKR,Bowler,India,False,True,12.0,False
+Yudhvir Singh,KKR,Bowler,India,False,False,0.3,False
+Abdul Samad,LSG,Batter,India,False,False,4.2,False
+Aiden Markram,LSG,Batter,South Africa,True,True,2.0,True
+Akash Singh,LSG,Bowler,India,False,False,0.3,False
+Akshat Raghuwanshi,LSG,Batter,India,False,False,2.2,False
+Arjun Tendulkar,LSG,Bowler,India,False,False,0.3,False
+Arshin Kulkarni,LSG,Batter,India,False,False,0.3,False
+Ayush Badoni,LSG,Batter,India,False,False,4.0,False
+Deepak Chahar,LSG,Bowler,India,False,True,4.0,False
+Digvesh Rathi,LSG,Bowler,India,False,False,0.3,False
+Dushmantha Chameera,LSG,Bowler,Sri Lanka,True,True,1.0,False
+Emanjot Singh Chahal,LSG,All-rounder,India,False,False,0.3,False
+Josh Inglis,LSG,Wicketkeeper,Australia,True,True,8.6,True
+Kuldeep Yadav,LSG,Bowler,India,False,True,13.25,True
+Mayank Yadav,LSG,Bowler,India,False,True,11.0,False
+Mohsin Khan,LSG,Bowler,India,False,False,4.0,False
+Mukul Choudhary,LSG,Batter,India,False,False,2.6,False
+Nicholas Pooran,LSG,Wicketkeeper,West Indies,True,True,21.0,True
+Prince Yadav,LSG,Bowler,India,False,True,0.3,False
+Raj Limbani,LSG,Bowler,India,False,False,0.3,False
+Rohan Rana,LSG,All-rounder,India,False,False,0.3,False
+Sam Curran,LSG,All-rounder,England,True,True,2.4,True
+Shahbaz Ahmed,LSG,All-rounder,India,False,True,2.4,False
+Siddharth Joon,LSG,Wicketkeeper,India,False,False,19.75,False
+Spencer Johnson,LSG,Bowler,Australia,True,True,2.0,False
+Uday Saharan,LSG,Batter,India,False,False,6.4,False
+Arshdeep Singh,MI,Bowler,India,False,True,18.0,False
+Ashwani Kumar,MI,Bowler,India,False,False,0.3,False
+Corbin Bosch,MI,All-rounder,South Africa,True,True,0.75,False
+Divyansh Joshi,MI,All-rounder,India,False,False,0.3,False
+Jasprit Bumrah,MI,Bowler,India,False,True,18.0,False
+Jhathavedh Subramanyan,MI,Bowler,India,False,False,0.3,False
+Kartik Yadav,MI,All-rounder,India,False,False,0.3,False
+Krish Bhagat,MI,Batter,India,False,False,0.3,False
+Matheesha Pathirana,MI,Bowler,Sri Lanka,True,True,28.0,False
+Mitchell Santner,MI,All-rounder,New Zealand,True,True,2.0,False
+Naman Dhir,MI,Batter,India,False,True,5.25,False
+Navpreet Singh,MI,Bowler,India,False,False,0.3,False
+Quinton de Kock,MI,Wicketkeeper,South Africa,True,True,1.0,False
+Raghu Sharma,MI,Bowler,India,False,False,0.3,False
+Rahul Kumar,MI,Batter,India,False,False,0.3,False
+Raj Bawa,MI,All-rounder,India,False,False,0.3,False
+Rohit Sharma,MI,Batter,India,False,True,16.3,False
+Ryan Rickelton,MI,Wicketkeeper,South Africa,True,True,1.0,False
+SDNV Prasad,MI,Wicketkeeper,India,False,False,0.3,False
+Shardul Thakur,MI,Bowler,India,False,True,2.0,False
+Sherfane Rutherford,MI,Batter,West Indies,True,True,2.6,False
+Suryakumar Yadav,MI,Batter,India,False,True,16.35,True
+Tilak Varma,MI,Batter,India,False,True,8.0,False
+Will Jacks,MI,Batter,England,True,True,5.25,True
+Akash Deep,PBKS,Bowler,India,False,True,3.2,False
+Aman Khan,PBKS,Batter,India,False,False,0.3,False
+Azmatullah Omarzai,PBKS,All-rounder,Afghanistan,True,True,2.4,False
+Ben Dwarshuis,PBKS,Bowler,Australia,True,True,4.4,False
+Cooper Connolly,PBKS,Batter,Australia,True,True,3.0,True
+Gurnoor Brar,PBKS,Bowler,India,False,True,1.3,False
+Hardik Pandya,PBKS,All-rounder,India,False,True,18.0,False
+Harnoor Singh,PBKS,Batter,India,False,False,0.3,False
+Harpreet Brar,PBKS,Bowler,India,False,False,1.5,False
+Kartik Chadha,PBKS,Bowler,India,False,False,0.65,False
+Marcus Stoinis,PBKS,Batter,Australia,True,True,11.0,True
+Musheer Khan,PBKS,Batter,India,False,False,0.3,False
+Nikhil Chaudhary,PBKS,All-rounder,Australia,True,True,1.0,False
+Prabhsimran Singh,PBKS,Wicketkeeper,India,False,False,4.0,False
+Priyansh Arya,PBKS,Batter,India,False,False,3.8,False
+Richard Gleeson,PBKS,Bowler,England,True,True,1.5,False
+Shashank Singh,PBKS,Batter,India,False,False,5.5,False
+Shreyas Iyer,PBKS,Batter,India,False,True,26.75,False
+Tejasvi Dahiya,PBKS,Wicketkeeper,India,False,False,0.8,False
+Trent Boult,PBKS,Bowler,New Zealand,True,True,5.2,False
+Vijaykumar Vyshak,PBKS,Bowler,India,False,False,1.8,False
+Vishnu Vinod,PBKS,Batter,India,False,False,0.95,False
+Xavier Bartlett,PBKS,Bowler,Australia,True,True,0.8,False
+Yash Thakur,PBKS,Bowler,India,False,True,1.6,False
+Yuzvendra Chahal,PBKS,Bowler,India,False,True,18.0,False
+Abhinandan Singh,RCB,Bowler,India,False,False,0.3,False
+Badal Rawat,RCB,Bowler,India,False,False,0.3,False
+Bhuvneshwar Kumar,RCB,Bowler,India,False,True,10.75,True
+Devdutt Padikkal,RCB,Batter,India,False,True,2.0,False
+Jacob Duffy,RCB,Bowler,New Zealand,True,True,2.0,True
+Jitesh Sharma,RCB,Wicketkeeper,India,False,True,11.0,False
+Jordan Cox,RCB,Batter,England,True,True,0.75,False
+Josh Hazlewood,RCB,Bowler,Australia,True,True,12.5,True
+Kanishk Chouhan,RCB,Bowler,India,False,False,0.3,False
+Krunal Pandya,RCB,All-rounder,India,False,True,5.75,False
+Manvanth Kumar,RCB,All-rounder,India,False,False,0.3,False
+Nuwan Thushara,RCB,Bowler,Sri Lanka,True,True,1.6,False
+Phil Salt,RCB,Batter,England,True,True,11.5,True
+Pratyush Kumar,RCB,Bowler,India,False,False,0.3,False
+Rajat Patidar,RCB,Batter,India,False,True,11.0,False
+Rasikh Salam Dar,RCB,Bowler,India,False,False,6.0,False
+Romario Shepherd,RCB,All-rounder,West Indies,True,True,1.5,False
+Shahrukh Khan,RCB,Batter,India,False,False,1.6,False
+Suyash Sharma,RCB,Bowler,India,False,False,2.6,False
+Tim David,RCB,Batter,Australia,True,True,3.0,False
+Tom Curran,RCB,All-rounder,England,True,True,2.0,False
+Venkatesh Iyer,RCB,Batter,India,False,True,7.0,True
+Vicky Ostwal,RCB,Bowler,India,False,False,0.3,False
+Virat Kohli,RCB,Batter,India,False,True,21.0,False
+Yash Dayal,RCB,Bowler,India,False,False,5.0,False
+Aman Rao,RR,Batter,India,False,False,0.3,False
+Brijesh Sharma,RR,Bowler,India,False,False,0.3,False
+Dasun Shanaka,RR,Batter,Sri Lanka,True,True,2.0,False
+Dhruv Jurel,RR,Wicketkeeper,India,False,True,14.0,False
+Donovan Ferreira,RR,Batter,South Africa,True,True,1.0,False
+JJ Basson,RR,Bowler,South Africa,True,True,0.3,False
+James Coles,RR,All-rounder,England,True,True,7.2,False
+Jofra Archer,RR,Bowler,England,True,True,12.5,False
+Kodimela Himateja,RR,Batter,India,False,False,0.3,False
+Lhuan-dre Pretorius,RR,Batter,South Africa,True,True,0.3,False
+M Siddharth,RR,Bowler,India,False,False,0.75,False
+Mohammed Shami,RR,Bowler,India,False,True,8.0,True
+Nahid Rana,RR,Bowler,Bangladesh,True,True,15.0,False
+Nandre Burger,RR,Bowler,South Africa,True,True,3.5,False
+Pukhraj Mann,RR,Batter,India,False,False,0.3,False
+Ravi Bishnoi,RR,Bowler,India,False,True,7.2,True
+Ravindra Jadeja,RR,All-rounder,India,False,True,14.0,True
+Riyan Parag,RR,All-rounder,India,False,True,14.0,False
+Sandeep Sharma,RR,Bowler,India,False,True,4.0,False
+Shubham Dubey,RR,Batter,India,False,False,0.8,False
+Sushant Mishra,RR,Bowler,India,False,False,0.9,False
+Vaibhav Sooryavanshi,RR,Batter,India,False,True,1.1,False
+Vikalp Tiwari,RR,All-rounder,India,False,False,2.6,False
+Yash Raj Punja,RR,Bowler,India,False,False,0.3,False
+Yashasvi Jaiswal,RR,Batter,India,False,True,18.0,False
+Abhilash Shetty,SRH,Bowler,India,False,False,0.3,False
+Abhishek Sharma,SRH,Batter,India,False,True,14.0,False
+Abishek Porel,SRH,Wicketkeeper,India,False,False,3.0,False
+Aniket Verma,SRH,Batter,India,False,False,0.3,False
+Bailapudi Yeswanth,SRH,Bowler,India,False,False,15.25,False
+Brydon Carse,SRH,All-rounder,England,True,True,1.0,False
+Eshan Malinga,SRH,Bowler,Sri Lanka,True,True,1.2,False
+Harsh Dubey,SRH,Bowler,India,False,True,0.3,False
+Heinrich Klaasen,SRH,Wicketkeeper,South Africa,True,True,23.0,False
+Ishan Kishan,SRH,Wicketkeeper,India,False,True,11.25,False
+Khaleel Ahmed,SRH,Bowler,India,False,True,4.8,False
+Krains Fuletra,SRH,Bowler,India,False,False,0.3,False
+Nathan Ellis,SRH,Bowler,Australia,True,True,2.0,False
+Nitish Kumar Reddy,SRH,All-rounder,India,False,True,6.0,False
+Pat Cummins,SRH,Bowler,Australia,True,True,18.0,True
+Praful Hinge,SRH,Bowler,India,False,False,0.3,False
+R Smaran,SRH,Batter,India,False,False,0.3,False
+Rachin Ravindra,SRH,Batter,New Zealand,True,True,2.0,False
+Ravi Singh,SRH,Batter,India,False,False,3.2,False
+Sakib Hussain,SRH,Bowler,India,False,False,0.3,False
+Salil Arora,SRH,Wicketkeeper,India,False,False,1.5,False
+Shai Hope,SRH,Wicketkeeper,West Indies,True,True,3.8,False
+Shimron Hetmyer,SRH,Batter,West Indies,True,True,2.0,False
+Shivang Kumar,SRH,Batter,India,False,False,0.3,False
+T Natarajan,SRH,Bowler,India,False,True,5.0,False
