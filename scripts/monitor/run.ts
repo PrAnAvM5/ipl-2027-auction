@@ -1,6 +1,6 @@
 // Scheduled health check (see .github/workflows/monitor.yml).
 // Exits 1 with a readable summary when something is wrong.
-import { evaluate, type HealthReport } from "./evaluate.ts";
+import { evaluate, median, type HealthReport } from "./evaluate.ts";
 
 const { SUPABASE_URL, SUPABASE_ANON_KEY, APP_URL } = process.env;
 
@@ -18,20 +18,30 @@ async function main(): Promise<number> {
   const problems: string[] = [];
 
   try {
-    const [res, ms] = await timed(() =>
+    const call = () =>
       fetch(`${SUPABASE_URL}/rest/v1/rpc/health_check`, {
         method: "POST",
         headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}`, "Content-Type": "application/json" },
         body: "{}",
         signal: AbortSignal.timeout(10_000),
-      }),
-    );
-    if (!res.ok) {
-      problems.push(`health_check returned HTTP ${res.status}: ${await res.text()}`);
+      });
+    // The first call pays for DNS + TLS from the CI runner's region; players
+    // keep a warm connection, so judge the median of the warm calls.
+    const [first, coldMs] = await timed(call);
+    if (!first.ok) {
+      problems.push(`health_check returned HTTP ${first.status}: ${await first.text()}`);
     } else {
-      const report = (await res.json()) as HealthReport;
-      console.log(`Database OK in ${ms} ms:`, JSON.stringify(report));
-      problems.push(...evaluate(report, ms, Date.now()));
+      await first.json();
+      const warm: number[] = [];
+      let report: HealthReport | undefined;
+      for (let i = 0; i < 3; i++) {
+        const [res, ms] = await timed(call);
+        report = (await res.json()) as HealthReport;
+        warm.push(ms);
+      }
+      const ms = median(warm);
+      console.log(`Database OK: cold ${coldMs} ms, warm median ${ms} ms (${warm.join(", ")}):`, JSON.stringify(report));
+      problems.push(...evaluate(report!, ms, Date.now()));
     }
   } catch (e) {
     problems.push(`Database unreachable: ${(e as Error).message}`);

@@ -86,8 +86,14 @@ Set per environment (Settings, Environments, `staging` and `production`):
 | `SUPABASE_DB_URL` | project, Connect, **Session pooler** string with the password filled in. Used by the deploy to apply migrations over IPv4 |
 | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | Vercel account and `vercel link` |
 
-Variables (per environment): `SUPABASE_URL`, `SUPABASE_ANON_KEY` (public by design) and
-`APP_URL` for the monitor; `STAGING_DOMAIN` (staging only), for example `ipl2027-staging.vercel.app`.
+Variables (per environment): `SUPABASE_URL`, `SUPABASE_ANON_KEY` (public by design);
+`STAGING_DOMAIN` (staging only), for example `ipl2027-staging.vercel.app`.
+
+Repository variables for the monitor (Settings, Secrets and variables, Actions,
+Variables tab), because it must not go through production's deploy protection:
+`STAGING_SUPABASE_URL`, `STAGING_SUPABASE_ANON_KEY`, `STAGING_APP_URL`,
+`PROD_SUPABASE_URL`, `PROD_SUPABASE_ANON_KEY`, `PROD_APP_URL`. Add the PROD ones
+after the first production release; until then the monitor skips production.
 
 Never commit `.env` files. The Supabase anon key is safe in the browser;
 the service-role key never leaves the server.
