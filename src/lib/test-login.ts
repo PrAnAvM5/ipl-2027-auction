@@ -1,5 +1,5 @@
-import { type AppEnv } from "./env";
-import { franchise } from "./franchises";
+import type { AppEnv } from "./env.ts";
+import { franchise } from "./franchises.ts";
 
 /**
  * Staging-only test accounts: one per franchise, so two people can run a full ten-team
