@@ -71,7 +71,7 @@ test("an unknown team value is rejected with a message, not a crash", async ({ p
   });
   await page.getByRole("form", { name: "Test teams" }).getByRole("button").first().click();
   await expect(page).toHaveURL(/\/login\?error=test$/);
-  await expect(page.getByRole("alert")).toContainText("couldn't sign in");
+  await expect(page.getByRole("alert").filter({ hasText: "couldn't sign in" })).toBeVisible();
 });
 
 test("signing in still works on a weak 3G connection", async ({ page }) => {
