@@ -17,7 +17,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "e2e:accounts": "node scripts/test_accounts.ts"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",
@@ -37,6 +38,7 @@
     "@supabase/supabase-js": "2.120.1",
     "next": "16.5.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1"
   }
 }

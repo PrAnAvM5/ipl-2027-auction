@@ -73,6 +73,8 @@ jobs:
       NEXT_TELEMETRY_DISABLED: "1"
       NEXT_PUBLIC_APP_ENV: local
       E2E_EXPECT_DB: "1"
+      # Throwaway password for the local stack's test accounts; not a real secret.
+      STAGING_TEST_PASSWORD: ci-only-test-password-0001
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -91,6 +93,8 @@ jobs:
           echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
           echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=${PUBLISHABLE_KEY:-$ANON_KEY}" >> "$GITHUB_ENV"
           echo "SUPABASE_SERVICE_ROLE_KEY=${SECRET_KEY:-$SERVICE_ROLE_KEY}" >> "$GITHUB_ENV"
+      - name: Create the ten test-team accounts
+        run: npm run e2e:accounts
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
