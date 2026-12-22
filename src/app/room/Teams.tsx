@@ -11,7 +11,7 @@ const ROLES = ["Batter", "Wicketkeeper", "All-rounder", "Bowler"] as const;
 const PLURAL: Record<string, string> = { Batter: "Batters", Wicketkeeper: "Wicketkeepers", "All-rounder": "All-rounders", Bowler: "Bowlers" };
 
 /** Every team's purse and squad size, live. Tapping a team opens its players. */
-export function Teams({ state, myId }: { state: RoomState; myId: string }) {
+export function Teams({ state, myId, over }: { state: RoomState; myId: string; over: boolean }) {
   const [open, setOpen] = useState<string | null>(null);
   const { limits } = state;
   const squads = [...state.squads].sort((a, b) => Number(b.participant_id === myId) - Number(a.participant_id === myId) || a.franchise_code.localeCompare(b.franchise_code));
@@ -27,7 +27,7 @@ export function Teams({ state, myId }: { state: RoomState; myId: string }) {
                 <i style={{ background: f?.colour }} aria-hidden="true" />
                 <span className={styles.teamName}>
                   <b>{s.franchise_code}{s.participant_id === myId ? " (you)" : ""}</b>
-                  <small>{s.display_name}</small>
+                  {over && s.squad_count < limits.min_squad ? <small data-out="true">Out of the season</small> : <small>{s.display_name}</small>}
                 </span>
                 <span className={styles.teamCount}>
                   {s.squad_count}/{limits.max_squad}, {s.overseas_count} OS
@@ -41,7 +41,9 @@ export function Teams({ state, myId }: { state: RoomState; myId: string }) {
         })}
       </ul>
       <p className={styles.hint}>
-        Purses in crore. OS means overseas. Teams with fewer than {limits.min_squad} players when the auction ends are out of the season.
+        {over
+          ? `Money left, in crore. OS means overseas. A squad needs at least ${limits.min_squad} players to play the season.`
+          : `Purses in crore. OS means overseas. Teams with fewer than ${limits.min_squad} players when the auction ends are out of the season.`}
       </p>
     </section>
   );

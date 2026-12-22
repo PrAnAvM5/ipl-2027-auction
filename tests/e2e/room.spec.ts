@@ -22,7 +22,7 @@ const price = (page: Page) => page.getByTestId("price");
 const leader = (page: Page) => page.getByTestId("leader");
 
 test("before the first lot, players see who is up next", async ({ browser }) => {
-  const page = await openRoom(browser, "DC");
+  const page = await openRoom(browser, "RR");
   const errors = watchErrors(page);
   await expect(page.getByRole("heading", { name: "Waiting for the host" })).toBeVisible();
   await expect(page.getByLabel("Up next").getByRole("listitem")).toHaveCount(2);
@@ -34,7 +34,7 @@ test("before the first lot, players see who is up next", async ({ browser }) => 
 });
 
 test("a started lot and each bid appear on every phone within a second, without refreshing", async ({ browser }) => {
-  const [a, b] = await Promise.all([openRoom(browser, "DC"), openRoom(browser, "KKR")]);
+  const [a, b] = await Promise.all([openRoom(browser, "RR"), openRoom(browser, "KKR")]);
   const lot = await host.rpc("host_start_lot");
   for (const p of [a, b]) await expect(p.getByTestId("lot")).toHaveAttribute("data-status", "live");
   await expect(a.getByTestId("player")).toHaveText((await b.getByTestId("player").textContent())!);
@@ -54,7 +54,7 @@ test("the countdown matches on two phones even when one phone's clock is 7 minut
       const real = Date.now.bind(Date);
       Date.now = () => real() + 7 * 60_000;
     });
-  const [a, b] = await Promise.all([openRoom(browser, "DC"), openRoom(browser, "KKR", wrongClock)]);
+  const [a, b] = await Promise.all([openRoom(browser, "RR"), openRoom(browser, "KKR", wrongClock)]);
   await host.rpc("host_start_lot");
   for (const p of [a, b]) await expect(p.getByTestId("seconds")).toHaveText(/^\d+$/);
   await a.waitForTimeout(2000);
@@ -64,7 +64,7 @@ test("the countdown matches on two phones even when one phone's clock is 7 minut
 });
 
 test("when time runs out the lot is sold on its own, and everyone sees it", async ({ browser }) => {
-  const [a, b] = await Promise.all([openRoom(browser, "DC"), openRoom(browser, "KKR")]);
+  const [a, b] = await Promise.all([openRoom(browser, "RR"), openRoom(browser, "KKR")]);
   const lot = await host.rpc("host_start_lot");
   await host.rpc("host_set_timer", { p_seconds: 10 });
   await kkr.bid(lot.id, lot.base_lakh);
@@ -77,7 +77,7 @@ test("when time runs out the lot is sold on its own, and everyone sees it", asyn
 });
 
 test("a lot nobody bids on ends as unsold", async ({ browser }) => {
-  const page = await openRoom(browser, "DC");
+  const page = await openRoom(browser, "RR");
   await host.rpc("host_start_lot");
   await host.rpc("host_hammer");
   await expect(page.getByTestId("lot")).toHaveAttribute("data-status", "unsold");
@@ -85,7 +85,7 @@ test("a lot nobody bids on ends as unsold", async ({ browser }) => {
 });
 
 test("pausing freezes the countdown; undo takes the last bid back", async ({ browser }) => {
-  const page = await openRoom(browser, "DC");
+  const page = await openRoom(browser, "RR");
   const lot = await host.rpc("host_start_lot");
   await kkr.bid(lot.id, lot.base_lakh);
   await gt.bid(lot.id, lot.base_lakh + 500);
@@ -105,7 +105,7 @@ test("a phone that loses its live connection catches up by itself", async ({ bro
   // The test sits between the phone and the live server, so it can cut the line.
   let blocked = false;
   const open = new Set<WebSocketRoute>();
-  const page = await openRoom(browser, "DC", (p) =>
+  const page = await openRoom(browser, "RR", (p) =>
     p.routeWebSocket(/realtime/, (ws) => {
       if (blocked) return void ws.close();
       ws.connectToServer();
@@ -130,7 +130,7 @@ test("a phone that loses its live connection catches up by itself", async ({ bro
 
 test("bids still arrive in about two seconds on a weak 3G phone", async ({ browser }) => {
   test.slow();
-  const page = await openRoom(browser, "DC", (p) => throttle(p, PROFILES.bad3g));
+  const page = await openRoom(browser, "RR", (p) => throttle(p, PROFILES.bad3g));
   const lot = await host.rpc("host_start_lot");
   await expect(page.getByTestId("lot")).toHaveAttribute("data-status", "live", { timeout: 4000 });
   await kkr.bid(lot.id, lot.base_lakh);

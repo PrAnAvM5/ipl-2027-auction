@@ -41,5 +41,6 @@ export async function resetLeague() {
   await db.remove("ownerships", "id=gt.0");
   await db.remove("purse_ledger", "id=gt.0");
   await db.patch("participants", "purse_lakh=gte.0", { purse_lakh: 12000, rtm_cards: 0 });
+  await db.patch("game_settings", "id=eq.true", { phase: "auction" });
   await db.patch("auction_state", "id=eq.true", { default_timer_seconds: 30, current_lot_id: null });
 }

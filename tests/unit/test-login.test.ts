@@ -18,6 +18,7 @@ describe("test logins", () => {
     expect(testEmail("CSK")).toBe("csk@ipl2027.test");
     expect(testEmail(" pbks ")).toBe("pbks@ipl2027.test");
     expect(testEmail("XYZ")).toBeNull();
+    expect(testEmail("MI")).toBeNull(); // not playing this year
     expect(testEmail("")).toBeNull();
     expect(testEmail("csk@evil.com")).toBeNull();
   });

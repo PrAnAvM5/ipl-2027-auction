@@ -4,12 +4,12 @@ import { PROFILES, throttle, watchErrors } from "./support/network";
 
 test.skip(!authEnabled(), "needs a local Supabase stack and STAGING_TEST_PASSWORD");
 
-test("sign-in page offers Google and, off production, the ten test teams", async ({ page }) => {
+test("sign-in page offers Google and, off production, the eight test teams", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("/login");
   await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
   const teams = page.getByRole("form", { name: "Test teams" }).getByRole("button");
-  await expect(teams).toHaveCount(10);
+  await expect(teams).toHaveCount(8);
   expect(errors).toEqual([]);
 });
 
@@ -26,13 +26,13 @@ test("a non-admin team is not shown as admin", async ({ page }) => {
   await expect(page.getByText(/, admin/)).toHaveCount(0);
 });
 
-test("both admins (CSK and MI) are admins", async ({ page }) => {
-  await signInAs(page, "MI");
-  await expect(page.getByText("Mumbai Indians, admin")).toBeVisible();
+test("both admins (CSK and SRH) are admins", async ({ page }) => {
+  await signInAs(page, "SRH");
+  await expect(page.getByText("Sunrisers Hyderabad, admin")).toBeVisible();
 });
 
 test("signing out ends the session and protects the room again", async ({ page }) => {
-  await signInAs(page, "DC");
+  await signInAs(page, "RR");
   await expect(page).toHaveURL(/\/room$/);
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login$/);

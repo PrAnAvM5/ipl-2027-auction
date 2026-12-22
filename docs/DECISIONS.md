@@ -24,6 +24,8 @@ Short records of choices that shape the project. Newest last.
 | 18 | 2026-12-22 | The big button raises by 0.5 Cr at every price; smaller raises (0.25 Cr below 2 Cr) can be typed | Owner asked for +0.5 or a custom amount | Following the minimum step on the button |
 | 19 | 2026-12-22 | Sold and Undo need a second tap, and carry what the host was looking at | Prevents slips, and two admins acting at once | Single tap; a pop-up |
 | 20 | 2026-12-22 | Raises grow with the price: +0.1 Cr below 1 Cr, +0.25 Cr from 1 Cr, +0.5 Cr from 4 Cr (replaces 18). Any typed amount at or above the next step is allowed | Owner's choice after seeing the ladder on playauctiongame.com | The official IPL steps (0.05, 0.1, 0.2, 0.25 Cr), which need many more raises |
+| 21 | 2026-12-22 | Eight teams play: DC and MI are out of the league. CSK is the main admin, SRH the second | Two owners didn't take part in the main auction | Keeping ten with two empty squads |
+| 22 | 2026-12-22 | The main auction was held outside the app. An admin pastes the result, checks it, and saves it in one step; saving again replaces it until the first trade | The auction is already over; a visible check catches typing mistakes | Replaying it lot by lot; editing the database by hand |
 
 ## Staying on free plans
 

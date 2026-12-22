@@ -1,4 +1,4 @@
-/** The ten franchises, in the order used across the app, with the colour used for their chip. */
+/** The ten IPL franchises, in the order used across the app, with the colour used for their chip. */
 export const FRANCHISES = [
   { code: "CSK", name: "Chennai Super Kings", colour: "#F9CD05" },
   { code: "MI", name: "Mumbai Indians", colour: "#1E6BD6" },
@@ -13,6 +13,9 @@ export const FRANCHISES = [
 ] as const;
 
 export type FranchiseCode = (typeof FRANCHISES)[number]["code"];
+
+/** The eight franchises played in this league. DC and MI stay above because real players belong to them. */
+export const LEAGUE_TEAMS = FRANCHISES.filter((f) => f.code !== "DC" && f.code !== "MI");
 
 export function franchise(code: string) {
   return FRANCHISES.find((f) => f.code === code);
