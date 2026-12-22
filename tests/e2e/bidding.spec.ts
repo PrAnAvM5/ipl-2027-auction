@@ -25,6 +25,12 @@ async function openRoom(browser: Browser, team: string, prepare?: (page: Page) =
 }
 const host = (page: Page) => page.getByRole("region", { name: "Host controls" });
 const quick = (page: Page) => page.getByTestId("quick-bid");
+/** Taps the big bid button the way a person does: after having had time to read the amount. */
+async function tapBid(page: Page, label: string | RegExp = /./) {
+  await expect(quick(page)).toContainText(label);
+  await page.waitForTimeout(400); // the button ignores taps right after the price moves
+  await quick(page).click();
+}
 const leader = (page: Page) => page.getByTestId("leader");
 const reason = (page: Page) => page.getByTestId("bid-reason");
 const cr = (lakh: number) => `₹${(lakh / 100).toFixed(2).replace(/\.?0+$/, "")} Cr`;
@@ -41,12 +47,9 @@ async function startPlayer(where: string) {
 test("a whole sale from the screen: host starts, two teams bid, host sells", async ({ browser }) => {
   const [a, b] = await Promise.all([openRoom(browser, "CSK"), openRoom(browser, "KKR")]);
   await host(a).getByRole("button", { name: /^Start / }).click();
-  await expect(quick(b)).toContainText("Open the bidding");
-  await quick(b).click();
+  await tapBid(b, "Open the bidding");
   await expect(reason(b)).toContainText("You have the highest bid");
-  await expect(quick(a)).toContainText("Raise +0.5 Cr");
-  await a.waitForTimeout(400); // the button ignores taps right after the price moves
-  await quick(a).click();
+  await tapBid(a, "Raise +0.5 Cr");
   await expect(leader(b)).toHaveText("Chennai Super Kings");
   await expect(reason(a)).toContainText("You have the highest bid");
 
@@ -62,6 +65,8 @@ test("a whole sale from the screen: host starts, two teams bid, host sells", asy
 test("two phones tapping at the same moment: one bid counts, both see the same leader", async ({ browser }) => {
   const lot = await startPlayer("is_capped=eq.true&is_overseas=eq.false");
   const [a, b] = await Promise.all([openRoom(browser, "DC"), openRoom(browser, "RCB")]);
+  await expect(quick(a)).toBeVisible();
+  await expect(quick(b)).toBeVisible();
   await a.waitForTimeout(400);
   await Promise.all([quick(a).click(), quick(b).click()]);
   await expect(leader(a)).toContainText(/Delhi Capitals|Royal Challengers/);
@@ -72,9 +77,25 @@ test("two phones tapping at the same moment: one bid counts, both see the same l
   expect(bids).toHaveLength(1);
 });
 
+test("a tap in the instant the price changes is not counted", async ({ browser }) => {
+  const lot = await startPlayer("is_capped=eq.true&is_overseas=eq.false");
+  const page = await openRoom(browser, "DC");
+  await expect(quick(page)).toBeVisible();
+  // Tap from inside the page the moment the amount changes, faster than any person could react.
+  await page.evaluate(() => {
+    const b = document.querySelector<HTMLButtonElement>('[data-testid="quick-bid"]')!;
+    new MutationObserver((_, o) => (o.disconnect(), setTimeout(() => b.click(), 50))).observe(b, { childList: true, characterData: true, subtree: true });
+  });
+  await kkr.bid(lot.id, 600);
+  await expect(page.locator("p[role=alert]")).toHaveText("The price just changed. Tap again to bid.");
+  await expect(leader(page)).toHaveText("Kolkata Knight Riders");
+  expect(await serviceRest()!.get("bids", `lot_id=eq.${lot.id}&select=id`)).toHaveLength(1);
+});
+
 test("a double tap bids once", async ({ browser }) => {
   const lot = await startPlayer("is_capped=eq.true&is_overseas=eq.false");
   const page = await openRoom(browser, "DC");
+  await expect(quick(page)).toBeVisible();
   await page.waitForTimeout(400);
   await quick(page).dblclick();
   await expect(reason(page)).toContainText("You have the highest bid");
@@ -133,9 +154,7 @@ test("host controls: only admins see them; pause, timer, resume and undo work", 
   const [mi, dc] = await Promise.all([openRoom(browser, "MI"), openRoom(browser, "DC")]); // MI is the second admin
   await expect(host(dc)).toHaveCount(0);
   await host(mi).getByRole("button", { name: /^Start / }).click();
-  await expect(quick(dc)).toBeVisible();
-  await dc.waitForTimeout(400);
-  await quick(dc).click();
+  await tapBid(dc);
   await expect(leader(mi)).toHaveText("Delhi Capitals");
 
   await host(mi).getByRole("button", { name: "Pause" }).click();
@@ -169,8 +188,7 @@ test("bidding works on a weak 3G phone", async ({ browser }) => {
   await csk.rpc("host_set_timer", { p_seconds: 60 });
   await startPlayer("is_capped=eq.true&is_overseas=eq.false");
   const page = await openRoom(browser, "DC", (p) => throttle(p, PROFILES.bad3g));
-  await page.waitForTimeout(400);
-  await quick(page).click();
+  await tapBid(page);
   await expect(reason(page)).toContainText("You have the highest bid", { timeout: 4000 });
 });
 
