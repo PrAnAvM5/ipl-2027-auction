@@ -97,7 +97,7 @@ export function useRoom(initial: RoomState) {
   }, [connection, refresh]);
 
   // Countdown. When it reaches zero, every phone asks the server to close the lot; the server acts
-  // once, and only if time is really up. The random delay spreads the ten requests out.
+  // once, and only if time is really up. The random delay spreads the requests out.
   useEffect(() => {
     let askedAt = 0;
     const jitter = 50 + Math.random() * 250;

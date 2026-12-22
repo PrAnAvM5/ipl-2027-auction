@@ -28,7 +28,7 @@ async function say(page: Page, text: string) {
 }
 
 test("messages arrive on the other phone within a second, with an unread count until opened", async ({ browser }) => {
-  const [a, b] = await Promise.all([openRoom(browser, "DC"), openRoom(browser, "GT")]);
+  const [a, b] = await Promise.all([openRoom(browser, "RR"), openRoom(browser, "GT")]);
   await openChat(a);
   await say(a, "Rinku is mine");
   await expect(b.getByRole("button", { name: "Chat, 1 new" })).toBeVisible({ timeout: 1000 });
@@ -44,7 +44,7 @@ test("messages arrive on the other phone within a second, with an unread count u
 });
 
 test("sales show up in the chat, and an undone sale disappears", async ({ browser }) => {
-  const page = await openRoom(browser, "DC");
+  const page = await openRoom(browser, "RR");
   await openChat(page);
   const lot = await csk.rpc("host_start_lot");
   await expect(chat(page)).toContainText(/No bids yet/); // the live player stays visible above the chat
@@ -57,7 +57,7 @@ test("sales show up in the chat, and an undone sale disappears", async ({ browse
 });
 
 test("text that looks like code is shown as text, and empty messages are not sent", async ({ browser }) => {
-  const page = await openRoom(browser, "DC");
+  const page = await openRoom(browser, "RR");
   const errors = watchErrors(page);
   await openChat(page);
   await say(page, "   ");
@@ -71,7 +71,7 @@ test("text that looks like code is shown as text, and empty messages are not sen
 test("a phone that was cut off gets the messages it missed, and a failed send keeps the text", async ({ browser }) => {
   let blocked = false;
   const lines = new Set<WebSocketRoute>();
-  const page = await openRoom(browser, "DC", (p) =>
+  const page = await openRoom(browser, "RR", (p) =>
     p.routeWebSocket(/realtime/, (ws) => {
       if (blocked) return void ws.close();
       ws.connectToServer();
@@ -94,11 +94,11 @@ test("a phone that was cut off gets the messages it missed, and a failed send ke
 });
 
 test("teams: purses update live, a squad opens, and bidding still works from there", async ({ browser }) => {
-  const page = await openRoom(browser, "DC");
+  const page = await openRoom(browser, "RR");
   await page.getByRole("link", { name: "Teams" }).click();
   const teams = page.getByRole("region", { name: "Teams" });
-  await expect(teams.getByRole("button")).toHaveCount(10);
-  await expect(teams.getByRole("button").first()).toContainText("DC (you)");
+  await expect(teams.getByRole("button")).toHaveCount(8);
+  await expect(teams.getByRole("button").first()).toContainText("RR (you)");
   const row = teams.getByRole("button", { name: /^KKR/ });
   await row.click();
   await expect(teams).toContainText("No players yet.");
@@ -117,7 +117,7 @@ test("teams: purses update live, a squad opens, and bidding still works from the
 });
 
 test("players: search and filters, and the list follows the auction", async ({ browser }) => {
-  const page = await openRoom(browser, "DC");
+  const page = await openRoom(browser, "RR");
   await page.getByRole("link", { name: "Players" }).click();
   await expect(page.getByText("249 players")).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -137,7 +137,7 @@ test("players: search and filters, and the list follows the auction", async ({ b
 
 test("chat works on a weak 3G phone", async ({ browser }) => {
   test.slow();
-  const page = await openRoom(browser, "DC", (p) => throttle(p, PROFILES.bad3g));
+  const page = await openRoom(browser, "RR", (p) => throttle(p, PROFILES.bad3g));
   await openChat(page);
   await say(page, "slow net here");
   await expect(log(page)).toContainText("slow net here", { timeout: 4000 });

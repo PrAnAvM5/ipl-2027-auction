@@ -7,10 +7,24 @@
 
 begin;
 
+-- DC and MI don't play this year. If they are still here, this database only holds practice data
+-- from before that change, so clear it once along with them.
+select exists (select 1 from public.participants where email in ('dc@ipl2027.test', 'mi@ipl2027.test')) as old_teams \gset
+\if :old_teams
+  delete from public.auction_sets where true;
+  delete from public.chat_messages where true;
+  delete from public.ownerships where true;
+  delete from public.purse_ledger where true;
+  delete from public.participants where email in ('dc@ipl2027.test', 'mi@ipl2027.test');
+  delete from auth.users where email in ('dc@ipl2027.test', 'mi@ipl2027.test');
+  update public.participants set purse_lakh = 12000, rtm_cards = 0 where true;
+\endif
+
 insert into public.participants (franchise_code, display_name, email, is_admin)
-select code, code || ' owner', lower(code) || '@ipl2027.test', code in ('CSK', 'MI')
-from public.franchises
+select code, code || ' owner', lower(code) || '@ipl2027.test', code in ('CSK', 'SRH')
+from public.franchises where code not in ('DC', 'MI')
 on conflict (franchise_code) do nothing;
+update public.participants set is_admin = franchise_code in ('CSK', 'SRH') where email like '%@ipl2027.test';
 
 -- The empty strings are required: Supabase Auth cannot read nulls in these columns.
 insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -20,7 +34,7 @@ select '00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated
        lower(f.code) || '@ipl2027.test', extensions.crypt(:'pw', extensions.gen_salt('bf', 10)), now(),
        '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', ''
 from public.franchises f
-where not exists (select 1 from auth.users u where u.email = lower(f.code) || '@ipl2027.test');
+where f.code not in ('DC', 'MI') and not exists (select 1 from auth.users u where u.email = lower(f.code) || '@ipl2027.test');
 
 insert into auth.identities (provider_id, user_id, provider, identity_data, last_sign_in_at, created_at, updated_at)
 select u.id::text, u.id, 'email',
@@ -39,7 +53,8 @@ where u.email = p.email and u.email like '%@ipl2027.test' and p.user_id is disti
 -- Something to auction, so the room can be tried straight away.
 select set_config('request.jwt.claim.sub', user_id::text, true) as acting_admin
 from public.participants where is_admin and email like '%@ipl2027.test' limit 1 \gset
-select case when exists (select 1 from public.auction_sets) or :'acting_admin' = '' then 0
+select case when exists (select 1 from public.auction_sets) or exists (select 1 from public.ownerships)
+                 or :'acting_admin' = '' then 0
             else public.admin_build_sets(26) end as lots_made;
 
 commit;

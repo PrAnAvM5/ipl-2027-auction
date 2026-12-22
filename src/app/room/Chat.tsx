@@ -62,7 +62,7 @@ export function Chat({ feed, myId, team, live, onClose, onSend }: {
           atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
         }}
       >
-        {feed.length === 0 && <p className={styles.quiet}>No messages yet. Say something to the other nine.</p>}
+        {feed.length === 0 && <p className={styles.quiet}>No messages yet. Say something to the others.</p>}
         {feed.map((x) => {
           if (!isMessage(x))
             return (

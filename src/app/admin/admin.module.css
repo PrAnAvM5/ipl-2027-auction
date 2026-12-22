@@ -1,0 +1,18 @@
+.screen { max-width: 560px; margin: 0 auto; padding: 20px 18px 40px; display: flex; flex-direction: column; gap: 16px; }
+.screen h1 { margin: 0; font-size: 26px; letter-spacing: -0.5px; }
+.screen h2 { margin: 0 0 8px; font-size: 16px; }
+.screen p { margin: 0; color: var(--text-2); font-size: 15px; line-height: 1.5; }
+.screen textarea { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid #333; background: #0d0d0d; color: var(--text); font: 16px/1.5 var(--font); resize: vertical; white-space: pre; tab-size: 16; }
+.screen ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.45; color: var(--text-2); }
+.screen b { color: var(--text); font-weight: 600; }
+.problems { padding: 14px; border-radius: 12px; border: 1px solid #5a2323; background: #1c0c0c; }
+.error { padding: 12px 14px; border-radius: 12px; border: 1px solid #5a2323; background: #1c0c0c; color: #ffb4b4 !important; }
+.screen table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+.screen th, .screen td { padding: 10px 0; border-top: 1px solid #1a1a1a; text-align: right; font-weight: 400; }
+.screen thead th { border: none; padding: 0 0 6px; font-size: 13px; color: var(--muted); }
+.screen th:first-child { text-align: left; }
+.screen tbody th { font-weight: 600; }
+.screen small { display: block; font-size: 12px; font-weight: 400; color: var(--indian); }
+.screen small[data-bad="true"] { color: #ffb4b4; }
+.screen button { min-height: 56px; border: none; border-radius: 14px; background: var(--accent); color: var(--on-accent); font-size: 16px; font-weight: 700; }
+.screen button[data-armed="true"] { background: var(--indian); color: #1a1203; }

@@ -58,12 +58,12 @@ test("a whole sale from the screen: host starts, two teams bid, host sells", asy
 
 test("two phones tapping at the same moment: one bid counts, both see the same leader", async ({ browser }) => {
   const lot = await startPlayer("is_capped=eq.true&is_overseas=eq.false");
-  const [a, b] = await Promise.all([openRoom(browser, "DC"), openRoom(browser, "RCB")]);
+  const [a, b] = await Promise.all([openRoom(browser, "RR"), openRoom(browser, "RCB")]);
   await expect(quick(a)).toBeVisible();
   await expect(quick(b)).toBeVisible();
   await a.waitForTimeout(400);
   await Promise.all([quick(a).click(), quick(b).click()]);
-  await expect(leader(a)).toContainText(/Delhi Capitals|Royal Challengers/);
+  await expect(leader(a)).toContainText(/Rajasthan Royals|Royal Challengers/);
   const names = await Promise.all([a, b].map(async (p) => (await leader(p).textContent())!.replace(" (you)", "")));
   expect(names[0]).toBe(names[1]);
   await expect(a.getByTestId("price")).toHaveText(cr(lot.base_lakh));
@@ -73,7 +73,7 @@ test("two phones tapping at the same moment: one bid counts, both see the same l
 
 test("a tap in the instant the price changes is not counted", async ({ browser }) => {
   const lot = await startPlayer("is_capped=eq.true&is_overseas=eq.false");
-  const page = await openRoom(browser, "DC");
+  const page = await openRoom(browser, "RR");
   await expect(quick(page)).toBeVisible();
   // Tap from inside the page the moment the amount changes, faster than any person could react.
   await page.evaluate(() => {
@@ -88,7 +88,7 @@ test("a tap in the instant the price changes is not counted", async ({ browser }
 
 test("a double tap bids once", async ({ browser }) => {
   const lot = await startPlayer("is_capped=eq.true&is_overseas=eq.false");
-  const page = await openRoom(browser, "DC");
+  const page = await openRoom(browser, "RR");
   await expect(quick(page)).toBeVisible();
   await page.waitForTimeout(400);
   await quick(page).dblclick();
@@ -98,7 +98,7 @@ test("a double tap bids once", async ({ browser }) => {
 
 test("the button steps up 0.1, 0.25, then 0.5 Cr as the price climbs", async ({ browser }) => {
   const lot = await startPlayer("is_capped=eq.false"); // base 0.3 Cr
-  const page = await openRoom(browser, "DC");
+  const page = await openRoom(browser, "RR");
   await expect(quick(page)).toContainText("₹0.3 Cr");
   await kkr.bid(lot.id, 30);
   await expect(quick(page)).toHaveText("Raise +0.1 Cr₹0.4 Cr");
@@ -112,7 +112,7 @@ test("the button steps up 0.1, 0.25, then 0.5 Cr as the price climbs", async ({ 
 
 test("a typed bid: too low is explained, a normal one works, a huge jump asks first", async ({ browser }) => {
   const lot = await startPlayer("is_capped=eq.true&is_overseas=eq.false"); // base 2 Cr
-  const page = await openRoom(browser, "DC");
+  const page = await openRoom(browser, "RR");
   const box = page.getByLabel("Your bid in crore");
   const alert = page.locator("p[role=alert]");
   await box.fill("1.5");
@@ -120,7 +120,7 @@ test("a typed bid: too low is explained, a normal one works, a huge jump asks fi
   await expect(alert).toHaveText("The lowest bid now is ₹2 Cr.");
   await box.fill("3.25");
   await page.getByRole("button", { name: "Bid", exact: true }).click();
-  await expect(leader(page)).toContainText("Delhi Capitals");
+  await expect(leader(page)).toContainText("Rajasthan Royals");
   await expect(page.getByTestId("price")).toHaveText("₹3.25 Cr");
 
   await kkr.bid(lot.id, 600);
@@ -134,11 +134,11 @@ test("a typed bid: too low is explained, a normal one works, a huge jump asks fi
 
 test("no bid button for overseas players once a team has 8, but Indian players are fine", async ({ browser }) => {
   const db = serviceRest()!;
-  const [dc] = await db.get("participants", "franchise_code=eq.DC&select=id");
+  const [dc] = await db.get("participants", "franchise_code=eq.RR&select=id");
   const overseas = await db.get("players", "is_overseas=eq.true&is_marquee=eq.false&select=id&order=id.desc&limit=8");
   for (const p of overseas) await csk.rpc("admin_assign_player", { p_player: p.id, p_participant: dc.id, p_price_lakh: 0 });
   await startPlayer("is_overseas=eq.true&order=id");
-  const page = await openRoom(browser, "DC");
+  const page = await openRoom(browser, "RR");
   await expect(reason(page)).toContainText("Overseas full (8/8)");
   await expect(quick(page)).toHaveCount(0);
   await csk.rpc("host_hammer");
@@ -148,10 +148,10 @@ test("no bid button for overseas players once a team has 8, but Indian players a
 
 test("no bid button when the price passes the purse", async ({ browser }) => {
   const db = serviceRest()!;
-  const [dc] = await db.get("participants", "franchise_code=eq.DC&select=id");
+  const [dc] = await db.get("participants", "franchise_code=eq.RR&select=id");
   await csk.rpc("admin_adjust_purse", { p_participant: dc.id, p_delta_lakh: -11500, p_reason: "test" }); // 5 Cr left
   const lot = await startPlayer("is_capped=eq.true&is_overseas=eq.false");
-  const page = await openRoom(browser, "DC");
+  const page = await openRoom(browser, "RR");
   await gt.bid(lot.id, 450);
   await expect(quick(page)).toContainText("₹5 Cr"); // its last 5 Cr is allowed
   await kkr.bid(lot.id, 500);
@@ -159,11 +159,11 @@ test("no bid button when the price passes the purse", async ({ browser }) => {
 });
 
 test("host controls: only admins see them; pause, timer, resume and undo work", async ({ browser }) => {
-  const [mi, dc] = await Promise.all([openRoom(browser, "MI"), openRoom(browser, "DC")]); // MI is the second admin
+  const [mi, dc] = await Promise.all([openRoom(browser, "SRH"), openRoom(browser, "RR")]); // SRH is the second admin
   await expect(host(dc)).toHaveCount(0);
   await host(mi).getByRole("button", { name: /^Start / }).click();
   await tapBid(dc);
-  await expect(leader(mi)).toHaveText("Delhi Capitals");
+  await expect(leader(mi)).toHaveText("Rajasthan Royals");
 
   await host(mi).getByRole("button", { name: "Pause" }).click();
   await expect(dc.getByText("paused", { exact: true })).toBeVisible();
@@ -195,13 +195,13 @@ test("bidding works on a weak 3G phone", async ({ browser }) => {
   test.slow();
   await csk.rpc("host_set_timer", { p_seconds: 60 });
   await startPlayer("is_capped=eq.true&is_overseas=eq.false");
-  const page = await openRoom(browser, "DC", (p) => throttle(p, PROFILES.bad3g));
+  const page = await openRoom(browser, "RR", (p) => throttle(p, PROFILES.bad3g));
   await tapBid(page);
   await expect(reason(page)).toContainText("You have the highest bid", { timeout: 4000 });
 });
 
 test("the mute choice is remembered", async ({ browser }) => {
-  const page = await openRoom(browser, "DC");
+  const page = await openRoom(browser, "RR");
   const mute = page.getByRole("button", { name: "Mute sounds" });
   await expect(mute).toHaveAttribute("aria-pressed", "false");
   await mute.click();
