@@ -45,9 +45,10 @@ paused can wrap live and every rtm_* state
 ## Limits checked on every bid and RTM step
 
 - Squad at most 25. Overseas at most 8.
-- After paying, the team must still afford the rest of an 18-player squad at
-  the lowest base price (30 lakh). `squad_summary.max_bid_lakh` gives each
-  team's highest legal bid, so the UI can hide bid buttons.
+- The amount cannot exceed the team's purse. Nothing is held back for the
+  18-player minimum: a team that finishes below it is disqualified.
+  `squad_summary.max_bid_lakh` gives each team's highest legal bid, so the UI
+  can hide bid buttons.
 
 ## Undo
 

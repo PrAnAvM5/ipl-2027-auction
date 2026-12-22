@@ -17,6 +17,7 @@ Short records of choices that shape the project. Newest last.
 | 11 | 2026-12-18 | After RTM, the leading bidder may raise by any amount or keep the price | The rulebook gives one final bid but does not require a raise | Raise required by at least one step |
 | 12 | 2026-12-18 | Retained players are entered by an admin, not auctioned | Fixed prices (18/14/11/18/14, 4 uncapped) are applied exactly, no fake bidding | Host and retaining team bid up to the retention price |
 | 13 | 2026-12-18 | RTM eligibility depends on the player (in that franchise's official squad, not retained), so it applies in every round including the accelerated one | Owner's rule: RTM is tied to the cricketer, not the round | No RTM for unsold players |
+| 14 | 2026-12-22 | Teams may spend their whole purse at any time; a team with fewer than 18 players at the end of the auction is disqualified | Owner's rule: players need freedom, and the penalty replaces the safeguard | Holding back 0.3 Cr per missing player up to 18 |
 
 ## Staying on free plans
 
