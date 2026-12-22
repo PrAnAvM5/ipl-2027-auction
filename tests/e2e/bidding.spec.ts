@@ -49,7 +49,7 @@ test("a whole sale from the screen: host starts, two teams bid, host sells", asy
   await host(a).getByRole("button", { name: /^Start / }).click();
   await tapBid(b, "Open the bidding");
   await expect(reason(b)).toContainText("You have the highest bid");
-  await tapBid(a, "Raise +0.5 Cr");
+  await tapBid(a, /Raise \+/);
   await expect(leader(b)).toHaveText("Chennai Super Kings");
   await expect(reason(a)).toContainText("You have the highest bid");
 
@@ -100,6 +100,20 @@ test("a double tap bids once", async ({ browser }) => {
   await quick(page).dblclick();
   await expect(reason(page)).toContainText("You have the highest bid");
   expect(await serviceRest()!.get("bids", `lot_id=eq.${lot.id}&select=id`)).toHaveLength(1);
+});
+
+test("the button steps up 0.1, 0.25, then 0.5 Cr as the price climbs", async ({ browser }) => {
+  const lot = await startPlayer("is_capped=eq.false"); // base 0.3 Cr
+  const page = await openRoom(browser, "DC");
+  await expect(quick(page)).toContainText("₹0.3 Cr");
+  await kkr.bid(lot.id, 30);
+  await expect(quick(page)).toHaveText("Raise +0.1 Cr₹0.4 Cr");
+  await gt.bid(lot.id, 100);
+  await expect(quick(page)).toHaveText("Raise +0.25 Cr₹1.25 Cr");
+  await kkr.bid(lot.id, 400);
+  await expect(quick(page)).toHaveText("Raise +0.5 Cr₹4.5 Cr");
+  await tapBid(page);
+  await expect(page.getByTestId("price")).toHaveText("₹4.5 Cr");
 });
 
 test("a typed bid: too low is explained, a normal one works, a huge jump asks first", async ({ browser }) => {

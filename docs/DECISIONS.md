@@ -23,6 +23,7 @@ Short records of choices that shape the project. Newest last.
 | 17 | 2026-12-22 | League data is readable only by accounts linked to a franchise, and emails by nobody | Anyone with a Google account can create a login | Any signed-in account can read |
 | 18 | 2026-12-22 | The big button raises by 0.5 Cr at every price; smaller raises (0.25 Cr below 2 Cr) can be typed | Owner asked for +0.5 or a custom amount | Following the minimum step on the button |
 | 19 | 2026-12-22 | Sold and Undo need a second tap, and carry what the host was looking at | Prevents slips, and two admins acting at once | Single tap; a pop-up |
+| 20 | 2026-12-22 | Raises grow with the price: +0.1 Cr below 1 Cr, +0.25 Cr from 1 Cr, +0.5 Cr from 4 Cr (replaces 18). Any typed amount at or above the next step is allowed | Owner's choice after seeing the ladder on playauctiongame.com | The official IPL steps (0.05, 0.1, 0.2, 0.25 Cr), which need many more raises |
 
 ## Staying on free plans
 
