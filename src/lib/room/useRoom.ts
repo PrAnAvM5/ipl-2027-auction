@@ -1,0 +1,105 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { supabaseBrowser } from "@/lib/supabase/browser";
+import { ServerClock } from "./clock";
+import { applyLot, applySquad, remainingMs, secondsLeft } from "./state";
+import type { Lot, RoomState, Squad } from "./types";
+
+export type Connection = "connecting" | "live" | "reconnecting";
+
+/** While live updates are down the room asks for changes itself; while they work this is only a safety net. */
+const POLL_LIVE_MS = 15_000;
+const POLL_DOWN_MS = 2_000;
+
+export function useRoom(initial: RoomState) {
+  const [state, setState] = useState(initial);
+  const [connection, setConnection] = useState<Connection>("connecting");
+  const [seconds, setSeconds] = useState<number | null>(null);
+
+  const clock = useRef(new ServerClock());
+  const latest = useRef(initial);
+  const requests = useRef({ sent: 0, shown: 0 });
+
+  const update = useCallback((next: RoomState) => {
+    latest.current = next;
+    setState(next);
+  }, []);
+
+  /** Reads the whole room again. Answers that arrive out of order are dropped. */
+  const refresh = useCallback(async () => {
+    const id = ++requests.current.sent;
+    const sentAt = Date.now();
+    const { data, error } = await supabaseBrowser().rpc("room_state").abortSignal(AbortSignal.timeout(8000));
+    if (error || !data) return false;
+    clock.current.sample(data.server_now, sentAt, Date.now());
+    if (id > requests.current.shown) {
+      requests.current.shown = id;
+      update(data as RoomState);
+    }
+    return true;
+  }, [update]);
+
+  // Live updates.
+  useEffect(() => {
+    const supabase = supabaseBrowser();
+    let stopped = false;
+    let soon: ReturnType<typeof setTimeout> | undefined;
+    const refreshSoon = () => {
+      clearTimeout(soon);
+      soon = setTimeout(refresh, 120);
+    };
+
+    const channel = supabase
+      .channel("auction", { config: { private: true } })
+      .on("broadcast", { event: "lot" }, ({ payload }: { payload: Lot }) => {
+        update(applyLot(latest.current, payload));
+        refreshSoon();
+      })
+      .on("broadcast", { event: "squad" }, ({ payload }: { payload: Squad }) => update(applySquad(latest.current, payload)));
+
+    void supabase.realtime.setAuth().then(() => {
+      if (stopped) return;
+      channel.subscribe((status: string) => {
+        if (stopped) return;
+        setConnection(status === "SUBSCRIBED" ? "live" : "reconnecting");
+        refreshSoon(); // catch up on anything missed while disconnected
+      });
+    });
+
+    const wake = () => document.visibilityState === "visible" && refreshSoon();
+    document.addEventListener("visibilitychange", wake);
+    window.addEventListener("online", wake);
+    return () => {
+      stopped = true;
+      clearTimeout(soon);
+      document.removeEventListener("visibilitychange", wake);
+      window.removeEventListener("online", wake);
+      void supabase.removeChannel(channel);
+    };
+  }, [refresh, update]);
+
+  // Safety net, faster while live updates are down.
+  useEffect(() => {
+    const t = setInterval(refresh, connection === "live" ? POLL_LIVE_MS : POLL_DOWN_MS);
+    return () => clearInterval(t);
+  }, [connection, refresh]);
+
+  // Countdown. When it reaches zero, every phone asks the server to close the lot; the server acts
+  // once, and only if time is really up. The random delay spreads the ten requests out.
+  useEffect(() => {
+    let askedAt = 0;
+    const jitter = 50 + Math.random() * 250;
+    const t = setInterval(() => {
+      const lot = latest.current.lot;
+      const ms = remainingMs(lot, clock.current.now(Date.now()));
+      setSeconds(secondsLeft(ms));
+      if (lot && lot.status !== "paused" && ms !== null && ms < -jitter && Date.now() - askedAt > 1500) {
+        askedAt = Date.now();
+        void supabaseBrowser().rpc("tick", { p_lot_id: lot.id }).then(refresh);
+      }
+    }, 200);
+    return () => clearInterval(t);
+  }, [refresh]);
+
+  return { state, connection, seconds, refresh };
+}

@@ -1,0 +1,64 @@
+export type LotStatus =
+  | "queued" | "live" | "paused" | "rtm_offer" | "rtm_raise" | "rtm_decide" | "sold" | "unsold";
+
+/** A row of public.lots, as sent by room_state() and by the 'lot' live message. */
+export interface Lot {
+  id: number;
+  player_id: number;
+  ordinal: number;
+  base_lakh: number;
+  status: LotStatus;
+  current_lakh: number | null;
+  leader_id: string | null;
+  timer_seconds: number;
+  deadline: string | null;
+  paused_remaining_ms: number | null;
+  sold_to: string | null;
+  sold_lakh: number | null;
+  version: number;
+}
+
+export interface Player {
+  id: number;
+  name: string;
+  role: string;
+  nationality: string;
+  ipl_team: string;
+  is_overseas: boolean;
+  is_capped: boolean;
+}
+
+export interface Squad {
+  participant_id: string;
+  display_name: string;
+  franchise_code: string;
+  purse_lakh: number;
+  squad_count: number;
+  overseas_count: number;
+}
+
+export interface Bid {
+  id: number;
+  participant_id: string;
+  amount_lakh: number;
+}
+
+export interface NextLot {
+  lot_id: number;
+  name: string;
+  role: string;
+  is_overseas: boolean;
+  base_lakh: number;
+}
+
+export interface RoomState {
+  server_now: number;
+  phase: string;
+  limits: { min_squad: number; max_squad: number; max_overseas: number };
+  lot: Lot | null;
+  player: Player | null;
+  set: { name: string; ordinal: number; count: number; size: number } | null;
+  bids: Bid[];
+  next: NextLot[];
+  squads: Squad[];
+}
