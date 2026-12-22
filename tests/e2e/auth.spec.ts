@@ -17,18 +17,18 @@ test("a test team signs in, lands in the room, and is recognised as admin", asyn
   await signInAs(page, "CSK");
   await expect(page).toHaveURL(/\/room$/);
   await expect(page.getByTestId("franchise")).toHaveText("Chennai Super Kings");
-  await expect(page.getByText("CSK · admin")).toBeVisible();
+  await expect(page.getByText("Chennai Super Kings, admin")).toBeVisible();
 });
 
 test("a non-admin team is not shown as admin", async ({ page }) => {
   await signInAs(page, "KKR");
   await expect(page.getByTestId("franchise")).toHaveText("Kolkata Knight Riders");
-  await expect(page.getByText(/· admin/)).toHaveCount(0);
+  await expect(page.getByText(/, admin/)).toHaveCount(0);
 });
 
 test("both admins (CSK and MI) are admins", async ({ page }) => {
   await signInAs(page, "MI");
-  await expect(page.getByText("MI · admin")).toBeVisible();
+  await expect(page.getByText("Mumbai Indians, admin")).toBeVisible();
 });
 
 test("signing out ends the session and protects the room again", async ({ page }) => {
@@ -51,6 +51,7 @@ test("someone whose email isn't on the list sees 'Not on the list'", async ({ pa
   const rest = serviceRest();
   test.skip(!rest, "needs the service key");
   // Unlink RR's participant from its account, as if the admin had entered a different Gmail.
+  const [{ user_id }] = await rest!.get("participants", "franchise_code=eq.RR&select=user_id");
   await rest!.patch("participants", "franchise_code=eq.RR", { email: "someone-else@example.com", user_id: null });
   try {
     await signInAs(page, "RR");
@@ -59,7 +60,7 @@ test("someone whose email isn't on the list sees 'Not on the list'", async ({ pa
     await page.goto("/room");
     await expect(page.getByRole("heading", { name: "Not on the list" })).toBeVisible();
   } finally {
-    await rest!.patch("participants", "franchise_code=eq.RR", { email: "rr@ipl2027.test" });
+    await rest!.patch("participants", "franchise_code=eq.RR", { email: "rr@ipl2027.test", user_id });
   }
 });
 

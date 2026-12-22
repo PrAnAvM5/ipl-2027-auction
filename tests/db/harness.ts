@@ -9,7 +9,12 @@ export class Game {
   readonly users = new Map<Team, string>(); // team -> auth user id
   readonly participants = new Map<Team, string>(); // team -> participant id
 
-  private constructor(readonly name: string, readonly su: pg.Pool) {}
+  private constructor(readonly name: string, readonly su: pg.Pool) {
+    // Dropping the test database can cut an idle connection just as the pool closes it (57P01).
+    su.on("error", (e: Error & { code?: string }) => {
+      if (e.code !== "57P01") throw e;
+    });
+  }
 
   /** Fresh copy of the template database with 10 participants; CSK is the admin/host. */
   static async create(): Promise<Game> {

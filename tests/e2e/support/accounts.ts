@@ -13,6 +13,15 @@ export function serviceRest() {
   if (!url || !key) return null;
   const headers = { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", Prefer: "return=minimal" };
   return {
+    async get(table: string, query: string) {
+      const res = await fetch(`${url}/rest/v1/${table}?${query}`, { headers });
+      if (!res.ok) throw new Error(`${table} GET ${res.status}: ${await res.text()}`);
+      return res.json();
+    },
+    async remove(table: string, filter: string) {
+      const res = await fetch(`${url}/rest/v1/${table}?${filter}`, { method: "DELETE", headers });
+      if (!res.ok) throw new Error(`${table} DELETE ${res.status}: ${await res.text()}`);
+    },
     async patch(table: string, filter: string, body: object) {
       const res = await fetch(`${url}/rest/v1/${table}?${filter}`, { method: "PATCH", headers, body: JSON.stringify(body) });
       if (!res.ok) throw new Error(`${table} PATCH ${res.status}: ${await res.text()}`);
