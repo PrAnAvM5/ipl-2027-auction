@@ -16,14 +16,10 @@ export interface Thresholds {
   maxClockSkewMs: number;
 }
 
-// Warm round trip from a GitHub runner (US) to Mumbai is ~250-400 ms; players in India see far less.
+// GitHub's runners are in the US and often reopen the connection to Mumbai (~1000 ms); a reused one
+// takes ~280 ms. We judge the fastest of several calls: if even that is slow, the database is slow.
 export const DEFAULT_THRESHOLDS: Thresholds = { maxLatencyMs: 1000, maxClockSkewMs: 5000 };
-
-export function median(xs: number[]): number {
-  const s = [...xs].sort((a, b) => a - b);
-  const m = Math.floor(s.length / 2);
-  return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2);
-}
+export const WARM_CALLS = 6;
 
 export function evaluate(
   report: HealthReport,
