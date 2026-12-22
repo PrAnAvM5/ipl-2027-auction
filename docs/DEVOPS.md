@@ -56,14 +56,15 @@ Every bug fix comes with a test that fails before the fix.
 
 ## Monitoring
 
-`.github/workflows/monitor.yml` runs every hour against staging and production:
+`.github/workflows/monitor.yml` is scheduled hourly against staging and production. GitHub
+delays scheduled jobs, so in practice it runs every 3 to 7 hours:
 
 - Calls `health_check()` and times it: slow database, clock skew, lots stuck past
   their timer, squads over 25 or 8 overseas, purses that don't match their ledger.
 - Fetches the web app's home page, if `APP_URL` is set.
 - On failure it opens one GitHub issue per environment (GitHub emails you), and
   closes it once the check passes again.
-- The hourly call keeps free Supabase projects from pausing for inactivity.
+- The regular call keeps free Supabase projects from pausing for inactivity.
 
 Run it by hand before and during an auction (Actions, Monitor, Run workflow).
 
@@ -72,7 +73,8 @@ Run it by hand before and during an auction (Actions, Monitor, Run workflow).
 - Web app: in Vercel, open Deployments and promote the previous production
   deployment (instant), or revert the merge commit and tag a new release.
 - Database: migrations only move forward. Write a new migration that undoes the
-  change, release it the normal way. Supabase also keeps daily backups.
+  change, release it the normal way. The free Supabase plan keeps no
+  backups we can restore, so take our own before auction night (still to do).
 - Auction mistakes during play: use Undo in the host panel, not a rollback.
 
 ## Secrets

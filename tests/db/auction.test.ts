@@ -166,10 +166,10 @@ describe("host controls", () => {
   });
 });
 
-describe("RTM", () => {
+describe("RTM (marquee players only)", () => {
   async function setupRtm() {
     await g.as("CSK", `select admin_set_rtm_cards($1, 1)`, [g.pid("MI")]);
-    const lot = await g.startLotFor("Rohit Sharma"); // real IPL team: MI
+    const lot = await g.startLotFor("Suryakumar Yadav"); // marquee, real IPL team: MI
     await bid("RR", lot, 200);
     await bid("DC", lot, 500);
     await g.as("CSK", `select host_hammer()`);
@@ -251,25 +251,29 @@ describe("RTM", () => {
     expect(await g.purse("MI")).toBe(12000 - 500);
   });
 
-  it("offers RTM in the accelerated round too", async () => {
-    await g.as("CSK", `select admin_set_rtm_cards($1, 1)`, [g.pid("MI")]);
-    const first = await g.startLotFor("Rohit Sharma");
-    await g.as("CSK", `select host_hammer()`); // no bids
-    expect((await g.lot(first)).status).toBe("unsold");
+  it("is never offered for a non-marquee player, in the main or the accelerated round", async () => {
+    await g.as("CSK", `select admin_set_rtm_cards($1, 6)`, [g.pid("MI")]);
+    const lot = await g.startLotFor("Rohit Sharma"); // MI player, not marquee
+    await bid("DC", lot, 200);
+    await g.as("CSK", `select host_hammer()`);
+    expect(await g.lot(lot)).toMatchObject({ status: "sold", sold_to: g.pid("DC"), rtm_holder_id: null });
+
+    await g.startLotFor("Tilak Varma");
+    await g.as("CSK", `select host_hammer()`); // unsold
     expect(await g.as("CSK", `select admin_add_unsold_set()`)).toBe(1);
-    const [again] = await g.q(`select id from lots where player_id = $1 and status = 'queued'`, [
-      await g.playerId("Rohit Sharma"),
-    ]);
-    await g.as("CSK", `select host_start_lot($1)`, [again.id]);
+    const again = await g.as("CSK", `select host_start_lot()`) as { id: number };
     await bid("DC", again.id, 200);
     await g.as("CSK", `select host_hammer()`);
-    const l = await g.lot(again.id);
-    expect(l.status).toBe("rtm_offer");
-    expect(l.rtm_holder_id).toBe(g.pid("MI"));
+    expect((await g.lot(again.id)).status).toBe("sold");
+  });
+
+  it("no live-auction player can ever trigger RTM", async () => {
+    const [r] = await g.q(`select count(*)::int as n from auction_pool where is_marquee`);
+    expect(r.n).toBe(0);
   });
 
   it("is not offered when the franchise has no RTM card", async () => {
-    const lot = await g.startLotFor("Rohit Sharma");
+    const lot = await g.startLotFor("Suryakumar Yadav");
     await bid("DC", lot, 200);
     await g.as("CSK", `select host_hammer()`);
     expect((await g.lot(lot)).status).toBe("sold");
@@ -305,7 +309,7 @@ describe("undo", () => {
 
   it("undoes an RTM match and gives the card back", async () => {
     await g.as("CSK", `select admin_set_rtm_cards($1, 1)`, [g.pid("MI")]);
-    const lot = await g.startLotFor("Rohit Sharma");
+    const lot = await g.startLotFor("Suryakumar Yadav");
     await bid("DC", lot, 300);
     await g.as("CSK", `select host_hammer()`);
     await g.as("MI", `select rtm_respond(true)`);
@@ -355,6 +359,21 @@ describe("access control", () => {
     expect(await g.err("DC", `insert into bids (lot_id, participant_id, amount_lakh, event_id) values (1, $1, 1, 1)`, [g.pid("DC")])).toMatch(
       /permission denied/,
     );
+  });
+
+  it("shows league data to linked participants only, not to any signed-in account", async () => {
+    const [u] = await g.q(`insert into auth.users (email) values ('stranger@example.com') returning id`);
+    g.users.set("DC", u.id); // DC's calls now come from a login that isn't on the list
+    for (const t of ["players", "participants", "lots", "bids", "purse_ledger", "ownerships", "chat_messages", "game_settings"]) {
+      expect(await g.as<any[]>("DC", `select id from ${t} limit 5`), t).toHaveLength(0);
+    }
+    expect(await g.as<any[]>("DC", `select participant_id, purse_lakh from squad_summary`)).toHaveLength(0);
+    expect(await g.err("DC", `select send_chat('hi')`)).toBe("not_a_participant");
+  });
+
+  it("never exposes email addresses, even to other participants", async () => {
+    expect(await g.err("DC", `select email from participants`)).toMatch(/permission denied/);
+    expect(await g.err("CSK", `select email from participants`)).toMatch(/permission denied/);
   });
 
   it("lets participants read squads and purses", async () => {
