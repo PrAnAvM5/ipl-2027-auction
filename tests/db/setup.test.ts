@@ -128,6 +128,25 @@ describe("auction pool and sets", () => {
 });
 
 describe("logins", () => {
+  it("does not let an unconfirmed email claim a franchise until it is confirmed", async () => {
+    await g.q(`update participants set email = 'owner@example.com', user_id = null where franchise_code = 'SRH'`);
+    const [u] = await g.q(`insert into auth.users (email, email_confirmed_at) values ('owner@example.com', null) returning id`);
+    const linked = () => g.q(`select user_id from participants where franchise_code = 'SRH'`).then((r) => r[0].user_id);
+    expect(await linked()).toBeNull();
+    await g.q(`update auth.users set email_confirmed_at = now() where id = $1`, [u.id]);
+    expect(await linked()).toBe(u.id);
+  });
+
+  it("moves the franchise to the new login when the admin corrects the email", async () => {
+    const [u] = await g.q(`insert into auth.users (email) values ('right@example.com') returning id`);
+    await g.as("CSK", `select admin_upsert_participant('SRH', 'SRH owner', 'Right@example.com')`);
+    const [p] = await g.q(`select user_id, email from participants where franchise_code = 'SRH'`);
+    expect(p).toEqual({ user_id: u.id, email: "right@example.com" });
+    // Saving again without changing the email keeps the login linked.
+    await g.as("CSK", `select admin_upsert_participant('SRH', 'New name', 'right@example.com')`);
+    expect((await g.q(`select user_id from participants where franchise_code = 'SRH'`))[0].user_id).toBe(u.id);
+  });
+
   it("links a new login to the participant with the same email", async () => {
     await g.q(`update participants set email = 'owner@example.com', user_id = null where franchise_code = 'SRH'`);
     const [u] = await g.q(`insert into auth.users (email) values ('Owner@Example.com') returning id`);

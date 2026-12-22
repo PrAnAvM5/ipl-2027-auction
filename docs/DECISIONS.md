@@ -18,6 +18,9 @@ Short records of choices that shape the project. Newest last.
 | 12 | 2026-12-18 | Retained players are entered by an admin, not auctioned | Fixed prices (18/14/11/18/14, 4 uncapped) are applied exactly, no fake bidding | Host and retaining team bid up to the retention price |
 | 13 | 2026-12-18 | RTM eligibility depends on the player (in that franchise's official squad, not retained), so it applies in every round including the accelerated one | Owner's rule: RTM is tied to the cricketer, not the round | No RTM for unsold players |
 | 14 | 2026-12-22 | Teams may spend their whole purse at any time; a team with fewer than 18 players at the end of the auction is disqualified | Owner's rule: players need freedom, and the penalty replaces the safeguard | Holding back 0.3 Cr per missing player up to 18 |
+| 15 | 2026-12-22 | RTM is valid only for marquee players, so the live auction has none (replaces 13; 10 and 11 apply only if a marquee player is ever auctioned in the app) | Owner's rule; the marquee set was settled offline | RTM in every round |
+| 16 | 2026-12-22 | A disqualified team (under 18 players) is out of the season | Owner's rule | Keeping the squad but scoring no points |
+| 17 | 2026-12-22 | League data is readable only by accounts linked to a franchise, and emails by nobody | Anyone with a Google account can create a login | Any signed-in account can read |
 
 ## Staying on free plans
 
