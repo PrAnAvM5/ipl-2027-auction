@@ -92,9 +92,10 @@ jobs:
           eval "$(supabase status -o env)"
           echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
           echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=${PUBLISHABLE_KEY:-$ANON_KEY}" >> "$GITHUB_ENV"
+          echo "DB_URL=$DB_URL" >> "$GITHUB_ENV"
           echo "SUPABASE_SERVICE_ROLE_KEY=${SECRET_KEY:-$SERVICE_ROLE_KEY}" >> "$GITHUB_ENV"
-      - name: Create the ten test-team accounts
-        run: npm run e2e:accounts
+      - name: Create the test teams, the same way staging does (twice, to prove it is repeatable)
+        run: TEST_PASSWORD=$STAGING_TEST_PASSWORD scripts/test_teams.sh && TEST_PASSWORD=$STAGING_TEST_PASSWORD scripts/test_teams.sh
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e

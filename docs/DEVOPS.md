@@ -116,3 +116,10 @@ Deploy workflow from the GitHub environment's variables (`SUPABASE_URL`, `SUPABA
 Vercel. Vercel gives values marked *Sensitive* to outside builds as the text `[SENSITIVE]`, which once shipped a
 build that could not reach its database. `scripts/check_public_config.mjs` stops the deploy if any of the three is
 missing or malformed.
+
+## Staging test teams
+
+Each staging deploy runs `scripts/test_teams.sh`: it creates or repairs the ten `<code>@ipl2027.test` logins, gives
+them a new random password, and passes that password to the staging site for the "sign in as a test team" buttons.
+Nobody needs to know or store it. The script refuses the production project, the step never runs for a production
+release, and the production app has the buttons switched off.
