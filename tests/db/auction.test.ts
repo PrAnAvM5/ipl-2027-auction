@@ -102,21 +102,23 @@ describe("squad limits", () => {
     expect(await bidErr("RR", lot, 30)).toBe("squad_full");
   });
 
-  it("keeps enough purse to complete an 18-player squad", async () => {
+  it("lets a team spend its whole purse before it has 18 players", async () => {
     await g.as("CSK", `select admin_adjust_purse($1, -11000, 'test')`, [g.pid("GT")]); // 10 Cr left, 0 players
-    const lot = await g.startLotFor("Ben Stokes");
-    await bid("DC", lot, 200);
-    // Reserve after buying = 17 more players x 30 lakh = 510 lakh, so max bid is 490.
-    expect(await bidErr("GT", lot, 500)).toBe("insufficient_purse");
-    await bid("GT", lot, 475);
     const [ss] = await g.q(`select max_bid_lakh from squad_summary where participant_id = $1`, [g.pid("GT")]);
-    expect(ss.max_bid_lakh).toBe(490);
+    expect(ss.max_bid_lakh).toBe(1000);
+    const lot = await g.startLotFor("Ben Stokes");
+    expect(await bidErr("GT", lot, 1001)).toBe("insufficient_purse");
+    await bid("GT", lot, 1000);
+    await g.as("CSK", `select host_hammer()`);
+    expect(await g.purse("GT")).toBe(0);
+    const next = await g.startLotFor("Siddharth Joon");
+    expect(await bidErr("GT", next, 30)).toBe("insufficient_purse"); // nothing left
   });
 
   it("never lets a team with 18+ players bid more than the money it has", async () => {
     const players = await g.q(`select id from auction_pool where not is_overseas order by id limit 18`);
     for (const p of players) await g.as("CSK", `select admin_assign_player($1, $2, 0)`, [p.id, g.pid("SRH")]);
-    await g.as("CSK", `select admin_adjust_purse($1, -11500, 'test')`, [g.pid("SRH")]); // 5 Cr left, no reserve needed
+    await g.as("CSK", `select admin_adjust_purse($1, -11500, 'test')`, [g.pid("SRH")]); // 5 Cr left
     const lot = await g.startLotFor("Ben Stokes");
     expect(await bidErr("SRH", lot, 501)).toBe("insufficient_purse");
     await bid("SRH", lot, 500); // exactly everything it has
@@ -220,8 +222,8 @@ describe("RTM", () => {
   it("gives the buyer the player at once if the holder cannot afford the raise", async () => {
     const lot = await setupRtm(); // DC leads at 5 Cr, MI holds RTM
     await g.as("MI", `select rtm_respond(true)`);
-    // MI can bid at most 7 Cr: leave 7 Cr + the 17-player reserve (5.1 Cr) in the purse.
-    await g.as("CSK", `select admin_adjust_purse($1, $2, 'test')`, [g.pid("MI"), 700 + 510 - 12000]);
+    // The rulebook example: MI has 7 Cr left, so it cannot match 8 Cr.
+    await g.as("CSK", `select admin_adjust_purse($1, $2, 'test')`, [g.pid("MI"), 700 - 12000]);
     await g.as("DC", `select rtm_raise(800)`);
     const l = await g.lot(lot);
     expect(l.status).toBe("sold");
