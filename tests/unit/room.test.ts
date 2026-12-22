@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ServerClock } from "../../src/lib/room/clock.ts";
-import { applyLot, applySquad, remainingMs, secondsLeft, textOn } from "../../src/lib/room/state.ts";
+import { applyLot, applySquad, isBehind, remainingMs, secondsLeft, textOn } from "../../src/lib/room/state.ts";
 import type { Lot, RoomState } from "../../src/lib/room/types.ts";
 
 const lot = (over: Partial<Lot> = {}): Lot => ({
@@ -9,7 +9,7 @@ const lot = (over: Partial<Lot> = {}): Lot => ({
 });
 const room = (over: Partial<RoomState> = {}): RoomState => ({
   server_now: 0, phase: "auction", limits: { min_squad: 18, max_squad: 25, max_overseas: 8 }, lot: lot(), player: null, set: null,
-  bids: [], next: [],
+  bids: [], next: [], default_timer: 30, undo: null,
   squads: ["a", "b"].map((id) => ({ participant_id: id, display_name: id, franchise_code: id, purse_lakh: 12000, squad_count: 0, overseas_count: 0 })),
   ...over,
 });
@@ -57,6 +57,12 @@ describe("live lot messages", () => {
     const s = room({ lot: lot({ version: 2, current_lakh: 250, leader_id: "b" }), bids: [{ id: 1, participant_id: "b", amount_lakh: 250 }] });
     expect(applyLot(s, lot({ version: 3, status: "paused", current_lakh: 200, leader_id: "a" })).bids).toHaveLength(1);
     expect(applyLot(s, lot({ version: 3, status: "sold", current_lakh: 250, leader_id: "b" })).bids).toHaveLength(1);
+  });
+  it("spots an answer that was read before a message already on screen", () => {
+    const shown = room({ lot: lot({ version: 5 }) });
+    expect(isBehind(room({ lot: lot({ version: 4 }) }), shown)).toBe(true);
+    expect(isBehind(room({ lot: lot({ version: 5 }) }), shown)).toBe(false);
+    expect(isBehind(room({ lot: lot({ id: 2, version: 1 }) }), shown)).toBe(false);
   });
   it("updates only the squad that changed", () => {
     const s = applySquad(room(), { ...room().squads[1], purse_lakh: 11800, squad_count: 1 });

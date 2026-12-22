@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { ServerClock } from "./clock";
-import { applyLot, applySquad, remainingMs, secondsLeft } from "./state";
+import { applyLot, applySquad, isBehind, remainingMs, secondsLeft } from "./state";
 import type { Lot, RoomState, Squad } from "./types";
 
 export type Connection = "connecting" | "live" | "reconnecting";
@@ -34,10 +34,13 @@ export function useRoom(initial: RoomState) {
     clock.current.sample(data.server_now, sentAt, Date.now());
     if (id > requests.current.shown) {
       requests.current.shown = id;
-      update(data as RoomState);
+      if (!isBehind(data as RoomState, latest.current)) update(data as RoomState);
     }
     return true;
   }, [update]);
+
+  /** Shows the result of this phone's own action at once, without waiting for the live message. */
+  const applyResult = useCallback((lot: Lot) => update(applyLot(latest.current, lot)), [update]);
 
   // Live updates.
   useEffect(() => {
@@ -101,5 +104,5 @@ export function useRoom(initial: RoomState) {
     return () => clearInterval(t);
   }, [refresh]);
 
-  return { state, connection, seconds, refresh };
+  return { state, connection, seconds, refresh, applyResult };
 }

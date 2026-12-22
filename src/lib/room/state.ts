@@ -18,6 +18,11 @@ export function applyLot(state: RoomState, msg: Lot & { server_now?: number }): 
   return { ...state, lot: { ...state.lot, ...msg }, bids };
 }
 
+/** True if a room_state() answer was read before a live message we have already shown. */
+export function isBehind(answer: RoomState, shown: RoomState): boolean {
+  return !!answer.lot && answer.lot.id === shown.lot?.id && answer.lot.version < shown.lot.version;
+}
+
 export function applySquad(state: RoomState, msg: Squad): RoomState {
   return { ...state, squads: state.squads.map((s) => (s.participant_id === msg.participant_id ? { ...s, ...msg } : s)) };
 }

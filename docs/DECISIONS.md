@@ -21,6 +21,8 @@ Short records of choices that shape the project. Newest last.
 | 15 | 2026-12-22 | RTM is valid only for marquee players, so the live auction has none (replaces 13; 10 and 11 apply only if a marquee player is ever auctioned in the app) | Owner's rule; the marquee set was settled offline | RTM in every round |
 | 16 | 2026-12-22 | A disqualified team (under 18 players) is out of the season | Owner's rule | Keeping the squad but scoring no points |
 | 17 | 2026-12-22 | League data is readable only by accounts linked to a franchise, and emails by nobody | Anyone with a Google account can create a login | Any signed-in account can read |
+| 18 | 2026-12-22 | The big button raises by 0.5 Cr at every price; smaller raises (0.25 Cr below 2 Cr) can be typed | Owner asked for +0.5 or a custom amount | Following the minimum step on the button |
+| 19 | 2026-12-22 | Sold and Undo need a second tap, and carry what the host was looking at | Prevents slips, and two admins acting at once | Single tap; a pop-up |
 
 ## Staying on free plans
 
