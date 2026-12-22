@@ -60,6 +60,19 @@ jobs:
           supabase migration list --remote="$SUPABASE_DB_URL"
           supabase db push --remote="$SUPABASE_DB_URL" --yes
 
+      # Staging only. A new random password is made on every deploy, given to the database here and
+      # to the staging site below, and never stored: testers use the team buttons, not a password.
+      - name: Refresh the staging test teams
+        id: teams
+        if: steps.cfg.outputs.ready == 'true' && env.IS_PROD != 'true'
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          export TEST_PASSWORD=$(openssl rand -hex 24)
+          echo "::add-mask::$TEST_PASSWORD"
+          scripts/test_teams.sh
+          echo "TEST_PASSWORD=$TEST_PASSWORD" >> "$GITHUB_ENV"
+
       - name: Build and deploy web app
         if: steps.cfg.outputs.ready == 'true' && hashFiles('next.config.*') != ''
         env:
@@ -90,6 +103,6 @@ jobs:
             npx vercel@69.5.0 deploy --prebuilt --prod --token=$VERCEL_TOKEN
           else
             npx vercel@69.5.0 build --token=$VERCEL_TOKEN
-            URL=$(npx vercel@69.5.0 deploy --prebuilt --token=$VERCEL_TOKEN)
+            URL=$(npx vercel@69.5.0 deploy --prebuilt --env STAGING_TEST_PASSWORD="$TEST_PASSWORD" --token=$VERCEL_TOKEN)
             npx vercel@69.5.0 alias set "$URL" "${{ vars.STAGING_DOMAIN }}" --token=$VERCEL_TOKEN
           fi

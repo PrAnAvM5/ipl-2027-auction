@@ -17,8 +17,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "test:e2e": "playwright test",
-    "e2e:accounts": "node scripts/test_accounts.ts"
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",
