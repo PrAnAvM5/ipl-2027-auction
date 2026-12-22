@@ -37,6 +37,7 @@ export class ApiTeam {
 export async function resetLeague() {
   const db = serviceRest()!;
   await db.remove("auction_sets", "id=gt.0"); // lots, bids and events go with it
+  await db.remove("chat_messages", "id=gt.0");
   await db.remove("ownerships", "id=gt.0");
   await db.remove("purse_ledger", "id=gt.0");
   await db.patch("participants", "purse_lakh=gte.0", { purse_lakh: 12000, rtm_cards: 0 });

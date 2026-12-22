@@ -11,6 +11,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  interactiveWidget: "resizes-content", // the message box stays above the phone's keyboard
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

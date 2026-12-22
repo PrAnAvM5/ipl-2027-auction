@@ -1,7 +1,8 @@
-import { type Browser, type Page, type WebSocketRoute, expect, test } from "@playwright/test";
-import { authEnabled, signInAs } from "./support/accounts";
+import { type Page, type WebSocketRoute, expect, test } from "@playwright/test";
+import { authEnabled } from "./support/accounts";
 import { ApiTeam, resetLeague } from "./support/league";
 import { PROFILES, throttle, watchErrors } from "./support/network";
+import { openRoom } from "./support/room";
 
 test.skip(!authEnabled(), "needs a local Supabase stack and STAGING_TEST_PASSWORD");
 
@@ -17,15 +18,6 @@ test.beforeEach(async () => {
   await host.rpc("admin_build_sets", { p_set_size: 26, p_seed: "e2e" });
 });
 
-/** Opens the room for a team on its own phone and waits until live updates are flowing. */
-async function openRoom(browser: Browser, team: string, prepare?: (page: Page) => Promise<unknown>) {
-  const context = await browser.newContext();
-  const page = await context.newPage();
-  await prepare?.(page);
-  await signInAs(page, team);
-  await expect(page.getByTestId("connection")).toHaveText("Live", { timeout: 20_000 });
-  return page;
-}
 const price = (page: Page) => page.getByTestId("price");
 const leader = (page: Page) => page.getByTestId("leader");
 

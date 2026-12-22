@@ -1,10 +1,12 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/browser";
+import type { ChatMessage } from "./chat";
 import { ServerClock } from "./clock";
 import { applyLot, applySquad, isBehind, remainingMs, secondsLeft } from "./state";
 import type { Lot, RoomState, Squad } from "./types";
 
+export type ChatListener = (m: Omit<ChatMessage, "key">) => void;
 export type Connection = "connecting" | "live" | "reconnecting";
 
 /** While live updates are down the room asks for changes itself; while they work this is only a safety net. */
@@ -19,6 +21,7 @@ export function useRoom(initial: RoomState) {
   const clock = useRef(new ServerClock());
   const latest = useRef(initial);
   const requests = useRef({ sent: 0, shown: 0 });
+  const chat = useRef<ChatListener | null>(null);
 
   const update = useCallback((next: RoomState) => {
     latest.current = next;
@@ -42,6 +45,11 @@ export function useRoom(initial: RoomState) {
   /** Shows the result of this phone's own action at once, without waiting for the live message. */
   const applyResult = useCallback((lot: Lot) => update(applyLot(latest.current, lot)), [update]);
 
+  /** Chat shares the one live connection; the chat hook registers here to receive messages. */
+  const listenToChat = useCallback((fn: ChatListener) => {
+    chat.current = fn;
+  }, []);
+
   // Live updates.
   useEffect(() => {
     const supabase = supabaseBrowser();
@@ -58,6 +66,7 @@ export function useRoom(initial: RoomState) {
         update(applyLot(latest.current, payload));
         refreshSoon();
       })
+      .on("broadcast", { event: "chat" }, ({ payload }: { payload: ChatMessage }) => chat.current?.(payload))
       .on("broadcast", { event: "squad" }, ({ payload }: { payload: Squad }) => update(applySquad(latest.current, payload)));
 
     void supabase.realtime.setAuth().then(() => {
@@ -104,5 +113,5 @@ export function useRoom(initial: RoomState) {
     return () => clearInterval(t);
   }, [refresh]);
 
-  return { state, connection, seconds, refresh, applyResult };
+  return { state, connection, seconds, refresh, applyResult, listenToChat };
 }

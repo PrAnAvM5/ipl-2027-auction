@@ -1,7 +1,8 @@
-import { type Browser, type Page, expect, test } from "@playwright/test";
-import { authEnabled, serviceRest, signInAs } from "./support/accounts";
+import { type Page, expect, test } from "@playwright/test";
+import { authEnabled, serviceRest } from "./support/accounts";
 import { ApiTeam, resetLeague } from "./support/league";
 import { PROFILES, throttle } from "./support/network";
+import { openRoom } from "./support/room";
 
 test.skip(!authEnabled(), "needs a local Supabase stack and STAGING_TEST_PASSWORD");
 
@@ -16,13 +17,6 @@ test.beforeEach(async () => {
   await csk.rpc("admin_build_sets", { p_set_size: 26, p_seed: "e2e" });
 });
 
-async function openRoom(browser: Browser, team: string, prepare?: (page: Page) => Promise<unknown>) {
-  const page = await (await browser.newContext()).newPage();
-  await prepare?.(page);
-  await signInAs(page, team);
-  await expect(page.getByTestId("connection")).toHaveText("Live", { timeout: 20_000 });
-  return page;
-}
 const host = (page: Page) => page.getByRole("region", { name: "Host controls" });
 const quick = (page: Page) => page.getByTestId("quick-bid");
 /** Taps the big bid button the way a person does: after having had time to read the amount. */
