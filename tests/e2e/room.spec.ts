@@ -100,6 +100,7 @@ test("pausing freezes the countdown; undo takes the last bid back", async ({ bro
   await expect(leader(page)).toHaveText("Gujarat Titans");
   await host.rpc("host_pause");
   await expect(page.getByText("paused", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("seconds")).toHaveText(/^\d+$/);
   const before = await page.getByTestId("seconds").textContent();
   await page.waitForTimeout(2500);
   expect(await page.getByTestId("seconds").textContent()).toBe(before);

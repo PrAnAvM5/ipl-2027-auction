@@ -2,9 +2,13 @@
 import { SignOutButton } from "@/components/SignOutButton";
 import { franchise } from "@/lib/franchises";
 import { crore, formatCr } from "@/lib/money";
+import { bidOptions } from "@/lib/room/bidding";
 import { textOn } from "@/lib/room/state";
 import type { RoomState, Squad } from "@/lib/room/types";
 import { type Connection, useRoom } from "@/lib/room/useRoom";
+import { useSounds } from "@/lib/room/useSounds";
+import { BidDock } from "./BidDock";
+import { HostBar } from "./HostBar";
 import styles from "./room.module.css";
 
 const CONNECTION: Record<Connection, string> = {
@@ -14,7 +18,9 @@ const CONNECTION: Record<Connection, string> = {
 };
 
 export function Room({ initial, me }: { initial: RoomState; me: { participantId: string; isAdmin: boolean } }) {
-  const { state, connection, seconds } = useRoom(initial);
+  const { state, connection, seconds, refresh, applyResult } = useRoom(initial);
+  const { muted, toggle } = useSounds(state, seconds, me.participantId);
+  const options = bidOptions(state, me.participantId);
   const { lot, player, set } = state;
   const mine = state.squads.find((s) => s.participant_id === me.participantId);
   const team = (id: string | null) => {
@@ -35,11 +41,21 @@ export function Room({ initial, me }: { initial: RoomState; me: { participantId:
             </span>
           )}
         </div>
-        <span className={styles.conn} data-state={connection} data-testid="connection" role="status">
-          <i aria-hidden="true" />
-          {CONNECTION[connection]}
-        </span>
+        <div className={styles.headRight}>
+          <span className={styles.conn} data-state={connection} data-testid="connection" role="status">
+            <i aria-hidden="true" />
+            {CONNECTION[connection]}
+          </span>
+          <button type="button" className={styles.mute} onClick={toggle} aria-pressed={muted} aria-label="Mute sounds">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M11 5 6 9H3v6h3l5 4z" />
+              {muted ? <path d="m16 9 5 6m0-6-5 6" /> : <path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" />}
+            </svg>
+          </button>
+        </div>
       </header>
+
+      {me.isAdmin && <HostBar state={state} applyResult={applyResult} refresh={refresh} />}
 
       {!lot || !player || lot.status === "queued" ? (
         <section className={styles.lot} aria-label="Player on the block">
@@ -58,7 +74,7 @@ export function Room({ initial, me }: { initial: RoomState; me: { participantId:
           {lot.status === "unsold" && (
             <div className={styles.banner} style={{ background: "var(--surface-2)" }}>
               <strong>Unsold</strong>
-              <span>He comes back in the accelerated round.</span>
+              <span>Unsold players can return in the accelerated round.</span>
             </div>
           )}
           {lot.status !== "sold" && lot.status !== "unsold" && <Ticks total={lot.timer_seconds} left={seconds} />}
@@ -150,6 +166,10 @@ export function Room({ initial, me }: { initial: RoomState; me: { participantId:
         </span>
         <SignOutButton />
       </footer>
+
+      {lot && options && (
+        <BidDock key={lot.id} lot={lot} options={options} applyResult={applyResult} refresh={refresh} />
+      )}
     </main>
   );
 }

@@ -61,4 +61,7 @@ export interface RoomState {
   bids: Bid[];
   next: NextLot[];
   squads: Squad[];
+  default_timer: number;
+  /** The step Undo would take back, or null when there is nothing to undo. */
+  undo: { event_id: number; kind: string } | null;
 }

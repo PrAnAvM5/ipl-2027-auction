@@ -321,6 +321,27 @@ describe("undo", () => {
     expect((await g.lot(lot)).paused_from).toBe("rtm_decide");
   });
 
+  it("undoes one step, not two, when both admins tap Undo at once", async () => {
+    await g.q(`update participants set is_admin = true where franchise_code = 'MI'`);
+    const lot = await g.startLotFor("Ben Stokes");
+    await bid("DC", lot, 200);
+    await bid("GT", lot, 250);
+    const { undo } = await g.as("CSK", `select room_state()`);
+    expect(undo.kind).toBe("bid");
+    const errs = await Promise.all((["CSK", "MI"] as const).map((t) => g.err(t, `select admin_undo_last($1)`, [undo.event_id])));
+    expect(errs.filter((e) => e === null)).toHaveLength(1);
+    expect(errs).toContain("already_changed");
+    expect((await g.lot(lot)).leader_id).toBe(g.pid("DC"));
+  });
+
+  it("refuses a late Sold tap once the next player is up", async () => {
+    const first = await g.startLotFor("Ben Stokes");
+    await g.as("CSK", `select host_hammer($1)`, [first]);
+    const second = await g.startLotFor("Siddharth Joon");
+    expect(await g.err("CSK", `select host_hammer($1)`, [first])).toBe("already_changed");
+    expect((await g.lot(second)).status).toBe("live");
+  });
+
   it("can step all the way back to before the lot started", async () => {
     const lot = await g.startLotFor("Ben Stokes");
     await bid("DC", lot, 200);
@@ -354,6 +375,12 @@ describe("realtime and chat", () => {
 });
 
 describe("access control", () => {
+  it("lets only admins use the host controls", async () => {
+    await g.startLotFor("Ben Stokes");
+    for (const call of ["host_start_lot()", "host_pause()", "host_resume()", "host_set_timer(20)", "host_hammer()", "admin_undo_last()", "admin_build_sets(26)"])
+      expect(await g.err("DC", `select ${call}`), call).toBe("admin_only");
+  });
+
   it("blocks direct writes to tables", async () => {
     expect(await g.err("DC", `update participants set purse_lakh = 99999`)).toMatch(/permission denied/);
     expect(await g.err("DC", `insert into bids (lot_id, participant_id, amount_lakh, event_id) values (1, $1, 1, 1)`, [g.pid("DC")])).toMatch(
