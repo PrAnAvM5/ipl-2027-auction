@@ -112,6 +112,18 @@ describe("squad limits", () => {
     const [ss] = await g.q(`select max_bid_lakh from squad_summary where participant_id = $1`, [g.pid("GT")]);
     expect(ss.max_bid_lakh).toBe(490);
   });
+
+  it("never lets a team with 18+ players bid more than the money it has", async () => {
+    const players = await g.q(`select id from auction_pool where not is_overseas order by id limit 18`);
+    for (const p of players) await g.as("CSK", `select admin_assign_player($1, $2, 0)`, [p.id, g.pid("SRH")]);
+    await g.as("CSK", `select admin_adjust_purse($1, -11500, 'test')`, [g.pid("SRH")]); // 5 Cr left, no reserve needed
+    const lot = await g.startLotFor("Ben Stokes");
+    expect(await bidErr("SRH", lot, 501)).toBe("insufficient_purse");
+    await bid("SRH", lot, 500); // exactly everything it has
+    await bid("DC", lot, 550);
+    expect(await bidErr("SRH", lot, 600)).toBe("insufficient_purse"); // price has passed its purse
+    expect((await g.lot(lot)).leader_id).toBe(g.pid("DC"));
+  });
 });
 
 describe("host controls", () => {
