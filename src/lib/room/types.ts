@@ -1,3 +1,5 @@
+import type { BidStep } from "../money.ts";
+
 export type LotStatus =
   | "queued" | "live" | "paused" | "rtm_offer" | "rtm_raise" | "rtm_decide" | "sold" | "unsold";
 
@@ -61,6 +63,7 @@ export interface RoomState {
   bids: Bid[];
   next: NextLot[];
   squads: Squad[];
+  steps: BidStep[];
   default_timer: number;
   /** The step Undo would take back, or null when there is nothing to undo. */
   undo: { event_id: number; kind: string } | null;

@@ -1,13 +1,11 @@
 import { formatCr, minNextBid } from "../money.ts";
 import type { RoomState } from "./types.ts";
 
-/** The usual raise on the big button: +0.5 Cr. */
-export const QUICK_RAISE_LAKH = 50;
 /** A typed bid this far above the lowest legal one is probably a slip (65 instead of 6.5), so ask first. */
 export const BIG_JUMP_LAKH = 500;
 
 export type BidOptions =
-  | { can: true; min: number; quick: number; max: number }
+  | { can: true; min: number; max: number }
   | { can: false; reason: string };
 
 /**
@@ -23,12 +21,11 @@ export function bidOptions(state: RoomState, myId: string): BidOptions | null {
   if (player.is_overseas && me.overseas_count >= limits.max_overseas)
     return { can: false, reason: `Overseas full (${me.overseas_count}/${limits.max_overseas}). You can still bid on Indian players.` };
   if (lot.leader_id === myId) return { can: false, reason: `You have the highest bid at ${formatCr(lot.current_lakh!)}.` };
-  const min = minNextBid(lot.current_lakh, lot.base_lakh);
+  const min = minNextBid(lot.current_lakh, lot.base_lakh, state.steps);
   if (min > me.purse_lakh)
     return { can: false, reason: `Not enough purse: the next bid is ${formatCr(min)} and you have ${formatCr(me.purse_lakh)}.` };
   if (lot.status === "paused") return { can: false, reason: "Paused by the host." };
-  const usual = lot.current_lakh === null ? lot.base_lakh : lot.current_lakh + QUICK_RAISE_LAKH;
-  return { can: true, min, quick: usual <= me.purse_lakh ? usual : min, max: me.purse_lakh };
+  return { can: true, min, max: me.purse_lakh };
 }
 
 /** Why a typed amount can't be bid, or null if it can. */

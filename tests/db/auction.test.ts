@@ -19,7 +19,7 @@ describe("bidding", () => {
     const lot = await g.startLotFor("Ben Stokes"); // capped, base 2 Cr
     expect(await bidErr("DC", lot, 150)).toBe("bid_too_low");
     await bid("DC", lot, 200);
-    expect(await bidErr("GT", lot, 220)).toBe("bid_too_low"); // +50 lakh at or above 2 Cr
+    expect(await bidErr("GT", lot, 220)).toBe("bid_too_low"); // next is 2.25 Cr
     await bid("GT", lot, 250);
     expect(await bidErr("GT", lot, 300)).toBe("already_leading");
     const l = await g.lot(lot);
@@ -27,11 +27,26 @@ describe("bidding", () => {
     expect(l.leader_id).toBe(g.pid("GT"));
   });
 
-  it("uses 25 lakh steps below 2 Cr", async () => {
-    const lot = await g.startLotFor("Siddharth Joon"); // uncapped, base 30 lakh
+  it("raises by 0.1 Cr below 1 Cr, 0.25 Cr from 1 Cr and 0.5 Cr from 4 Cr", async () => {
+    const lot = await g.startLotFor("Siddharth Joon"); // base 0.3 Cr
     await bid("DC", lot, 30);
-    expect(await bidErr("GT", lot, 50)).toBe("bid_too_low");
-    await bid("GT", lot, 55);
+    // [price now, one lakh short of the next bid, the next bid]
+    for (const [now, next] of [[30, 40], [90, 100], [100, 125], [375, 400], [400, 450], [1000, 1050]]) {
+      const l = await g.lot(lot);
+      const [team, other] = l.leader_id === g.pid("DC") ? (["GT", "DC"] as const) : (["DC", "GT"] as const);
+      if (l.current_lakh < now) await bid(team, lot, now); // jump to the price under test
+      const up = l.current_lakh < now ? other : team;
+      expect(await bidErr(up, lot, next - 1), `${now} -> ${next - 1}`).toBe("bid_too_low");
+      await bid(up, lot, next);
+    }
+  });
+
+  it("lets a typed bid land between steps", async () => {
+    const lot = await g.startLotFor("Ben Stokes");
+    await bid("DC", lot, 200);
+    await bid("GT", lot, 610); // 6.1 Cr
+    expect(await bidErr("DC", lot, 659)).toBe("bid_too_low");
+    await bid("DC", lot, 660);
   });
 
   it("lets exactly one of two simultaneous bids win", async () => {

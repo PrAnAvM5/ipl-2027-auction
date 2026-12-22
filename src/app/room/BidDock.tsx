@@ -19,7 +19,7 @@ export function BidDock({ lot, options, applyResult, refresh }: {
   const [text, setText] = useState("");
   const [confirming, setConfirming] = useState<number | null>(null);
   const changedAt = useRef(0);
-  const quick = options.can ? options.quick : null;
+  const quick = options.can ? options.min : null;
   useEffect(() => {
     changedAt.current = Date.now();
   }, [quick]);
@@ -41,7 +41,7 @@ export function BidDock({ lot, options, applyResult, refresh }: {
   };
   const bidQuick = () => {
     if (Date.now() - changedAt.current < JUST_CHANGED_MS) return setError("The price just changed. Tap again to bid.");
-    void bid(options.quick);
+    void bid(options.min);
   };
   const bidTyped = () => {
     const lakh = parseCrInput(text);
@@ -55,8 +55,8 @@ export function BidDock({ lot, options, applyResult, refresh }: {
     <div className={styles.dock}>
       {error && <p className={styles.problem} role="alert">{error}</p>}
       <button type="button" className={styles.raise} onClick={bidQuick} disabled={busy} data-testid="quick-bid">
-        <span>{lot.current_lakh === null ? "Open the bidding" : `Raise +${formatCr(options.quick - lot.current_lakh).slice(1)}`}</span>
-        <strong>{formatCr(options.quick)}</strong>
+        <span>{lot.current_lakh === null ? "Open the bidding" : `Raise +${formatCr(options.min - lot.current_lakh).slice(1)}`}</span>
+        <strong>{formatCr(options.min)}</strong>
       </button>
       <form
         className={styles.custom}

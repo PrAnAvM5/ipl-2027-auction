@@ -26,16 +26,15 @@ export function parseCrInput(input: string): number | null {
   return lakh > 0 ? lakh : null;
 }
 
-export interface BidSteps {
-  lowLakh: number;
-  highLakh: number;
-  thresholdLakh: number;
+/** One rung of the bidding ladder: from this price upwards, raise by this much. */
+export interface BidStep {
+  from_lakh: number;
+  step_lakh: number;
 }
 
-export const DEFAULT_STEPS: BidSteps = { lowLakh: 25, highLakh: 50, thresholdLakh: 200 };
-
 /** Same rule as the database's _min_next_bid(): the opening bid is the base price. */
-export function minNextBid(currentLakh: number | null, baseLakh: number, steps: BidSteps = DEFAULT_STEPS): number {
+export function minNextBid(currentLakh: number | null, baseLakh: number, steps: BidStep[]): number {
   if (currentLakh === null) return baseLakh;
-  return currentLakh + (currentLakh < steps.thresholdLakh ? steps.lowLakh : steps.highLakh);
+  const rung = steps.filter((s) => s.from_lakh <= currentLakh).sort((a, b) => b.from_lakh - a.from_lakh)[0];
+  return currentLakh + (rung?.step_lakh ?? 1);
 }

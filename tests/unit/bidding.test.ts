@@ -10,25 +10,22 @@ function room(l: Partial<Lot> = {}, me: Partial<Squad> = {}, p: Partial<Player> 
       deadline: null, paused_remaining_ms: null, sold_to: null, sold_lakh: null, version: 1, ...l,
     },
     player: { id: 1, name: "X", role: "Batter", nationality: "India", ipl_team: "MI", is_overseas: false, is_capped: true, ...p },
-    set: null, bids: [], next: [], default_timer: 30, undo: null,
+    set: null, bids: [], next: [], default_timer: 30,
+    steps: [{ from_lakh: 0, step_lakh: 10 }, { from_lakh: 100, step_lakh: 25 }, { from_lakh: 400, step_lakh: 50 }], undo: null,
     squads: [{ participant_id: "me", display_name: "", franchise_code: "CSK", purse_lakh: 12000, squad_count: 0, overseas_count: 0, ...me }],
   };
 }
 const opts = (...a: Parameters<typeof room>) => bidOptions(room(...a), "me");
 
 describe("what a team may bid", () => {
-  it("opens at the base price, then offers +0.5 Cr", () => {
-    expect(opts()).toMatchObject({ can: true, quick: 200, min: 200 });
-    expect(opts({ current_lakh: 650, leader_id: "x" })).toMatchObject({ can: true, quick: 700, min: 700 });
-  });
-  it("offers +0.5 Cr below 2 Cr too, while allowing a smaller typed raise", () => {
-    expect(opts({ base_lakh: 30, current_lakh: 30, leader_id: "x" })).toMatchObject({ quick: 80, min: 55 });
-  });
-  it("falls back to the smallest raise when +0.5 Cr is more than the purse", () => {
-    expect(opts({ base_lakh: 30, current_lakh: 30, leader_id: "x" }, { purse_lakh: 60 })).toMatchObject({ can: true, quick: 55 });
+  it("opens at the base price, then offers the next step", () => {
+    expect(opts()).toMatchObject({ can: true, min: 200 });
+    expect(opts({ current_lakh: 200, leader_id: "x" })).toMatchObject({ min: 225 });
+    expect(opts({ current_lakh: 650, leader_id: "x" })).toMatchObject({ min: 700 });
+    expect(opts({ base_lakh: 30, current_lakh: 30, leader_id: "x" })).toMatchObject({ min: 40 });
   });
   it("lets a team spend its whole purse", () => {
-    expect(opts({ current_lakh: 650, leader_id: "x" }, { purse_lakh: 700, squad_count: 3 })).toMatchObject({ can: true, quick: 700, max: 700 });
+    expect(opts({ current_lakh: 650, leader_id: "x" }, { purse_lakh: 700, squad_count: 3 })).toMatchObject({ can: true, min: 700, max: 700 });
   });
   it("hides bidding when the next bid is more than the purse", () => {
     expect(opts({ current_lakh: 650, leader_id: "x" }, { purse_lakh: 699 })).toEqual({

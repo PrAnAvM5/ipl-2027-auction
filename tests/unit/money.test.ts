@@ -31,12 +31,10 @@ describe("parsing a typed bid", () => {
   );
 });
 
-describe("next minimum bid (mirrors the database)", () => {
-  it("opens at the base price", () => expect(minNextBid(null, 200)).toBe(200));
-  it("steps 0.25 Cr below 2 Cr", () => expect(minNextBid(30, 30)).toBe(55));
-  it("steps 0.5 Cr from 2 Cr up", () => expect(minNextBid(200, 200)).toBe(250));
-  it("switches step exactly at the threshold", () => {
-    expect(minNextBid(175, 30)).toBe(200);
-    expect(minNextBid(200, 30)).toBe(250);
-  });
+describe("next bid", () => {
+  const steps = [{ from_lakh: 0, step_lakh: 10 }, { from_lakh: 100, step_lakh: 25 }, { from_lakh: 400, step_lakh: 50 }];
+  it("opens at the base price", () => expect(minNextBid(null, 200, steps)).toBe(200));
+  it.each([[30, 40], [90, 100], [100, 125], [200, 225], [375, 400], [400, 450], [610, 660]])("%i -> %i", (now, next) =>
+    expect(minNextBid(now, 30, steps)).toBe(next));
+  it("does not depend on the order the steps arrive in", () => expect(minNextBid(400, 30, [...steps].reverse())).toBe(450));
 });
