@@ -63,6 +63,8 @@ export interface RoomState {
   bids: Bid[];
   next: NextLot[];
   squads: Squad[];
+  /** Newest chat message, so a phone can tell when it missed one. */
+  last_chat_id: number;
   steps: BidStep[];
   default_timer: number;
   /** The step Undo would take back, or null when there is nothing to undo. */

@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import { SignOutButton } from "@/components/SignOutButton";
 import { franchise } from "@/lib/franchises";
 import { crore, formatCr } from "@/lib/money";
@@ -6,9 +7,14 @@ import { bidOptions } from "@/lib/room/bidding";
 import { textOn } from "@/lib/room/state";
 import type { RoomState, Squad } from "@/lib/room/types";
 import { type Connection, useRoom } from "@/lib/room/useRoom";
+import { useChat } from "@/lib/room/useChat";
 import { useSounds } from "@/lib/room/useSounds";
+import { useView } from "@/lib/room/useView";
 import { BidDock } from "./BidDock";
+import { Chat } from "./Chat";
 import { HostBar } from "./HostBar";
+import { Players } from "./Players";
+import { Teams } from "./Teams";
 import styles from "./room.module.css";
 
 const CONNECTION: Record<Connection, string> = {
@@ -18,7 +24,10 @@ const CONNECTION: Record<Connection, string> = {
 };
 
 export function Room({ initial, me }: { initial: RoomState; me: { participantId: string; isAdmin: boolean } }) {
-  const { state, connection, seconds, refresh, applyResult } = useRoom(initial);
+  const { state, connection, seconds, refresh, applyResult, listenToChat } = useRoom(initial);
+  const view = useView();
+  const [chatOpen, setChatOpen] = useState(false);
+  const chat = useChat(state, me.participantId, chatOpen, listenToChat);
   const { muted, toggle } = useSounds(state, seconds, me.participantId);
   const options = bidOptions(state, me.participantId);
   const { lot, player, set } = state;
@@ -29,6 +38,18 @@ export function Room({ initial, me }: { initial: RoomState; me: { participantId:
     return s ? { code: s.franchise_code, name: f?.name ?? s.franchise_code, colour: f?.colour ?? "#888888" } : null;
   };
   const you = (id: string | null) => (id === me.participantId ? " (you)" : "");
+
+  // One line about the player on the block, for when the auction itself is covered.
+  const open = lot && (lot.status === "live" || lot.status === "paused");
+  const strip = open && player && (
+    <>
+      <span>
+        <b>{player.name}</b>
+        <small>{lot.leader_id ? `${team(lot.leader_id)?.code}${you(lot.leader_id)} leads at ${formatCr(lot.current_lakh!)}` : `No bids yet, base ${formatCr(lot.base_lakh)}`}</small>
+      </span>
+      <strong>{lot.status === "paused" ? "Paused" : seconds === null ? "–" : `${seconds}s`}</strong>
+    </>
+  );
 
   return (
     <main className={styles.screen}>
@@ -55,108 +76,135 @@ export function Room({ initial, me }: { initial: RoomState; me: { participantId:
         </div>
       </header>
 
-      {me.isAdmin && <HostBar state={state} applyResult={applyResult} refresh={refresh} />}
+      <nav className={styles.tabs} aria-label="Sections">
+        <a href="#auction" aria-current={view === "auction" ? "page" : undefined}>Auction</a>
+        <a href="#teams" aria-current={view === "teams" ? "page" : undefined}>Teams</a>
+        <a href="#players" aria-current={view === "players" ? "page" : undefined}>Players</a>
+        <button type="button" onClick={() => setChatOpen(true)} aria-label={chat.unread ? `Chat, ${chat.unread} new` : "Chat"}>
+          Chat{chat.unread > 0 && <b aria-hidden="true">{chat.unread > 99 ? "99+" : chat.unread}</b>}
+        </button>
+      </nav>
 
-      {!lot || !player || lot.status === "queued" ? (
-        <section className={styles.lot} aria-label="Player on the block">
-          <div className={styles.empty}>
-            <h2>{lot || state.next.length ? "Waiting for the host" : "Nothing to auction yet"}</h2>
-            <p>
-              {lot || state.next.length
-                ? "The first player appears here the moment the host starts. Keep this page open."
-                : "The admin hasn’t made the auction sets yet."}
-            </p>
-          </div>
-        </section>
-      ) : (
-        <section className={styles.lot} aria-label="Player on the block" data-testid="lot" data-status={lot.status}>
-          {lot.status === "sold" && <SoldBanner team={team(lot.sold_to)} you={you(lot.sold_to)} />}
-          {lot.status === "unsold" && (
-            <div className={styles.banner} style={{ background: "var(--surface-2)" }}>
-              <strong>Unsold</strong>
-              <span>Unsold players can return in the accelerated round.</span>
-            </div>
-          )}
-          {lot.status !== "sold" && lot.status !== "unsold" && <Ticks total={lot.timer_seconds} left={seconds} />}
+      {view !== "auction" && strip && <a href="#auction" className={styles.strip} aria-label="Back to the auction">{strip}</a>}
+      {view === "teams" && <Teams state={state} myId={me.participantId} />}
+      {view === "players" && <Players changeKey={`${lot?.id}:${lot?.status}`} team={team} />}
+      {view === "auction" && (
+        <>
+          {me.isAdmin && <HostBar state={state} applyResult={applyResult} refresh={refresh} />}
 
-          <div className={styles.player}>
-            <div className={styles.initials} aria-hidden="true">{initials(player.name)}</div>
-            <div className={styles.who}>
-              <h2 data-testid="player">{player.name}</h2>
-              <p>
-                {player.role}, {player.nationality}
-              </p>
-            </div>
-            {lot.status !== "sold" && lot.status !== "unsold" && (
-              <div className={styles.secs} role="timer" aria-label="Seconds left">
-                <strong data-testid="seconds">{seconds ?? "–"}</strong>
-                <span>{lot.status === "paused" ? "paused" : "sec"}</span>
+          {!lot || !player || lot.status === "queued" ? (
+            <section className={styles.lot} aria-label="Player on the block">
+              <div className={styles.empty}>
+                <h2>{lot || state.next.length ? "Waiting for the host" : "Nothing to auction yet"}</h2>
+                <p>
+                  {lot || state.next.length
+                    ? "The first player appears here the moment the host starts. Keep this page open."
+                    : "The admin hasn’t made the auction sets yet."}
+                </p>
               </div>
-            )}
-          </div>
-          <div className={styles.tags}>
-            <span>Base {formatCr(lot.base_lakh)}</span>
-            <span>{player.is_capped ? "Capped" : "Uncapped"}</span>
-            {player.is_overseas && <span>Overseas</span>}
-            <span>IPL: {player.ipl_team}</span>
-          </div>
+            </section>
+          ) : (
+            <section className={styles.lot} aria-label="Player on the block" data-testid="lot" data-status={lot.status}>
+              {lot.status === "sold" && <SoldBanner team={team(lot.sold_to)} you={you(lot.sold_to)} />}
+              {lot.status === "unsold" && (
+                <div className={styles.banner} style={{ background: "var(--surface-2)" }}>
+                  <strong>Unsold</strong>
+                  <span>Unsold players can return in the accelerated round.</span>
+                </div>
+              )}
+              {lot.status !== "sold" && lot.status !== "unsold" && <Ticks total={lot.timer_seconds} left={seconds} />}
 
-          {lot.status !== "unsold" && (
-            <div className={styles.price} aria-live="polite" aria-atomic="true">
-              <div>
-                <span className={styles.label}>
-                  {lot.status === "sold" ? "Sold for" : lot.leader_id ? "Highest bid" : "No bids yet"}
-                </span>
-                <span className={styles.team} data-testid="leader">
-                  {lot.leader_id ? (
-                    <>
-                      <i className={styles.chip} style={{ background: team(lot.leader_id)?.colour }} aria-hidden="true" />
-                      {team(lot.leader_id)?.name}
-                      {you(lot.leader_id)}
-                    </>
-                  ) : (
-                    "Opens at the base price"
-                  )}
-                </span>
+              <div className={styles.player}>
+                <div className={styles.initials} aria-hidden="true">{initials(player.name)}</div>
+                <div className={styles.who}>
+                  <h2 data-testid="player">{player.name}</h2>
+                  <p>
+                    {player.role}, {player.nationality}
+                  </p>
+                </div>
+                {lot.status !== "sold" && lot.status !== "unsold" && (
+                  <div className={styles.secs} role="timer" aria-label="Seconds left">
+                    <strong data-testid="seconds">{seconds ?? "–"}</strong>
+                    <span>{lot.status === "paused" ? "paused" : "sec"}</span>
+                  </div>
+                )}
               </div>
-              <span className={styles.amount} data-testid="price">
-                ₹{crore(lot.sold_lakh ?? lot.current_lakh ?? lot.base_lakh)}
-                <small> Cr</small>
-              </span>
-            </div>
-          )}
-          {state.bids.length > 1 && lot.status !== "sold" && (
-            <ul className={styles.history} aria-label="Earlier bids">
-              {state.bids.slice(1).map((b) => (
-                <li key={b.id}>
-                  <span>
-                    {team(b.participant_id)?.code}
-                    {you(b.participant_id)}
+              <div className={styles.tags}>
+                <span>Base {formatCr(lot.base_lakh)}</span>
+                <span>{player.is_capped ? "Capped" : "Uncapped"}</span>
+                {player.is_overseas && <span>Overseas</span>}
+                <span>IPL: {player.ipl_team}</span>
+              </div>
+
+              {lot.status !== "unsold" && (
+                <div className={styles.price} aria-live="polite" aria-atomic="true">
+                  <div>
+                    <span className={styles.label}>
+                      {lot.status === "sold" ? "Sold for" : lot.leader_id ? "Highest bid" : "No bids yet"}
+                    </span>
+                    <span className={styles.team} data-testid="leader">
+                      {lot.leader_id ? (
+                        <>
+                          <i className={styles.chip} style={{ background: team(lot.leader_id)?.colour }} aria-hidden="true" />
+                          {team(lot.leader_id)?.name}
+                          {you(lot.leader_id)}
+                        </>
+                      ) : (
+                        "Opens at the base price"
+                      )}
+                    </span>
+                  </div>
+                  <span className={styles.amount} data-testid="price">
+                    ₹{crore(lot.sold_lakh ?? lot.current_lakh ?? lot.base_lakh)}
+                    <small> Cr</small>
                   </span>
-                  <i aria-hidden="true" />
-                  <span>₹{crore(b.amount_lakh)}</span>
-                </li>
-              ))}
-            </ul>
+                </div>
+              )}
+              {state.bids.length > 1 && lot.status !== "sold" && (
+                <ul className={styles.history} aria-label="Earlier bids">
+                  {state.bids.slice(1).map((b) => (
+                    <li key={b.id}>
+                      <span>
+                        {team(b.participant_id)?.code}
+                        {you(b.participant_id)}
+                      </span>
+                      <i aria-hidden="true" />
+                      <span>₹{crore(b.amount_lakh)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
           )}
-        </section>
+
+          {mine && <SquadStrip squad={mine} max={state.limits.max_squad} />}
+
+          {state.next.length > 0 && (
+            <section className={styles.next} aria-label="Up next">
+              <span className={styles.label}>Up next</span>
+              <ul>
+                {state.next.map((n) => (
+                  <li key={n.lot_id}>
+                    <b>{n.name}</b>
+                    {n.role}
+                    {n.is_overseas ? ", overseas" : ""}, {formatCr(n.base_lakh)}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
       )}
 
-      {mine && <SquadStrip squad={mine} max={state.limits.max_squad} />}
-
-      {state.next.length > 0 && (
-        <section className={styles.next} aria-label="Up next">
-          <span className={styles.label}>Up next</span>
-          <ul>
-            {state.next.map((n) => (
-              <li key={n.lot_id}>
-                <b>{n.name}</b>
-                {n.role}
-                {n.is_overseas ? ", overseas" : ""}, {formatCr(n.base_lakh)}
-              </li>
-            ))}
-          </ul>
-        </section>
+      {chatOpen && (
+        <Chat
+          feed={chat.feed}
+          myId={me.participantId}
+          team={team}
+          live={strip && <div className={styles.strip}>{strip}</div>}
+          onClose={() => setChatOpen(false)}
+          onSend={chat.send}
+        />
       )}
 
       <footer className={styles.foot}>

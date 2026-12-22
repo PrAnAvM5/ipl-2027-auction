@@ -1,0 +1,98 @@
+"use client";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { crore } from "@/lib/money";
+import { type FeedItem, isMessage } from "@/lib/room/chat";
+import styles from "./room.module.css";
+
+type Team = { code: string; colour: string } | null;
+
+/** Chat over the whole screen, with the live player still visible on top. */
+export function Chat({ feed, myId, team, live, onClose, onSend }: {
+  feed: FeedItem[];
+  myId: string;
+  team: (id: string | null) => Team;
+  live: ReactNode;
+  onClose: () => void;
+  onSend: (body: string) => Promise<string | null>;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const atEnd = useRef(true);
+  const [text, setText] = useState("");
+  const [sending, setSending] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  useEffect(() => {
+    const d = dialog.current!;
+    d.showModal();
+    return () => d.close();
+  }, []);
+  // Follow new messages, unless the player has scrolled up to read older ones.
+  useEffect(() => {
+    if (atEnd.current) list.current!.scrollTop = list.current!.scrollHeight;
+  }, [feed]);
+
+  const submit = async () => {
+    const body = text.trim();
+    if (!body || sending) return;
+    setSending(true);
+    const error = await onSend(body);
+    setProblem(error);
+    if (!error) {
+      atEnd.current = true;
+      setText("");
+    }
+    setSending(false);
+  };
+
+  return (
+    <dialog ref={dialog} className={styles.chat} aria-label="Chat" onCancel={(e) => (e.preventDefault(), onClose())}>
+      {live}
+      <div className={styles.chatHead}>
+        <h2>Chat</h2>
+        <button type="button" onClick={onClose}>Close</button>
+      </div>
+      <div
+        ref={list}
+        className={styles.messages}
+        role="log"
+        aria-label="Messages"
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
+        }}
+      >
+        {feed.length === 0 && <p className={styles.quiet}>No messages yet. Say something to the other nine.</p>}
+        {feed.map((x) => {
+          if (!isMessage(x))
+            return (
+              <p key={x.key} className={styles.note}>
+                {x.sold_to ? `${x.player} sold to ${team(x.sold_to)?.code} for ₹${crore(x.sold_lakh ?? 0)} Cr` : `${x.player} unsold`}
+              </p>
+            );
+          const mine = x.participant_id === myId;
+          return (
+            <div key={x.key} className={styles.message} data-mine={mine}>
+              <span className={styles.from}>
+                <i style={{ background: team(x.participant_id)?.colour }} aria-hidden="true" />
+                {mine ? "You" : team(x.participant_id)?.code}
+              </span>
+              <p>{x.body}</p>
+            </div>
+          );
+        })}
+      </div>
+      {problem && <p className={styles.problem} role="alert">{problem}</p>}
+      <form
+        className={styles.compose}
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+      >
+        <input value={text} onChange={(e) => setText(e.target.value)} maxLength={500} placeholder="Message" aria-label="Message" autoComplete="off" enterKeyHint="send" />
+        <button type="submit" disabled={sending}>Send</button>
+      </form>
+    </dialog>
+  );
+}

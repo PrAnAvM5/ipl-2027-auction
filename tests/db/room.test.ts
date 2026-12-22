@@ -37,3 +37,53 @@ describe("room_state", () => {
     expect(await g.err("DC", `select room_state()`)).toBe("not_a_participant");
   });
 });
+
+describe("chat_feed", () => {
+  it("mixes messages and sales in the order they happened, and drops undone sales", async () => {
+    await g.as("DC", `select send_chat('hello')`);
+    const a = await g.startLotFor("Ben Stokes");
+    await g.as("DC", `select place_bid($1, 200)`, [a]);
+    await g.as("CSK", `select host_hammer()`);
+    await g.as("GT", `select send_chat('well bought')`);
+    await g.startLotFor("Siddharth Joon");
+    await g.as("CSK", `select host_hammer()`); // unsold
+    let feed = await g.as<any>("KKR", `select chat_feed()`);
+    expect(feed.map((x: any) => x.body ?? `${x.player}:${x.sold_lakh}`)).toEqual([
+      "hello", "Ben Stokes:200", "well bought", "Siddharth Joon:null",
+    ]);
+    expect(feed[1].sold_to).toBe(g.pid("DC"));
+    await g.as("CSK", `select admin_undo_last()`);
+    feed = await g.as<any>("KKR", `select chat_feed()`);
+    expect(feed.at(-1).body).toBe("well bought");
+  });
+
+  it("returns the newest messages when there are more than the limit, oldest first", async () => {
+    for (let i = 1; i <= 7; i++) await g.as("DC", `select send_chat($1)`, [`m${i}`]);
+    expect((await g.as<any>("DC", `select chat_feed(3)`)).map((x: any) => x.body)).toEqual(["m5", "m6", "m7"]);
+    expect((await g.as<any>("DC", `select room_state()`)).last_chat_id).toBeGreaterThan(0);
+  });
+});
+
+describe("player_list", () => {
+  it("shows all 249 players and where each one stands", async () => {
+    const st = async (name: string) => (await g.as<any>("DC", `select player_list()`)).find((p: any) => p.name === name);
+    expect(await g.as<any>("DC", `select player_list()`)).toHaveLength(249);
+    expect((await st("Suryakumar Yadav")).status).toBe("marquee");
+    const lot = await g.startLotFor("Ben Stokes");
+    expect((await st("Ben Stokes")).status).toBe("live");
+    await g.as("DC", `select place_bid($1, 200)`, [lot]);
+    await g.as("CSK", `select host_hammer()`);
+    expect(await st("Ben Stokes")).toMatchObject({ status: "sold", owner_id: g.pid("DC"), price_lakh: 200, via: "auction" });
+    await g.startLotFor("Siddharth Joon");
+    await g.as("CSK", `select host_hammer()`);
+    expect(await st("Siddharth Joon")).toMatchObject({ status: "unsold", base_lakh: 30 });
+    await g.as("CSK", `select admin_add_unsold_set()`);
+    expect(await st("Siddharth Joon")).toMatchObject({ status: "upcoming", set: "Accelerated round" });
+  });
+
+  it("is only for participants", async () => {
+    const [u] = await g.q(`insert into auth.users (email) values ('stranger@example.com') returning id`);
+    g.users.set("DC", u.id);
+    for (const f of ["chat_feed()", "player_list()"]) expect(await g.err("DC", `select ${f}`)).toBe("not_a_participant");
+  });
+});

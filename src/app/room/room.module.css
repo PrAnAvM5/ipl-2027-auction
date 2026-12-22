@@ -84,3 +84,66 @@
 .custom button[data-confirm="true"] { background: var(--indian); border-color: var(--indian); color: #1a1203; }
 .reason { margin: 0; min-height: 44px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 15px; line-height: 1.4; color: var(--text-2); }
 .problem { margin: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid #5a2323; background: #1c0c0c; color: #ffb4b4; font-size: 14px; line-height: 1.4; }
+
+.tabs { display: flex; gap: 6px; padding: 0 18px 14px; }
+.tabs a, .tabs button { flex: 1; min-width: 0; min-height: 40px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 999px; border: 1px solid #262626; background: none; color: var(--text-2); font-size: 13px; font-weight: 500; text-decoration: none; padding: 0 6px; }
+.tabs a[aria-current="page"] { background: var(--text); border-color: var(--text); color: #000; font-weight: 600; }
+.tabs b { min-width: 18px; padding: 1px 5px; border-radius: 999px; background: var(--live); color: #1c0505; font-size: 11px; font-weight: 700; text-align: center; }
+
+.strip { margin: 0 18px 14px; padding: 10px 14px; min-height: 52px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line-2); display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--text); text-decoration: none; font-variant-numeric: tabular-nums; }
+.strip span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.strip b { font-size: 15px; font-weight: 600; }
+.strip small { font-size: 13px; color: var(--text-2); }
+.strip strong { font-size: 18px; font-weight: 600; white-space: nowrap; }
+
+.panel { padding: 0 18px; }
+.hint { margin: 12px 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.teams, .players, .squadList ul { list-style: none; margin: 0; padding: 0; }
+.teams > li { border-top: 1px solid #1a1a1a; }
+.teams > li:last-child { border-bottom: 1px solid #1a1a1a; }
+.teamRow { width: 100%; min-height: 60px; padding: 8px 0; display: flex; align-items: center; gap: 12px; border: none; background: none; color: var(--text); text-align: left; font-variant-numeric: tabular-nums; }
+.teamRow > i { width: 4px; height: 28px; border-radius: 2px; flex: none; }
+.teamName { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.teamName b { font-size: 15px; font-weight: 600; }
+.teamName small { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.teamCount { width: 92px; display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--text-2); }
+.meter { height: 3px; border-radius: 2px; background: var(--line-2); overflow: hidden; }
+.meter span { display: block; height: 100%; background: var(--muted); }
+.teamRow strong { min-width: 62px; text-align: right; font-size: 16px; font-weight: 600; }
+.squadList { padding: 0 0 12px 16px; }
+.squadList h3 { margin: 10px 0 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.squadList li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+.squadList small { display: block; font-size: 12px; color: var(--muted); }
+
+.search { width: 100%; min-height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid #262626; background: #0d0d0d; color: var(--text); font: inherit; font-size: 16px; }
+.filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.filters select { min-height: 44px; padding: 0 10px; border-radius: 12px; border: 1px solid #262626; background: #0d0d0d; color: var(--text); font: inherit; font-size: 14px; }
+.players li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 8px 0; border-top: 1px solid #1a1a1a; }
+.players li > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.players b { font-size: 15px; font-weight: 600; }
+.players small { font-size: 12px; color: var(--muted); }
+.outcome { align-items: flex-end; text-align: right; flex: none; font-variant-numeric: tabular-nums; }
+.outcome b { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; }
+.outcome b[data-live] { color: var(--live); }
+.outcome i { width: 8px; height: 8px; border-radius: 2px; }
+
+.chat { width: 100%; max-width: 480px; height: 100dvh; max-height: none; margin: 0 auto; padding: max(12px, env(safe-area-inset-top)) 0 0; border: none; background: var(--bg); color: var(--text); overflow: hidden; }
+.chat[open] { display: flex; flex-direction: column; }
+.chat::backdrop { background: var(--bg); }
+.chatHead { display: flex; align-items: center; justify-content: space-between; padding: 0 18px 10px; border-bottom: 1px solid var(--line); }
+.chatHead h2 { margin: 0; font-size: 18px; }
+.chatHead button { min-height: 44px; padding: 0 4px; border: none; background: none; color: var(--accent); font-size: 15px; font-weight: 600; }
+.messages { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 18px; display: flex; flex-direction: column; gap: 12px; }
+.messages > :first-child { margin-top: auto; }
+.quiet { color: var(--muted); font-size: 14px; text-align: center; }
+.note { align-self: center; margin: 0; padding: 5px 12px; border: 1px solid var(--line-2); border-radius: 999px; font-size: 12px; color: var(--text-2); text-align: center; }
+.message { max-width: 82%; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.message p { margin: 0; padding: 9px 12px; border-radius: 4px 14px 14px 14px; background: var(--surface-2); font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; white-space: pre-wrap; }
+.message[data-mine="true"] { align-self: flex-end; align-items: flex-end; }
+.message[data-mine="true"] p { background: var(--accent); color: var(--on-accent); border-radius: 14px 4px 14px 14px; }
+.from { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.from i { width: 8px; height: 8px; border-radius: 2px; }
+.chat .problem { margin: 0 18px 10px; }
+.compose { display: flex; gap: 8px; padding: 10px 18px max(16px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+.compose input { flex: 1; min-width: 0; min-height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid #262626; background: #0d0d0d; color: var(--text); font: inherit; font-size: 16px; }
+.compose button { min-height: 48px; padding: 0 18px; border-radius: 12px; border: none; background: var(--accent); color: var(--on-accent); font-weight: 700; }
