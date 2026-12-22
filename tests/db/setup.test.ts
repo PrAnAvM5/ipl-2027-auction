@@ -154,3 +154,18 @@ describe("logins", () => {
     expect(p.user_id).toBe(u.id);
   });
 });
+
+describe("Supabase API compatibility", () => {
+  it("has no UPDATE or DELETE without a WHERE clause, which Supabase's API refuses to run", async () => {
+    const fns = await g.q(`select proname, prosrc from pg_proc where pronamespace = 'public'::regnamespace`);
+    const bad = fns.flatMap((f) =>
+      f.prosrc
+        .replace(/--.*$/gm, "")
+        .split(/;|\bthen\s*\n|\bloop\s*\n|\belse\s*\n|\bbegin\s*\n/i)
+        .map((x: string) => x.trim().replace(/\s+/g, " "))
+        .filter((x: string) => /^(update|delete from)\b/i.test(x) && !/\bwhere\b/i.test(x))
+        .map((x: string) => `${f.proname}: ${x}`),
+    );
+    expect(bad).toEqual([]);
+  });
+});

@@ -104,8 +104,7 @@ test("pausing freezes the countdown; undo takes the last bid back", async ({ bro
   await page.waitForTimeout(2500);
   expect(await page.getByTestId("seconds").textContent()).toBe(before);
 
-  await host.rpc("admin_undo_last"); // the pause
-  await host.rpc("admin_undo_last"); // GT's bid
+  await host.rpc("admin_undo_last"); // takes back GT's bid; pausing isn't a step that needs undoing
   await expect(leader(page)).toHaveText("Kolkata Knight Riders");
 });
 
