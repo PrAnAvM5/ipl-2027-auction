@@ -13,7 +13,7 @@ export type Connection = "connecting" | "live" | "reconnecting";
 const POLL_LIVE_MS = 15_000;
 const POLL_DOWN_MS = 2_000;
 
-export function useRoom(initial: RoomState) {
+export function useRoom(initial: RoomState, gameId: number) {
   const [state, setState] = useState(initial);
   const [connection, setConnection] = useState<Connection>("connecting");
   const [seconds, setSeconds] = useState<number | null>(null);
@@ -21,7 +21,7 @@ export function useRoom(initial: RoomState) {
   const clock = useRef(new ServerClock());
   const latest = useRef(initial);
   const requests = useRef({ sent: 0, shown: 0 });
-  const chat = useRef<ChatListener | null>(null);
+  const chat = useRef(new Set<ChatListener>());
 
   const update = useCallback((next: RoomState) => {
     latest.current = next;
@@ -45,9 +45,10 @@ export function useRoom(initial: RoomState) {
   /** Shows the result of this phone's own action at once, without waiting for the live message. */
   const applyResult = useCallback((lot: Lot) => update(applyLot(latest.current, lot)), [update]);
 
-  /** Chat shares the one live connection; the chat hook registers here to receive messages. */
+  /** Both chats share the one live connection; each registers here to receive messages. */
   const listenToChat = useCallback((fn: ChatListener) => {
-    chat.current = fn;
+    chat.current.add(fn);
+    return () => void chat.current.delete(fn);
   }, []);
 
   // Live updates.
@@ -61,12 +62,12 @@ export function useRoom(initial: RoomState) {
     };
 
     const channel = supabase
-      .channel("auction", { config: { private: true } })
+      .channel(`auction:${gameId}`, { config: { private: true } })
       .on("broadcast", { event: "lot" }, ({ payload }: { payload: Lot }) => {
         update(applyLot(latest.current, payload));
         refreshSoon();
       })
-      .on("broadcast", { event: "chat" }, ({ payload }: { payload: ChatMessage }) => chat.current?.(payload))
+      .on("broadcast", { event: "chat" }, ({ payload }: { payload: ChatMessage }) => chat.current.forEach((fn) => fn(payload)))
       .on("broadcast", { event: "squad" }, ({ payload }: { payload: Squad }) => update(applySquad(latest.current, payload)));
 
     void supabase.realtime.setAuth().then(() => {
@@ -88,7 +89,7 @@ export function useRoom(initial: RoomState) {
       window.removeEventListener("online", wake);
       void supabase.removeChannel(channel);
     };
-  }, [refresh, update]);
+  }, [refresh, update, gameId]);
 
   // Safety net, faster while live updates are down.
   useEffect(() => {

@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { crore } from "@/lib/money";
 import { type KnownPlayer, parseResults, totals } from "@/lib/results";
-import styles from "./admin.module.css";
+import styles from "../admin.module.css";
 
 const ERRORS: Record<string, string> = {
   season_started: "Players have already been traded, so the auction result can’t be replaced any more.",
@@ -14,7 +14,7 @@ const ERRORS: Record<string, string> = {
 };
 
 /** Paste the main auction result, check it, save it. Nothing is stored until Save. */
-export function LoadResults({ players, teams, alreadyOwned }: { players: KnownPlayer[]; teams: string[]; alreadyOwned: number }) {
+export function LoadResults({ gameId, players, teams, alreadyOwned }: { gameId: number; players: KnownPlayer[]; teams: string[]; alreadyOwned: number }) {
   const router = useRouter();
   const [text, setText] = useState("");
   const [armed, setArmed] = useState(false);
@@ -32,7 +32,7 @@ export function LoadResults({ players, teams, alreadyOwned }: { players: KnownPl
     const { error } = await supabaseBrowser().rpc("admin_load_results", {
       p_rows: rows.map((r) => ({ player_id: r.player.id, team: r.team, price_lakh: r.price_lakh, via: r.via })),
     });
-    if (!error) return router.push("/room");
+    if (!error) return router.push(`/g/${gameId}`);
     setBusy(false);
     setArmed(false);
     setError(ERRORS[error.message] ?? "It wasn’t saved. Check your connection and try again.");
@@ -40,7 +40,7 @@ export function LoadResults({ players, teams, alreadyOwned }: { players: KnownPl
 
   return (
     <main className={styles.screen}>
-      <a href="/room">Back to the league</a>
+      <a href={`/g/${gameId}/admin`}>Back to managing the game</a>
       <h1>Load the auction result</h1>
       <p>Copy the rows from your spreadsheet and paste them here. One player per line, with player, team and price in crore. You can add how he was bought: retained, marquee or auction.</p>
       <textarea

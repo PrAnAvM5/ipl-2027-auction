@@ -1,4 +1,5 @@
 -- Test teams for staging and CI. NEVER run against production (scripts/test_teams.sh refuses).
+-- Fills Game 1 with teams; CSK also owns the platform, so it sees every game.
 -- Creates or repairs one sign-in per franchise (<code>@ipl2027.test) with the password in the
 -- TEST_PASSWORD environment variable, links it to the franchise, and makes auction sets if there
 -- are none yet. Safe to run again: an auction in progress is left alone.
@@ -20,11 +21,12 @@ select exists (select 1 from public.participants where email in ('dc@ipl2027.tes
   update public.participants set purse_lakh = 12000, rtm_cards = 0 where true;
 \endif
 
-insert into public.participants (franchise_code, display_name, email, is_admin)
-select code, code || ' owner', lower(code) || '@ipl2027.test', code in ('CSK', 'SRH')
+insert into public.participants (game_id, franchise_code, display_name, email, is_admin)
+select 1, code, code || ' owner', lower(code) || '@ipl2027.test', code in ('CSK', 'SRH')
 from public.franchises where code not in ('DC', 'MI')
-on conflict (franchise_code) do nothing;
-update public.participants set is_admin = franchise_code in ('CSK', 'SRH') where email like '%@ipl2027.test';
+on conflict (game_id, franchise_code) do nothing;
+insert into public.platform_owners (email) values ('csk@ipl2027.test') on conflict do nothing;
+update public.participants set is_admin = franchise_code in ('CSK', 'SRH') where email like '%@ipl2027.test' and game_id = 1;
 
 -- The empty strings are required: Supabase Auth cannot read nulls in these columns.
 insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -48,16 +50,18 @@ where email like '%@ipl2027.test';
 
 update public.participants p set user_id = u.id
 from auth.users u
-where u.email = p.email and u.email like '%@ipl2027.test' and p.user_id is distinct from u.id;
+where u.email = p.email and p.game_id = 1 and u.email like '%@ipl2027.test' and p.user_id is distinct from u.id;
+update public.platform_owners o set user_id = u.id
+from auth.users u where u.email = o.email and u.email like '%@ipl2027.test' and o.user_id is distinct from u.id;
 
 -- Something to auction, so the room can be tried straight away.
 select set_config('request.jwt.claim.sub', user_id::text, true) as acting_admin
-from public.participants where is_admin and email like '%@ipl2027.test' limit 1 \gset
-select case when exists (select 1 from public.auction_sets) or exists (select 1 from public.ownerships)
+from public.participants where game_id = 1 and email = 'csk@ipl2027.test' \gset
+select case when exists (select 1 from public.auction_sets where game_id = 1) or exists (select 1 from public.ownerships where game_id = 1)
                  or :'acting_admin' = '' then 0
             else public.admin_build_sets(26) end as lots_made;
 
 commit;
 
 select count(*) as linked_test_teams from public.participants p join auth.users u on u.id = p.user_id
-where u.email like '%@ipl2027.test';
+where p.game_id = 1 and u.email like '%@ipl2027.test';

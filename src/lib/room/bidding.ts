@@ -12,7 +12,7 @@ export type BidOptions =
  * What this team may do right now. Only decides what to show: the database checks every bid again.
  * Returns null when there is nothing to say (no lot running, or it is over).
  */
-export function bidOptions(state: RoomState, myId: string): BidOptions | null {
+export function bidOptions(state: RoomState, myId: string | null): BidOptions | null {
   const { lot, player, limits } = state;
   const me = state.squads.find((s) => s.participant_id === myId);
   if (!lot || !player || !me) return null;
@@ -53,6 +53,14 @@ const ERRORS: Record<string, string> = {
   already_changed: "The other admin just did something. Check and try again.",
   nothing_to_undo: "There is nothing to undo.",
   admin_only: "Only admins can do that.",
+  room_closed: "Open an auction room first.",
+  other_room: "That player is in the other room.",
+  no_team: "You don't have a team in this game.",
+  not_rtm_holder: "That's for the other team to decide.",
+  not_buyer: "That's for the other team to decide.",
+  no_rtm_offer: "That moment has passed.",
+  not_raise_stage: "That moment has passed.",
+  not_decide_stage: "That moment has passed.",
 };
 
 /** Turns a database error into something a player understands. */

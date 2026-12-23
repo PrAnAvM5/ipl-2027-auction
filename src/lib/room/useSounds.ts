@@ -38,7 +38,7 @@ const SOUNDS = {
 };
 
 /** Plays a sound for a new bid, each of the last 5 seconds, and a sale. */
-export function useSounds(state: RoomState, seconds: number | null, myId: string) {
+export function useSounds(state: RoomState, seconds: number | null, myId: string | null) {
   const muted = useSyncExternalStore(
     (cb) => (listeners.add(cb), () => listeners.delete(cb)),
     readMuted,

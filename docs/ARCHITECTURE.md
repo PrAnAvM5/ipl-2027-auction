@@ -4,10 +4,21 @@
 
 - **Browser** (players and host): Next.js pages. Phones and laptops.
 - **Supabase Postgres**: tables plus every rule, as SQL functions.
-- **Supabase Realtime**: one private channel, `auction`, fed directly by database triggers.
+- **Supabase Realtime**: one private channel per game, `auction:<game id>`, fed directly by database triggers.
 - **Supabase Auth**: Google sign-in. A login is linked to a participant by its email address.
 - **Scores job**: a scheduled GitHub Actions run (`scores.yml`) that turns Cricsheet files into Dream11 points
   (`src/lib/scoring`) and stores them. The database decides who the points belong to (`_scored` view).
+
+## Several games
+
+`games` holds the games; every table that belongs to one has a `game_id`. The app sends the game in an `x-game` header,
+taken from the page's address (`/g/2`). `_game()` accepts it only if the caller is in that game or owns the platform.
+All rules run as the role `game_rules`, whose row-level security policies show only `_game()`'s rows. The few functions
+that must see several games (`home`, invites, fixtures) are listed in `tests/db/games.test.ts`; a new one fails that test
+until it is added there on purpose. Players, franchises, matches and points are shared.
+
+When adding a table for a game: `game_id not null default _game()`, enable RLS, add the "one game at a time" policy, and
+use composite foreign keys (`(game_id, participant_id)`), so a row can't point into another game.
 
 ## Why the rules are in the database
 
@@ -17,7 +28,7 @@ transaction. Two bids at the same moment are handled one after the other, so
 exactly one wins. The browser never decides anything.
 
 Nobody can write to a table directly (row-level security plus revoked grants).
-Everyone logged in can read everything, because squads and purses are public
+Everyone in a game can read everything in it, because squads and purses are public
 within the game.
 
 ## Auction lot states

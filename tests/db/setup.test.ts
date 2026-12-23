@@ -78,11 +78,11 @@ describe("retentions (league rulebook)", () => {
 
 describe("auction pool and sets", () => {
   it("excludes marquee and owned players", async () => {
-    const before = (await g.q(`select count(*)::int n from auction_pool`))[0].n;
+    const before = (await g.q(`select count(*)::int n from auction_pool where game_id = 1`))[0].n;
     expect(before).toBe(249 - 31);
     const kohli = await g.playerId("Virat Kohli");
     await g.as("CSK", `select admin_assign_player($1, $2, 1800, 'retained')`, [kohli, g.pid("RCB")]);
-    const after = (await g.q(`select count(*)::int n from auction_pool`))[0].n;
+    const after = (await g.q(`select count(*)::int n from auction_pool where game_id = 1`))[0].n;
     expect(after).toBe(before - 1);
   });
 

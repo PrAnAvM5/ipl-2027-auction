@@ -25,6 +25,6 @@ export function lastId(feed: FeedItem[]): number {
 }
 
 /** Messages from other people that arrived after the last one this player has read. */
-export function unread(feed: FeedItem[], readUpTo: number, myId: string): number {
+export function unread(feed: FeedItem[], readUpTo: number, myId: string | null): number {
   return feed.filter((x) => isMessage(x) && x.id > readUpTo && x.participant_id !== myId).length;
 }

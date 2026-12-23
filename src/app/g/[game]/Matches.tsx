@@ -13,7 +13,7 @@ const title = (m: Match) => `${m.home} v ${m.away}`;
 const CARD = { surge: "Power Surge", kill: "Kill Switch" } as const;
 
 /** Upcoming matches, where the cards are played, and finished ones with everyone's points. */
-export function Matches({ myId, isAdmin, team, changeKey }: { myId: string; isAdmin: boolean; team: TeamOf; changeKey: number }) {
+export function Matches({ myId, isAdmin, isOwner, team, changeKey }: { myId: string | null; isAdmin: boolean; isOwner: boolean; team: TeamOf; changeKey: number }) {
   const { data, state, reload } = useRpc<Match[]>("match_list", {}, changeKey);
   const [open, setOpen] = useState<number | null>(null);
   const [all, setAll] = useState(false);
@@ -21,7 +21,7 @@ export function Matches({ myId, isAdmin, team, changeKey }: { myId: string; isAd
   if (!data.length)
     return (
       <section className={room.panel} aria-label="Matches">
-        <p className={room.hint}>The IPL 2027 fixtures aren’t out yet. Matches appear here once an admin loads them, and you can then play your Power Surges and Kill Switch.</p>
+        <p className={room.hint}>The IPL 2027 fixtures aren’t out yet. Once they are, you can play your Power Surges and Kill Switch here.</p>
       </section>
     );
   const next = data.filter((m) => m.status === "scheduled");
@@ -33,14 +33,14 @@ export function Matches({ myId, isAdmin, team, changeKey }: { myId: string; isAd
           <b>{title(m)}</b>
           <small>{[m.stage ?? (m.match_no ? `Match ${m.match_no}` : null), when(m.starts_at)].filter(Boolean).join(", ")}</small>
         </span>
-        <span className={styles.result}>{m.status === "abandoned" ? "Abandoned" : m.status === "done" ? `You ${m.totals[myId] ?? 0}` : m.locked ? "Waiting for scores" : null}</span>
+        <span className={styles.result}>{m.status === "abandoned" ? "Abandoned" : m.status === "done" ? (myId ? `You ${m.totals[myId] ?? 0}` : null) : m.locked ? "Waiting for scores" : null}</span>
       </button>
       {m.cards.length > 0 && (
         <ul className={styles.played} aria-label="Cards played">
           {m.cards.map((c, i) => <li key={i} data-kind={c.kind}>{team(c.participant_id)?.code} {CARD[c.kind]}{c.target ? ` on ${c.target}` : ""}</li>)}
         </ul>
       )}
-      {open === m.id && <Detail m={m} myId={myId} isAdmin={isAdmin} team={team} onChange={reload} />}
+      {open === m.id && <Detail m={m} myId={myId} isAdmin={isAdmin} isOwner={isOwner} team={team} onChange={reload} />}
     </li>
   );
   return (
@@ -56,7 +56,7 @@ export function Matches({ myId, isAdmin, team, changeKey }: { myId: string; isAd
 
 type Run = (fn: string, args: Record<string, unknown>) => Promise<boolean>;
 
-function Detail({ m, myId, isAdmin, team, onChange }: { m: Match; myId: string; isAdmin: boolean; team: TeamOf; onChange: () => void }) {
+function Detail({ m, myId, isAdmin, isOwner, team, onChange }: { m: Match; myId: string | null; isAdmin: boolean; isOwner: boolean; team: TeamOf; onChange: () => void }) {
   const { data, state, reload } = useRpc<MatchPlayer[]>("match_detail", { p_match_id: m.id }, `${m.status}:${m.cards.length}`);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -75,12 +75,12 @@ function Detail({ m, myId, isAdmin, team, onChange }: { m: Match; myId: string; 
   return (
     <div className={styles.detail}>
       {error && <p className={room.problem} role="alert">{error}</p>}
-      {m.status === "scheduled" && !m.locked && <Cards m={m} players={data} myId={myId} team={team} run={run} busy={busy} />}
+      {m.status === "scheduled" && !m.locked && myId && <Cards m={m} players={data} myId={myId} team={team} run={run} busy={busy} />}
       {m.status === "scheduled" && m.locked && <p className={room.hint}>Power Surge and Kill Switch are closed. Points usually arrive a day or two after the match.</p>}
       {m.status === "abandoned" && <p className={room.hint}>Officially abandoned. No points count, and every Power Surge and Kill Switch used here was given back.</p>}
       {m.status === "done" && <Points m={m} players={data} myId={myId} isAdmin={isAdmin} team={team} run={run} />}
-      {isAdmin && (m.status !== "scheduled" || m.locked) && <Abandon m={m} run={run} busy={busy} />}
-      {isAdmin && m.unlinked.length > 0 && <Unlinked list={m.unlinked} run={run} />}
+      {isOwner && (m.status !== "scheduled" || m.locked) && <Abandon m={m} run={run} busy={busy} />}
+      {isOwner && m.unlinked.length > 0 && <Unlinked list={m.unlinked} run={run} />}
     </div>
   );
 }
@@ -130,7 +130,7 @@ function Cards({ m, players, myId, team, run, busy }: { m: Match; players: Match
   );
 }
 
-function Points({ m, players, myId, isAdmin, team, run }: { m: Match; players: MatchPlayer[]; myId: string; isAdmin: boolean; team: TeamOf; run: Run }) {
+function Points({ m, players, myId, isAdmin, team, run }: { m: Match; players: MatchPlayer[]; myId: string | null; isAdmin: boolean; team: TeamOf; run: Run }) {
   const [edit, setEdit] = useState<number | null>(null);
   const [value, setValue] = useState("");
   const [everyone, setEveryone] = useState(false);

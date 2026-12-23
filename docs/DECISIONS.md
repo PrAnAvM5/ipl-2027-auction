@@ -32,6 +32,12 @@ Short records of choices that shape the project. Newest last.
 | 26 | 2026-12-23 | Owners play Power Surge and Kill Switch in the app, up to one hour before the start. The app posts each one in the chat | Owner's choice; the rulebook wants declarations made in the group | An admin entering them |
 | 27 | 2026-12-23 | Everyone sees the pre-season team forecast; player forecasts and injury risk are visible to CSK only, and the database enforces it. The file is uploaded in the app, never committed, because this repo is public | Owner's choice | Showing everything; hiding it only in the page |
 | 28 | 2026-12-23 | A dot ball is a legal ball with nothing charged to the bowler, so byes and leg byes count. One named fielder on a run-out counts as a direct hit | Dream11 doesn't define the first, and Cricsheet doesn't mark the second; both follow the scorecard | Asking an admin each time |
+| 29 | 2026-12-23 | One app holds several separate games. Game 1 is the current league; Game 2 starts empty | Owner's choice | One copy of the app per game |
+| 30 | 2026-12-23 | The database enforces the wall between games: rules run as the role `game_rules`, which row-level security limits to one game, and rows can only point at their own game. The page's address names the game; the database checks membership | A rule that forgets to filter by game still can't leak or change another game | Adding a game filter to every query by hand |
+| 31 | 2026-12-23 | Players, fixtures and match scores are shared by all games, so only the platform owner changes them. Point corrections are per game | Loaded once; a game's admin can't affect other games | A copy per game |
+| 32 | 2026-12-23 | Marquee and main auctions are two rooms, opened in any order, one at a time. RTM exists only in the marquee room | Owner's choice; both rooms spend the same purse | Both open at once |
+| 33 | 2026-12-23 | Each game has a main chat that stays and an auction chat that is deleted after six hours | Owner's choice | One chat |
+| 34 | 2026-12-23 | Friends join with one link per game, pick a free team, and an admin approves | Owner's choice | The admin typing in Gmail addresses |
 
 ## Staying on free plans
 

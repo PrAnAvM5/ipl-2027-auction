@@ -7,9 +7,12 @@ import styles from "./room.module.css";
 type Team = { code: string; colour: string } | null;
 
 /** Chat over the whole screen, with the live player still visible on top. */
-export function Chat({ feed, myId, team, live, onClose, onSend }: {
+export function Chat({ title, hint, feed, myId, team, live, onClose, onSend }: {
+  title: string;
+  /** Shown under the title and while there are no messages. */
+  hint: string;
   feed: FeedItem[];
-  myId: string;
+  myId: string | null;
   team: (id: string | null) => Team;
   live: ReactNode;
   onClose: () => void;
@@ -46,10 +49,10 @@ export function Chat({ feed, myId, team, live, onClose, onSend }: {
   };
 
   return (
-    <dialog ref={dialog} className={styles.chat} aria-label="Chat" onCancel={(e) => (e.preventDefault(), onClose())}>
+    <dialog ref={dialog} className={styles.chat} aria-label={title} onCancel={(e) => (e.preventDefault(), onClose())}>
       {live}
       <div className={styles.chatHead}>
-        <h2>Chat</h2>
+        <h2>{title}<small>{hint}</small></h2>
         <button type="button" onClick={onClose}>Close</button>
       </div>
       <div
@@ -62,7 +65,7 @@ export function Chat({ feed, myId, team, live, onClose, onSend }: {
           atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
         }}
       >
-        {feed.length === 0 && <p className={styles.quiet}>No messages yet. Say something to the others.</p>}
+        {feed.length === 0 && <p className={styles.quiet}>No messages yet.</p>}
         {feed.map((x) => {
           if (!isMessage(x))
             return (
@@ -83,7 +86,7 @@ export function Chat({ feed, myId, team, live, onClose, onSend }: {
         })}
       </div>
       {problem && <p className={styles.problem} role="alert">{problem}</p>}
-      <form
+      {myId && <form
         className={styles.compose}
         onSubmit={(e) => {
           e.preventDefault();
@@ -92,7 +95,7 @@ export function Chat({ feed, myId, team, live, onClose, onSend }: {
       >
         <input value={text} onChange={(e) => setText(e.target.value)} maxLength={500} placeholder="Message" aria-label="Message" autoComplete="off" enterKeyHint="send" />
         <button type="submit" disabled={sending}>Send</button>
-      </form>
+      </form>}
     </dialog>
   );
 }

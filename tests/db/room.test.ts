@@ -23,7 +23,7 @@ describe("room_state", () => {
     const s = await g.as("KKR", `select room_state()`);
     expect(s.lot).toMatchObject({ id: lot.id, status: "paused", leader_id: g.pid("GT") });
     expect(s.player.id).toBe(lot.player_id);
-    expect(s.set).toEqual({ name: "Set 1", ordinal: 1, count: 9, size: 26 });
+    expect(s.set).toEqual({ name: "Set 1", room: "main", ordinal: 1, count: 9, size: 26 });
     expect(s.bids.map((b: any) => b.participant_id)).toEqual([g.pid("GT"), g.pid("DC")]);
     expect(s.next).toHaveLength(2);
     const order = await g.q(`select l.id from lots l join auction_sets x on x.id = l.set_id where status = 'queued' order by x.ordinal, l.ordinal limit 2`);
@@ -40,27 +40,27 @@ describe("room_state", () => {
 
 describe("chat_feed", () => {
   it("mixes messages and sales in the order they happened, and drops undone sales", async () => {
-    await g.as("DC", `select send_chat('hello')`);
+    await g.as("DC", `select send_chat('hello', 'auction')`);
     const a = await g.startLotFor("Ben Stokes");
     await g.as("DC", `select place_bid($1, 200)`, [a]);
     await g.as("CSK", `select host_hammer()`);
-    await g.as("GT", `select send_chat('well bought')`);
+    await g.as("GT", `select send_chat('well bought', 'auction')`);
     await g.startLotFor("Siddharth Joon");
     await g.as("CSK", `select host_hammer()`); // unsold
-    let feed = await g.as<any>("KKR", `select chat_feed()`);
+    let feed = await g.as<any>("KKR", `select chat_feed('auction')`);
     expect(feed.map((x: any) => x.body ?? `${x.player}:${x.sold_lakh}`)).toEqual([
       "hello", "Ben Stokes:200", "well bought", "Siddharth Joon:null",
     ]);
     expect(feed[1].sold_to).toBe(g.pid("DC"));
     await g.as("CSK", `select admin_undo_last()`);
-    feed = await g.as<any>("KKR", `select chat_feed()`);
+    feed = await g.as<any>("KKR", `select chat_feed('auction')`);
     expect(feed.at(-1).body).toBe("well bought");
   });
 
   it("returns the newest messages when there are more than the limit, oldest first", async () => {
     for (let i = 1; i <= 7; i++) await g.as("DC", `select send_chat($1)`, [`m${i}`]);
-    expect((await g.as<any>("DC", `select chat_feed(3)`)).map((x: any) => x.body)).toEqual(["m5", "m6", "m7"]);
-    expect((await g.as<any>("DC", `select room_state()`)).last_chat_id).toBeGreaterThan(0);
+    expect((await g.as<any>("DC", `select chat_feed('main', 3)`)).map((x: any) => x.body)).toEqual(["m5", "m6", "m7"]);
+    expect((await g.as<any>("DC", `select room_state()`)).last_chat).toMatchObject({ auction: 0, main: expect.any(Number) });
   });
 });
 

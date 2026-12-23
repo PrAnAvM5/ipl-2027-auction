@@ -11,7 +11,7 @@ const ROLES = ["Batter", "Wicketkeeper", "All-rounder", "Bowler"] as const;
 const PLURAL: Record<string, string> = { Batter: "Batters", Wicketkeeper: "Wicketkeepers", "All-rounder": "All-rounders", Bowler: "Bowlers" };
 
 /** Every team's purse and squad size, live. Tapping a team opens its players. */
-export function Teams({ state, myId, over }: { state: RoomState; myId: string; over: boolean }) {
+export function Teams({ state, myId, over }: { state: RoomState; myId: string | null; over: boolean }) {
   const [open, setOpen] = useState<string | null>(null);
   const { limits } = state;
   const squads = [...state.squads].sort((a, b) => Number(b.participant_id === myId) - Number(a.participant_id === myId) || a.franchise_code.localeCompare(b.franchise_code));

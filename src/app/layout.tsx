@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "IPL 2027 Auction",
-  description: "Private auction league for eight friends.",
+  description: "Private IPL auction leagues for friends.",
 };
 
 export const viewport: Viewport = {

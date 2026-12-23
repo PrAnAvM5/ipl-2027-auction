@@ -12,14 +12,14 @@ const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB"
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 
 /** The league table: every team's Dream11 points so far. */
-export function Table({ myId, team }: { myId: string; team: TeamOf }) {
+export function Table({ myId, team }: { myId: string | null; team: TeamOf }) {
   const { data: board, state } = useRpc<Leaderboard>("leaderboard", {});
   const [open, setOpen] = useState<string | null>(null);
   if (!board) return <section className={room.panel}><p className={room.hint}>{state === "failed" ? "Couldn’t load the table. Reload the page to try again." : "Loading…"}</p></section>;
   const started = board.matches_done > 0;
   return (
     <>
-      <section className={room.panel} aria-label="Table">
+      <section className={room.panel} aria-label="Leaderboard">
         <p className={room.hint}>
           {started ? `After ${board.matches_done} match${board.matches_done === 1 ? "" : "es"}. Latest points are from ${day(board.last_day!)}.` : "No matches played yet, so everyone starts on 0."}
         </p>

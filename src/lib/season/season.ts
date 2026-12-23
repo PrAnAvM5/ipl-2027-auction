@@ -75,7 +75,8 @@ const ERRORS: Record<string, string> = {
   season_not_started: "This opens once the auction result is loaded.",
   has_power_cards: "One of these matches already has a Power Surge or Kill Switch on it, so its teams can’t change.",
   already_linked: "He’s already linked to another name.",
-  main_admin_only: "Only the main admin can do this.",
+  owner_only: "Only the person who runs the app can do this.",
+  no_team: "You don’t have a team in this game.",
   admin_only: "Only admins can do this.",
 };
 export const explainSeason = (message: string | undefined) => ERRORS[message ?? ""] ?? "That didn’t go through. Check your connection and try again.";

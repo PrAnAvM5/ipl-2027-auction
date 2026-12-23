@@ -1,0 +1,29 @@
+.section { display: flex; flex-direction: column; gap: 12px; padding-top: 22px; border-top: 1px solid var(--line-2); }
+.section h2 { margin: 0; font-size: 20px; letter-spacing: -0.3px; }
+.section select, .field input, .size input, .link { width: 100%; min-height: 48px; padding: 0 12px; border-radius: 12px; border: 1px solid #333; background: #0d0d0d; color: var(--text); font: inherit; font-size: 16px; }
+.section > a { min-height: 44px; display: flex; align-items: center; font-weight: 600; }
+.list { gap: 0 !important; }
+.list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid #1a1a1a; }
+.list li:first-child { border-top: none; }
+.list li > span { flex: 1; min-width: 0; font-size: 16px; color: var(--text); }
+.list small, .picks small { display: block; margin-top: 2px; font-size: 13px !important; color: var(--muted) !important; overflow-wrap: anywhere; }
+.list li > div { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px; }
+.row { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+.row > select { flex: 1; min-width: 0; }
+.section .yes, .section .small { min-height: 46px !important; padding: 0 16px; border-radius: 12px; font-size: 15px; font-weight: 600; }
+.section .small { border: 1px solid #333; background: none; color: var(--text); }
+.section .small[data-armed="true"] { background: #fff; color: #000; }
+.section button:disabled { opacity: 0.45; }
+.room { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 14px; border: 1px solid var(--line-2); background: var(--surface); }
+.room h3 { margin: 0; font-size: 17px; display: flex; justify-content: space-between; gap: 8px; }
+.room em { font-style: normal; font-size: 13px; color: var(--accent); }
+.size, .field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--text-2); }
+.size { width: 130px; }
+.bad li { color: #ffb4b4; }
+.picks { margin: 0; padding: 0; list-style: none; }
+.picks li { display: flex; align-items: center; gap: 10px; min-height: 52px; border-top: 1px solid #1a1a1a; font-size: 15px; font-variant-numeric: tabular-nums; }
+.picks span { flex: 1; }
+.rules { white-space: pre-wrap !important; }
+.colours { display: flex; gap: 10px; }
+.colours button { width: 44px; height: 44px; min-height: 44px !important; padding: 0; border-radius: 12px !important; border: 3px solid var(--bg) !important; outline: 2px solid transparent; }
+.colours button[aria-pressed="true"] { outline-color: #fff; }

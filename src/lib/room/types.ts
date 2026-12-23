@@ -1,5 +1,8 @@
 import type { BidStep } from "../money.ts";
 
+export type AuctionRoom = "marquee" | "main";
+export type ChatRoom = "main" | "auction";
+
 export type LotStatus =
   | "queued" | "live" | "paused" | "rtm_offer" | "rtm_raise" | "rtm_decide" | "sold" | "unsold";
 
@@ -12,6 +15,7 @@ export interface Lot {
   status: LotStatus;
   current_lakh: number | null;
   leader_id: string | null;
+  rtm_holder_id: string | null;
   timer_seconds: number;
   deadline: string | null;
   paused_remaining_ms: number | null;
@@ -56,15 +60,18 @@ export interface NextLot {
 export interface RoomState {
   server_now: number;
   phase: string;
+  /** The auction room that is open, if any. */
+  open_room: AuctionRoom | null;
+  rooms: Partial<Record<AuctionRoom, { total: number; left: number }>>;
   limits: { min_squad: number; max_squad: number; max_overseas: number };
   lot: Lot | null;
   player: Player | null;
-  set: { name: string; ordinal: number; count: number; size: number } | null;
+  set: { name: string; room: AuctionRoom; ordinal: number; count: number; size: number } | null;
   bids: Bid[];
   next: NextLot[];
   squads: Squad[];
-  /** Newest chat message, so a phone can tell when it missed one. */
-  last_chat_id: number;
+  /** Newest message in each chat, so a phone can tell when it missed one. */
+  last_chat: Record<ChatRoom, number>;
   steps: BidStep[];
   default_timer: number;
   /** The step Undo would take back, or null when there is nothing to undo. */

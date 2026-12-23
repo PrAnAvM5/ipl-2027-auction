@@ -18,7 +18,7 @@ export function LoadForecast({ teams, loaded }: { teams: string[]; loaded: boole
   return (
     <>
       <h1>Load the forecast</h1>
-      <p>Pick the .json file from your projections zip. Everyone sees the team forecast. The player numbers and injury risk stay visible to you alone.{loaded ? " A new file replaces the one saved now." : ""}</p>
+      <p>Pick the .json file from your projections zip. Everyone in this game sees the team forecast. The player numbers and injury risk stay visible to you alone.{loaded ? " A new file replaces the one saved now." : ""}</p>
       <label className={styles.file}>
         Choose file
         <input type="file" accept=".json,application/json" onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} aria-label="Forecast file" />
