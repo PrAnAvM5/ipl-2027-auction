@@ -6,6 +6,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "n
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { CricsheetMatch } from "../src/lib/scoring/dream11.ts";
+import { isWholeZip } from "../src/lib/scoring/zip.ts";
 import { type ImportMatch, isIpl, type LeaguePlayer, toImport } from "../src/lib/scoring/import.ts";
 
 const SOURCE = "https://cricsheet.org/downloads/ipl_json.zip";
@@ -14,12 +15,31 @@ const dryRun = process.argv.includes("--dry-run");
 const url = process.env.DB_URL;
 if (!url) throw new Error("DB_URL is not set");
 
+/** Cricsheet sometimes answers 200 with a web page instead of the file. Wait and ask again, twice at most. */
+async function download(): Promise<Buffer> {
+  for (let attempt = 1; ; attempt++) {
+    let problem: string;
+    try {
+      const res = await fetch(SOURCE, {
+        headers: { "User-Agent": "ipl-2027-auction score import (+https://github.com/PrAnAvM5/ipl-2027-auction)" },
+        signal: AbortSignal.timeout(120_000),
+      });
+      const body = Buffer.from(await res.arrayBuffer());
+      if (res.ok && isWholeZip(body)) return body;
+      problem = `status ${res.status}, ${res.headers.get("content-type")}, ${body.length} bytes, starts ${JSON.stringify(body.subarray(0, 300).toString("latin1"))}`;
+    } catch (e) {
+      problem = String(e);
+    }
+    if (attempt === 3) throw new Error(`Cricsheet didn't send the match file. ${problem}`);
+    console.log(`Attempt ${attempt} failed: ${problem}`);
+    await new Promise((r) => setTimeout(r, attempt * 45_000));
+  }
+}
+
 const psql = (...args: string[]) => execFileSync("psql", [url, "-X", "-q", "-At", "-v", "ON_ERROR_STOP=1", ...args], { encoding: "utf8", maxBuffer: 1 << 26 });
 const dir = mkdtempSync(join(tmpdir(), "scores-"));
 try {
-  const res = await fetch(SOURCE, { signal: AbortSignal.timeout(120_000) });
-  if (!res.ok) throw new Error(`Cricsheet answered ${res.status}`);
-  writeFileSync(join(dir, "ipl.zip"), Buffer.from(await res.arrayBuffer()));
+  writeFileSync(join(dir, "ipl.zip"), await download());
   execFileSync("unzip", ["-q", join(dir, "ipl.zip"), "*.json", "-d", dir]);
 
   const league: LeaguePlayer[] = JSON.parse(psql("-c", "select json_agg(json_build_object('id', id, 'name', name, 'role', role, 'ipl_team', ipl_team, 'cricsheet_id', cricsheet_id)) from players"));
