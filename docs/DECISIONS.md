@@ -26,6 +26,7 @@ Short records of choices that shape the project. Newest last.
 | 20 | 2026-12-22 | Raises grow with the price: +0.1 Cr below 1 Cr, +0.25 Cr from 1 Cr, +0.5 Cr from 4 Cr (replaces 18). Any typed amount at or above the next step is allowed | Owner's choice after seeing the ladder on playauctiongame.com | The official IPL steps (0.05, 0.1, 0.2, 0.25 Cr), which need many more raises |
 | 21 | 2026-12-22 | Eight teams play: DC and MI are out of the league. CSK is the main admin, SRH the second | Two owners didn't take part in the main auction | Keeping ten with two empty squads |
 | 22 | 2026-12-22 | The main auction was held outside the app. An admin pastes the result, checks it, and saves it in one step; saving again replaces it until the first trade | The auction is already over; a visible check catches typing mistakes | Replaying it lot by lot; editing the database by hand |
+| 23 | 2026-12-23 | A squad under 18 after the main auction is shown as short, not as out of the season, for now | Owner is keeping RCB in with 17 players | Marking the team out automatically |
 
 ## Staying on free plans
 
@@ -37,4 +38,3 @@ Short records of choices that shape the project. Newest last.
 | Sentry Developer | 5,000 errors a month | A handful |
 
 None of these accounts need a payment method, so nothing can be billed by surprise.
-| 23 | 2026-12-23 | A squad under 18 after the main auction is shown as short, not as out of the season, for now | Owner is keeping RCB in with 17 players | Marking the team out automatically |
