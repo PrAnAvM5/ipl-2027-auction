@@ -119,7 +119,20 @@ missing or malformed.
 
 ## Staging test teams
 
-Each staging deploy runs `scripts/test_teams.sh`: it creates or repairs the ten `<code>@ipl2027.test` logins, gives
+Each staging deploy runs `scripts/test_teams.sh`: it creates or repairs the eight `<code>@ipl2027.test` logins, gives
 them a new random password, and passes that password to the staging site for the "sign in as a test team" buttons.
 Nobody needs to know or store it. The script refuses the production project, the step never runs for a production
 release, and the production app has the buttons switched off.
+
+## Match scores
+
+`scores.yml` runs every four hours from March to June and can be started by hand (Actions > Scores > Run workflow).
+Each run downloads Cricsheet's IPL file and stores every finished 2027 match again, so repeating it is harmless and
+later corrections arrive by themselves. Entering another season, such as 2026, is a practice run that stores nothing.
+
+- It writes to staging only for now. Production needs its own environment without an approval step, otherwise every
+  run would wait for someone.
+- GitHub switches off scheduled workflows in a public repo after 60 days without a commit. Check Actions in early March.
+- A player Cricsheet knows but the app doesn't is listed in the run and under the match (admins only), to be linked there.
+
+Match data: [Cricsheet](https://cricsheet.org), Open Data Commons Attribution License.

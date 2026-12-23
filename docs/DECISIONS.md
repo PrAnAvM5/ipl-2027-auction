@@ -27,6 +27,11 @@ Short records of choices that shape the project. Newest last.
 | 21 | 2026-12-22 | Eight teams play: DC and MI are out of the league. CSK is the main admin, SRH the second | Two owners didn't take part in the main auction | Keeping ten with two empty squads |
 | 22 | 2026-12-22 | The main auction was held outside the app. An admin pastes the result, checks it, and saves it in one step; saving again replaces it until the first trade | The auction is already over; a visible check catches typing mistakes | Replaying it lot by lot; editing the database by hand |
 | 23 | 2026-12-23 | A squad under 18 after the main auction is shown as short, not as out of the season, for now | Owner is keeping RCB in with 17 players | Marking the team out automatically |
+| 24 | 2026-12-23 | Match scores come from Cricsheet, imported by a scheduled job; admins can enter Dream11's final figure for any player | Free, ball by ball (Dream11 pays for dot balls), permanent player ids | Live scorecard services: small, unproven, limited, and there is no IPL to test them on until March. The import is separate from the rules, so one can be added |
+| 25 | 2026-12-23 | Points are stored per player; owners, Power Surge, Kill Switch and corrections are applied when the table is read | A late correction or trade never needs a recount | Storing team totals |
+| 26 | 2026-12-23 | Owners play Power Surge and Kill Switch in the app, up to one hour before the start. The app posts each one in the chat | Owner's choice; the rulebook wants declarations made in the group | An admin entering them |
+| 27 | 2026-12-23 | Everyone sees the pre-season team forecast; player forecasts and injury risk are visible to CSK only, and the database enforces it. The file is uploaded in the app, never committed, because this repo is public | Owner's choice | Showing everything; hiding it only in the page |
+| 28 | 2026-12-23 | A dot ball is a legal ball with nothing charged to the bowler, so byes and leg byes count. One named fielder on a run-out counts as a direct hit | Dream11 doesn't define the first, and Cricsheet doesn't mark the second; both follow the scorecard | Asking an admin each time |
 
 ## Staying on free plans
 
