@@ -1,5 +1,6 @@
 // Scheduled health check (see .github/workflows/monitor.yml).
 // Exits 1 with a readable summary when something is wrong.
+import { request } from "node:https";
 import { evaluate, WARM_CALLS, type HealthReport } from "./evaluate.ts";
 
 const { SUPABASE_URL, SUPABASE_ANON_KEY, APP_URL } = process.env;
@@ -8,6 +9,19 @@ async function timed<T>(fn: () => Promise<T>): Promise<[T, number]> {
   const start = performance.now();
   const value = await fn();
   return [value, Math.round(performance.now() - start)];
+}
+
+function preflight(url: string, origin: string): Promise<{ status: number; allowed: string }> {
+  return new Promise((resolve, reject) => {
+    const headers = { Origin: origin, "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "apikey,authorization,content-type,x-game" };
+    const req = request(url, { method: "OPTIONS", headers, timeout: 10_000 }, (res) => {
+      res.resume();
+      resolve({ status: res.statusCode ?? 0, allowed: String(res.headers["access-control-allow-headers"] ?? "").toLowerCase() });
+    });
+    req.on("timeout", () => req.destroy(new Error("timed out")));
+    req.on("error", reject);
+    req.end();
+  });
 }
 
 async function main(): Promise<number> {
@@ -26,14 +40,10 @@ async function main(): Promise<number> {
         signal: AbortSignal.timeout(10_000),
       });
     // Browsers ask first whether they may send the header that names the game. A "no" would break every page.
-    const ask = await fetch(`${SUPABASE_URL}/rest/v1/rpc/room_state`, {
-      method: "OPTIONS",
-      headers: { Origin: APP_URL ?? "https://example.com", "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "apikey,authorization,content-type,x-game" },
-      signal: AbortSignal.timeout(10_000),
-    });
-    const allowed = ask.headers.get("access-control-allow-headers") ?? "";
-    if (ask.ok && (allowed.includes("*") || allowed.toLowerCase().includes("x-game"))) console.log("Browsers may send the game header.");
-    else problems.push(`Browsers may not send the x-game header (HTTP ${ask.status}, allowed: "${allowed}").`);
+    // Sent with node:https because fetch() keeps these headers to itself.
+    const ask = await preflight(`${SUPABASE_URL}/rest/v1/rpc/room_state`, new URL(APP_URL ?? "https://example.com").origin);
+    if (ask.status < 300 && (ask.allowed.includes("*") || ask.allowed.includes("x-game"))) console.log("Browsers may send the game header.");
+    else problems.push(`Browsers may not send the x-game header (HTTP ${ask.status}, allowed: "${ask.allowed}").`);
 
     // The first call pays for DNS + TLS from the CI runner's region; players
     // keep a warm connection, so judge the fastest of the warm calls.
