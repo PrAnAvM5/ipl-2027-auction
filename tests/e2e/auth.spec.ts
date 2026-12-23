@@ -18,7 +18,7 @@ test("an admin signs in, sees their game on the home page, opens it, and can man
   await expect(page.getByRole("region", { name: "Your games" }).getByRole("listitem")).toHaveCount(1);
   await page.getByRole("link", { name: /Game 1/ }).click();
   await expect(page).toHaveURL(/\/g\/1$/);
-  await expect(page.getByText("Sunrisers Hyderabad", { exact: true }).or(page.getByText(/^Set /))).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Game 1" })).toBeVisible();
   await page.getByRole("link", { name: "More" }).click();
   await expect(page.getByRole("link", { name: /Manage Game 1/ })).toBeVisible();
 });

@@ -152,7 +152,7 @@ function Teams({ g, run, busy, season }: Part & { season: boolean }) {
             <option value="">Choose a team</option>
             {free.map((f) => <option key={f.code} value={f.code}>{f.name}</option>)}
           </select>
-          <button type="button" className={own.yes} disabled={busy || !add} onClick={async () => { if (await run("admin_add_team", { p_code: add })) setAdd(""); }}>Add team</button>
+          <button type="button" className={own.yes} disabled={busy || !add} onClick={() => { setAdd(""); void run("admin_add_team", { p_code: add }); }}>Add team</button>
         </div>
       )}
     </Section>

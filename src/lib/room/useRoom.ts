@@ -67,6 +67,7 @@ export function useRoom(initial: RoomState, gameId: number) {
         update(applyLot(latest.current, payload));
         refreshSoon();
       })
+      .on("broadcast", { event: "room" }, refreshSoon)
       .on("broadcast", { event: "chat" }, ({ payload }: { payload: ChatMessage }) => chat.current.forEach((fn) => fn(payload)))
       .on("broadcast", { event: "squad" }, ({ payload }: { payload: Squad }) => update(applySquad(latest.current, payload)));
 

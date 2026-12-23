@@ -1368,6 +1368,18 @@ begin
 end $$;
 
 
+-- A room opened or closed, or the season began: phones read the game again at once.
+create function public._broadcast_room() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  perform realtime.send(jsonb_build_object('changed', tg_table_name), 'room', 'auction:' || new.game_id, true);
+  return null;
+end $$;
+create trigger broadcast_room after update of open_room on public.auction_state
+  for each row when (old.open_room is distinct from new.open_room) execute function public._broadcast_room();
+create trigger broadcast_phase after update of phase on public.game_settings
+  for each row when (old.phase is distinct from new.phase) execute function public._broadcast_room();
+
 create function public._may_listen(p_topic text) returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from participants where user_id = auth.uid() and 'auction:' || game_id = p_topic)

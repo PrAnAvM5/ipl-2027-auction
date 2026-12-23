@@ -242,6 +242,7 @@ describe("marquee and main rooms", () => {
     await in2("RR", `select place_bid($1, $2)`, [m.id, m.base_lakh]);
     await in2("CSK", `select host_hammer()`);
     await in2("CSK", `select admin_open_room('marquee')`);
+    expect(await g.q(`select topic from realtime.messages where event = 'room' and payload ->> 'changed' = 'auction_state' and topic = 'auction:2'`)).toHaveLength(2);
     const s = await in2("RR", `select room_state()`);
     expect(s).toMatchObject({ open_room: "marquee", lot: null, phase: "auction", rooms: { marquee: { total: 2, left: 2 }, main: { total: 247, left: 246 } } });
     expect(s.next.map((n: any) => n.name).sort()).toEqual([...marquee].sort());

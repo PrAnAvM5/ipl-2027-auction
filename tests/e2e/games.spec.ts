@@ -125,7 +125,7 @@ test("a marquee auction with RTM on three phones, then the main room, then the r
   await expect(buyer.getByRole("heading", { name: "Main auction" })).toBeVisible();
   await host.getByRole("group", { name: "Main auction" }).getByRole("button", { name: "Close room" }).click();
   const recap = buyer.getByRole("region", { name: "Auction" });
-  await expect(recap).toContainText("Closed for now, 248 left", { timeout: 20_000 });
+  await expect(recap).toContainText("Closed for now, 248 left");
   await expect(recap.getByRole("listitem").filter({ hasText: "Rishabh Pant" }).first()).toContainText("₹7.5 Cr");
   await twice(host, "Start the season");
   await expect(host.getByRole("status")).toHaveText("The season has started.");
