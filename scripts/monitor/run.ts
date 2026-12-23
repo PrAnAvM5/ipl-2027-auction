@@ -41,7 +41,7 @@ async function main(): Promise<number> {
       });
     // Browsers ask first whether they may send the header that names the game. A "no" would break every page.
     // Sent with node:https because fetch() keeps these headers to itself.
-    const ask = await preflight(`${SUPABASE_URL}/rest/v1/rpc/room_state`, new URL(APP_URL ?? "https://example.com").origin);
+    const ask = await preflight(`${SUPABASE_URL}/rest/v1/rpc/room_state`, new URL(APP_URL || "https://example.com").origin);
     if (ask.status < 300 && (ask.allowed.includes("*") || ask.allowed.includes("x-game"))) console.log("Browsers may send the game header.");
     else problems.push(`Browsers may not send the x-game header (HTTP ${ask.status}, allowed: "${ask.allowed}").`);
 
