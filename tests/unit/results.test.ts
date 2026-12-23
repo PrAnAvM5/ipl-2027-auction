@@ -67,8 +67,8 @@ describe("pasted rows", () => {
   it("adds up each team and flags limits", () => {
     const overseas = players.filter((p) => p.is_overseas).slice(0, 9).map((p) => `${p.name},RR,1`).join("\n");
     const t = totals(parse(`${overseas}\nRohit Sharma,GT,120\nTilak Varma,GT,1`).rows, teams);
-    expect(t.find((x) => x.team === "RR")).toMatchObject({ players: 9, overseas: 9, spent: 900, problem: "more than 8 overseas", out: true });
+    expect(t.find((x) => x.team === "RR")).toMatchObject({ players: 9, overseas: 9, spent: 900, problem: "more than 8 overseas", short: true });
     expect(t.find((x) => x.team === "GT")).toMatchObject({ problem: "over ₹120 Cr" });
-    expect(t.find((x) => x.team === "CSK")).toMatchObject({ players: 0, problem: null, out: true });
+    expect(t.find((x) => x.team === "CSK")).toMatchObject({ players: 0, problem: null, short: true });
   });
 });

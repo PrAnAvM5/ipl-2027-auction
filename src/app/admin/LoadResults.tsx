@@ -76,7 +76,7 @@ export function LoadResults({ players, teams, alreadyOwned }: { players: KnownPl
             <tbody>
               {sums.map((t) => (
                 <tr key={t.team}>
-                  <th scope="row">{t.team}{(t.problem || t.out) && <small data-bad={!!t.problem}>{t.problem ?? "under 18, out"}</small>}</th>
+                  <th scope="row">{t.team}{(t.problem || t.short) && <small data-bad={!!t.problem}>{t.problem ?? "under 18"}</small>}</th>
                   <td>{t.players}</td><td>{t.overseas}</td><td>₹{crore(12000 - t.spent)}</td>
                 </tr>
               ))}
