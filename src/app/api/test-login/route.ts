@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { appEnv } from "@/lib/env";
+import { safeNext } from "@/lib/game";
 import { supabaseServer } from "@/lib/supabase/server";
 import { testEmail, testLoginEnabled } from "@/lib/test-login";
 
@@ -15,5 +16,7 @@ export async function POST(request: NextRequest) {
   const supabase = await supabaseServer();
   const { error } = await supabase.auth.signInWithPassword({ email, password: password! });
   if (error) return NextResponse.redirect(new URL("/login?error=test", request.url), 303);
-  return NextResponse.redirect(new URL("/", request.url), 303);
+  const to = NextResponse.redirect(new URL(safeNext(request.cookies.get("next")?.value), request.url), 303);
+  to.cookies.delete("next");
+  return to;
 }

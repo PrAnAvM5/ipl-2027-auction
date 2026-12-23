@@ -98,7 +98,7 @@ describe("bidding", () => {
 describe("squad limits", () => {
   it("blocks overseas bids once a team has 8 overseas players", async () => {
     const overseas = await g.q(
-      `select id from auction_pool where is_overseas and name <> 'Ben Stokes' order by id limit 8`,
+      `select id from auction_pool where game_id = 1 and is_overseas and name <> 'Ben Stokes' order by id limit 8`,
     );
     for (const p of overseas) {
       await g.as("CSK", `select admin_assign_player($1, $2, 0)`, [p.id, g.pid("PBKS")]);
@@ -111,7 +111,7 @@ describe("squad limits", () => {
   });
 
   it("blocks all bids once a team has 25 players", async () => {
-    const players = await g.q(`select id from auction_pool where not is_overseas and name <> 'Siddharth Joon' order by id limit 25`);
+    const players = await g.q(`select id from auction_pool where game_id = 1 and not is_overseas and name <> 'Siddharth Joon' order by id limit 25`);
     for (const p of players) await g.as("CSK", `select admin_assign_player($1, $2, 0)`, [p.id, g.pid("RR")]);
     const lot = await g.startLotFor("Siddharth Joon");
     expect(await bidErr("RR", lot, 30)).toBe("squad_full");
@@ -131,7 +131,7 @@ describe("squad limits", () => {
   });
 
   it("never lets a team with 18+ players bid more than the money it has", async () => {
-    const players = await g.q(`select id from auction_pool where not is_overseas order by id limit 18`);
+    const players = await g.q(`select id from auction_pool where game_id = 1 and not is_overseas order by id limit 18`);
     for (const p of players) await g.as("CSK", `select admin_assign_player($1, $2, 0)`, [p.id, g.pid("SRH")]);
     await g.as("CSK", `select admin_adjust_purse($1, -11500, 'test')`, [g.pid("SRH")]); // 5 Cr left
     const lot = await g.startLotFor("Ben Stokes");
@@ -164,7 +164,7 @@ describe("host controls", () => {
     expect(l.timer_seconds).toBe(10);
     const left = (new Date(l.deadline).getTime() - Date.now()) / 1000;
     expect(left).toBeLessThanOrEqual(10);
-    const [st] = await g.q(`select default_timer_seconds from auction_state`);
+    const [st] = await g.q(`select default_timer_seconds from auction_state where game_id = 1`);
     expect(st.default_timer_seconds).toBe(10);
   });
 
@@ -283,7 +283,7 @@ describe("RTM (marquee players only)", () => {
   });
 
   it("no live-auction player can ever trigger RTM", async () => {
-    const [r] = await g.q(`select count(*)::int as n from auction_pool where is_marquee`);
+    const [r] = await g.q(`select count(*)::int as n from auction_pool where game_id = 1 and is_marquee`);
     expect(r.n).toBe(0);
   });
 
@@ -373,7 +373,7 @@ describe("realtime and chat", () => {
     await bid("DC", lot, 200);
     await g.as("CSK", `select host_hammer()`);
     await g.as("GT", `select send_chat('well bought')`);
-    const msgs = await g.q(`select event, payload, private from realtime.messages where topic = 'auction' order by id`);
+    const msgs = await g.q(`select event, payload, private from realtime.messages where topic = 'auction:1' order by id`);
     const lotMsgs = msgs.filter((m) => m.event === "lot");
     expect(lotMsgs.at(-1).payload.status).toBe("sold");
     expect(lotMsgs.at(-1).payload.server_now).toBeTypeOf("number");
@@ -407,7 +407,7 @@ describe("access control", () => {
     const [u] = await g.q(`insert into auth.users (email) values ('stranger@example.com') returning id`);
     g.users.set("DC", u.id); // DC's calls now come from a login that isn't on the list
     for (const t of ["players", "participants", "lots", "bids", "purse_ledger", "ownerships", "chat_messages", "game_settings"]) {
-      expect(await g.as<any[]>("DC", `select id from ${t} limit 5`), t).toHaveLength(0);
+      expect(await g.as<any[]>("DC", `select 1 from ${t} limit 5`), t).toHaveLength(0);
     }
     expect(await g.as<any[]>("DC", `select participant_id, purse_lakh from squad_summary`)).toHaveLength(0);
     expect(await g.err("DC", `select send_chat('hi')`)).toBe("not_a_participant");
@@ -421,5 +421,6 @@ describe("access control", () => {
   it("lets participants read squads and purses", async () => {
     const rows = await g.as<any[]>("DC", `select * from squad_summary order by franchise_code`);
     expect(rows).toHaveLength(10);
+    expect(await g.as<any[]>("DC", `select * from current_squads`)).toHaveLength(0);
   });
 });

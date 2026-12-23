@@ -1,9 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabasePublicConfig } from "@/lib/env";
+import { safeNext } from "@/lib/game";
 
 /** Pages that need a signed-in player. Everything else (login, health, auth callbacks) is open. */
-const PROTECTED = ["/room", "/teams", "/admin"];
+const PROTECTED = ["/g", "/join"];
 
 /**
  * Runs before each page: refreshes the Supabase session cookie so a player stays signed in
@@ -31,7 +32,11 @@ export async function proxy(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";
-    return NextResponse.redirect(url);
+    const toLogin = NextResponse.redirect(url);
+    // Someone who opened an invite link comes back to it after signing in.
+    const next = safeNext(path);
+    if (next !== "/") toLogin.cookies.set("next", next, { maxAge: 1800, httpOnly: true, sameSite: "lax", path: "/" });
+    return toLogin;
   }
   return response;
 }

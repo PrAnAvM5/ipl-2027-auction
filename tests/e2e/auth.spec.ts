@@ -13,41 +13,46 @@ test("sign-in page offers Google and, off production, the eight test teams", asy
   expect(errors).toEqual([]);
 });
 
-test("a test team signs in, lands in the room, and is recognised as admin", async ({ page }) => {
-  await signInAs(page, "CSK");
-  await expect(page).toHaveURL(/\/room$/);
-  await expect(page.getByTestId("franchise")).toHaveText("Chennai Super Kings");
-  await expect(page.getByText("Chennai Super Kings, admin")).toBeVisible();
-});
-
-test("a non-admin team is not shown as admin", async ({ page }) => {
-  await signInAs(page, "KKR");
-  await expect(page.getByTestId("franchise")).toHaveText("Kolkata Knight Riders");
-  await expect(page.getByText(/, admin/)).toHaveCount(0);
-});
-
-test("both admins (CSK and SRH) are admins", async ({ page }) => {
+test("an admin signs in, sees their game on the home page, opens it, and can manage it", async ({ page }) => {
   await signInAs(page, "SRH");
-  await expect(page.getByText("Sunrisers Hyderabad, admin")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Your games" }).getByRole("listitem")).toHaveCount(1);
+  await page.getByRole("link", { name: /Game 1/ }).click();
+  await expect(page).toHaveURL(/\/g\/1$/);
+  await expect(page.getByRole("heading", { name: "Game 1" })).toBeVisible();
+  await page.getByRole("link", { name: "More" }).click();
+  await expect(page.getByRole("link", { name: /Manage Game 1/ })).toBeVisible();
 });
 
-test("signing out ends the session and protects the room again", async ({ page }) => {
+test("a player who isn't an admin can't manage the game, even by typing the address", async ({ page }) => {
+  await signInAs(page, "KKR");
+  await page.getByRole("link", { name: /Game 1/ }).click();
+  await page.getByRole("link", { name: "More" }).click();
+  await expect(page.getByRole("button", { name: "Main chat" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Manage/ })).toHaveCount(0);
+  for (const p of ["admin", "admin/results", "admin/season"]) {
+    await page.goto(`/g/1/${p}`);
+    await expect(page).toHaveURL(/\/g\/1$/);
+  }
+  await page.goto("/g/2"); // a game they aren't in
+  await expect(page.getByRole("heading", { name: "Your games" })).toBeVisible();
+});
+
+test("signing out ends the session and protects the game again", async ({ page }) => {
   await signInAs(page, "RR");
-  await expect(page).toHaveURL(/\/room$/);
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login$/);
-  await page.goto("/room");
+  await page.goto("/g/1");
   await expect(page).toHaveURL(/\/login$/);
 });
 
 test("signed-out visitors are sent from protected pages to sign-in", async ({ page }) => {
-  for (const path of ["/room", "/teams", "/admin", "/"]) {
+  for (const path of ["/g/1", "/g/1/admin", "/"]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/login$/);
   }
 });
 
-test("someone whose email isn't on the list sees 'Not on the list'", async ({ page }) => {
+test("someone without a game is told how to get in", async ({ page }) => {
   const rest = serviceRest();
   test.skip(!rest, "needs the service key");
   // Unlink RR's participant from its account, as if the admin had entered a different Gmail.
@@ -55,10 +60,10 @@ test("someone whose email isn't on the list sees 'Not on the list'", async ({ pa
   await rest!.patch("participants", "franchise_code=eq.RR", { email: "someone-else@example.com", user_id: null });
   try {
     await signInAs(page, "RR");
-    await expect(page.getByRole("heading", { name: "Not on the list" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "You’re not in a game yet" })).toBeVisible();
     await expect(page.getByText("rr@ipl2027.test")).toBeVisible();
-    await page.goto("/room");
-    await expect(page.getByRole("heading", { name: "Not on the list" })).toBeVisible();
+    await page.goto("/g/1");
+    await expect(page.getByRole("heading", { name: "You’re not in a game yet" })).toBeVisible();
   } finally {
     await rest!.patch("participants", "franchise_code=eq.RR", { email: "rr@ipl2027.test", user_id });
   }
@@ -79,6 +84,6 @@ test("signing in still works on a weak 3G connection", async ({ page }) => {
   await throttle(page, PROFILES.bad3g);
   const started = Date.now();
   await signInAs(page, "SRH");
-  await expect(page.getByTestId("franchise")).toHaveText("Sunrisers Hyderabad", { timeout: 15_000 });
+  await expect(page.getByRole("heading", { name: "Your games" })).toBeVisible({ timeout: 15_000 });
   expect(Date.now() - started).toBeLessThan(15_000);
 });

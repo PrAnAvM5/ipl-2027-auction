@@ -163,7 +163,7 @@ describe("abandoned matches", () => {
     expect((await totals()).RR).toBe(0);
     await g.as("CSK", `select admin_set_abandoned(1, false)`);
     expect((await totals()).RR).toBe(149);
-    expect(await g.err("RR", `select admin_set_abandoned(1, true)`)).toBe("admin_only");
+    expect(await g.err("RR", `select admin_set_abandoned(1, true)`)).toBe("owner_only");
   });
 });
 
@@ -177,7 +177,7 @@ describe("fixtures", () => {
     expect(await fixtures([{ match_no: 1, home: "CSK", away: "DC", starts_at: "2027-06-01T19:30:00+05:30" }])).toBe(0);
     const bad = JSON.stringify([{ match_no: 7, home: "CSK", away: "XXX", starts_at: "2027-03-28T19:30:00+05:30" }]);
     expect(await g.err("CSK", `select admin_load_fixtures($1)`, [bad])).toBe("invalid_row");
-    expect(await g.err("RR", `select admin_load_fixtures('[]')`)).toBe("admin_only");
+    expect(await g.err("RR", `select admin_load_fixtures('[]')`)).toBe("owner_only");
   });
 
   it("list each team's points and cards per match", async () => {
@@ -195,7 +195,7 @@ describe("who may see and do what", () => {
     const f = JSON.stringify({ teams: [{ team: "PBKS", mean: 10814 }], players: [{ player: "Virat Kohli", mean: 700 }] });
     expect(await g.as("RR", `select forecast_view()`)).toBeNull();
     await g.q(`update participants set is_admin = true where franchise_code = 'SRH'`);
-    expect(await g.err("SRH", `select admin_load_forecast($1)`, [f])).toBe("main_admin_only");
+    expect(await g.err("SRH", `select admin_load_forecast($1)`, [f])).toBe("owner_only");
     await g.as("CSK", `select admin_load_forecast($1)`, [f]);
     expect((await g.as("CSK", `select forecast_view()`)).players).toHaveLength(1);
     for (const t of ["SRH", "RR"] as const) expect(await g.as(t, `select forecast_view()`)).toEqual({ teams: [{ team: "PBKS", mean: 10814 }], players: null });

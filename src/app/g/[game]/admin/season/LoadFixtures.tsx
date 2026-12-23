@@ -21,7 +21,7 @@ export function LoadFixtures() {
   return (
     <>
       <h1>Load the fixtures</h1>
-      <p>One match per line: match number, date, time in India, both teams, and the ground if you like. Paste the list again whenever the IPL adds matches or changes times.</p>
+      <p>One match per line: match number, date, time in India, both teams, and the ground if you like. Every game uses the same fixtures. Paste the list again whenever the IPL adds matches or changes times.</p>
       <textarea value={text} onChange={(e) => { setText(e.target.value); setMessage(null); }} rows={6} spellCheck={false} aria-label="Fixtures" placeholder={"1, 27 Mar 2027, 7:30 PM, RCB v SRH, Bengaluru"} />
       {problems.length > 0 && (
         <section className={styles.problems} aria-label="Problems">

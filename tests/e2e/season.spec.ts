@@ -24,22 +24,22 @@ const play = (date: string) => serviceRest()!.rpc("_import_matches", { p: [{
   players: [{ player_id: id["Virat Kohli"], points: 151, breakdown: { runs: 75, boundaries: 54 } }, { player_id: id["Rajat Patidar"], points: 45, breakdown: { runs: 15 } }],
 }] });
 const tab = (p: Page, name: string) => p.getByRole("link", { name, exact: true }).click();
-const row = (p: Page, code: string) => p.getByRole("region", { name: "Table" }).getByRole("button", { name: new RegExp(`\\b${code}\\b`) });
+const row = (p: Page, code: string) => p.getByRole("region", { name: "Leaderboard" }).getByRole("button", { name: new RegExp(`\\b${code}\\b`) });
 
 test("a match from fixture to table: Power Surge, Kill Switch, scores, a correction", async ({ browser }) => {
   await season();
   const admin = await openRoom(browser, "CSK");
   const errors = watchErrors(admin);
-  await expect(admin.getByRole("region", { name: "Table" })).toContainText("everyone starts on 0");
-  await admin.getByRole("link", { name: "Load fixtures or forecast" }).click();
+  await expect(admin.getByRole("region", { name: "Leaderboard" })).toContainText("everyone starts on 0");
+  await admin.goto("/g/1/admin/season");
   const day = inDays(3);
   await admin.getByLabel("Fixtures").fill(`1, ${day}, 7:30 PM, RCB v SRH, Bengaluru\n2, ${inDays(4)}, 7:30 PM, CSK v MI`);
   await admin.getByRole("button", { name: "Save 2 matches" }).click();
   await expect(admin.getByRole("status")).toHaveText("2 matches saved.");
-  await admin.goto("/room#matches");
+  await admin.goto("/g/1#matches");
 
   const rr = await openRoom(browser, "RR");
-  await tab(rr, "Matches");
+  await tab(rr, "IPL Matches");
   await rr.getByRole("button", { name: /RCB v SRH/ }).click();
   await expect(rr.getByText("Your players in this match: Virat Kohli.")).toBeVisible();
   await rr.getByRole("button", { name: "Use" }).first().click();
@@ -48,7 +48,7 @@ test("a match from fixture to table: Power Surge, Kill Switch, scores, a correct
   await expect(rr.getByRole("button", { name: "Used here" })).toBeDisabled();
 
   const gt = await openRoom(browser, "GT");
-  await tab(gt, "Matches");
+  await tab(gt, "IPL Matches");
   await gt.getByRole("button", { name: /RCB v SRH/ }).click();
   const target = gt.getByLabel("Player for the Kill Switch");
   await expect(target.getByRole("option")).toHaveText(["Choose a rival’s player", "Ishan Kishan (CSK)", "Virat Kohli (RR)"]); // not his own Patidar
@@ -56,19 +56,20 @@ test("a match from fixture to table: Power Surge, Kill Switch, scores, a correct
   await gt.getByRole("button", { name: "Use" }).last().click();
   await gt.getByRole("button", { name: "Tap to confirm" }).click();
   await expect(gt.getByText("GT Kill Switch on Ishan Kishan")).toBeVisible();
-  await gt.getByRole("button", { name: /^Chat/ }).click();
+  await gt.getByRole("link", { name: /^More/ }).click();
+  await gt.getByRole("button", { name: /^Main chat/ }).click();
   await expect(gt.getByText("Power Surge for RCB v SRH")).toBeVisible();
 
   await play(day);
-  await rr.goto("/room");
+  await rr.goto("/g/1");
   await rr.reload();
   await expect(row(rr, "RR")).toContainText("302");
   await expect(row(rr, "RR")).toContainText("4 Power Surges");
   await expect(row(rr, "GT")).toContainText("45");
   await expect(row(rr, "GT")).toContainText("0 Kill Switch");
   await row(rr, "RR").click();
-  await expect(rr.getByRole("region", { name: "Table" })).toContainText("Virat Kohli");
-  await tab(rr, "Matches");
+  await expect(rr.getByRole("region", { name: "Leaderboard" })).toContainText("Virat Kohli");
+  await tab(rr, "IPL Matches");
   await rr.getByRole("button", { name: /RCB v SRH/ }).click();
   await expect(rr.getByText("Power Surge, 151 doubled")).toBeVisible();
   await expect(rr.getByRole("button", { name: /^Correct/ })).toHaveCount(0);
@@ -81,7 +82,7 @@ test("a match from fixture to table: Power Surge, Kill Switch, scores, a correct
   await admin.getByLabel("Dream11 points for Virat Kohli").fill("150");
   await admin.getByRole("button", { name: "Save" }).click();
   await expect(admin.getByText("Set by an admin to Dream11’s figure (was 151)")).toBeVisible();
-  await tab(admin, "Table");
+  await tab(admin, "Leaderboard");
   await expect(row(admin, "RR")).toContainText("300");
   expect(errors).toEqual([]);
 });
@@ -94,14 +95,14 @@ test("cards are closed in the last hour, and an abandoned match gives them back"
   await rr.rpc("declare_power", { p_match_id: m.id, p_kind: "surge" });
   await csk.rpc("admin_load_fixtures", { p_rows: [{ match_no: 1, home: "RCB", away: "SRH", starts_at: new Date(Date.now() + 50 * 60_000).toISOString() }] });
 
-  const page = await openRoom(browser, "SRH"); // the second admin
-  await tab(page, "Matches");
+  const page = await openRoom(browser, "CSK"); // only the platform owner can do this
+  await tab(page, "IPL Matches");
   await page.getByRole("button", { name: /RCB v SRH/ }).click();
   await expect(page.getByText("Power Surge and Kill Switch are closed.")).toBeVisible();
   await page.getByRole("button", { name: "Mark as officially abandoned" }).click();
   await page.getByRole("button", { name: "Tap again to confirm" }).click();
   await expect(page.getByText("Officially abandoned.")).toBeVisible();
-  await tab(page, "Table");
+  await tab(page, "Leaderboard");
   await expect(row(page, "RR")).toContainText("5 Power Surges");
 });
 
@@ -113,12 +114,12 @@ test("friends see the team forecast; only CSK sees the players", async ({ browse
     players: [{ team: "RR", player: "Virat Kohli", mean: 777, p10: 400, p90: 1100, injury_risk: { prob_miss_start: 0.35, matches_missed: 3 } }],
   });
   const csk = await openRoom(browser, "CSK");
-  await csk.getByRole("link", { name: "Load fixtures or forecast" }).click();
+  await csk.goto("/g/1/admin/season");
   await csk.getByLabel("Forecast file").setInputFiles({ name: "wrong.json", mimeType: "application/json", buffer: Buffer.from("{}") });
   await expect(csk.getByRole("status")).toContainText("no team and player projections");
   await csk.getByLabel("Forecast file").setInputFiles({ name: "f.json", mimeType: "application/json", buffer: Buffer.from(file) });
   await expect(csk.getByRole("status")).toHaveText("Forecast saved: 8 teams, 1 players.");
-  await csk.goto("/room");
+  await csk.goto("/g/1");
   await expect(csk.getByText("34%", { exact: true })).toBeVisible();
   await csk.getByLabel("Player forecast").getByLabel("Team").selectOption("RR");
   await expect(csk.getByText("35% chance of missing 3 matches")).toBeVisible();
@@ -128,8 +129,8 @@ test("friends see the team forecast; only CSK sees the players", async ({ browse
   const page = await openRoom(browser, "KKR");
   await expect(page.getByText("34%", { exact: true })).toBeVisible();
   await expect(page.getByText("Player forecast")).toHaveCount(0);
-  await page.goto("/admin/season");
-  await expect(page).toHaveURL(/\/room$/);
+  await page.goto("/g/1/admin/season");
+  await expect(page).toHaveURL(/\/g\/1$/);
 });
 
 /** Everything the server sends a team about the forecast, not just what the page shows. */
@@ -137,10 +138,10 @@ async function friendSees(browser: Browser, team: string) {
   const page = await (await browser.newContext()).newPage();
   const answer = page.waitForResponse((r) => r.url().includes("/rpc/forecast_view") && r.request().method() === "POST");
   await signInAs(page, team);
+  await page.getByRole("link", { name: /Game 1/ }).click();
   const body = await (await answer).text();
   expect(body).toContain("PBKS");
-  await page.goto("/admin/season");
-  await expect(page.getByRole("heading", { name: "Load the fixtures" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Load the forecast" })).toHaveCount(0);
+  await page.goto("/g/1/admin/season");
+  await expect(page.getByRole("heading", { name: "Manage Game 1" })).toBeVisible(); // an admin, but not the platform owner
   return body;
 }

@@ -107,7 +107,7 @@ the service-role key never leaves the server.
 2. Add the secrets above.
 3. Push to `main` (staging) or tag (production); the workflow applies migrations.
 4. Run `scripts/bootstrap_admin.sql` once in that project's SQL editor.
-5. Log in with the admin email and add the other participants in the app.
+5. Log in with that address, add teams to a game, and send its invite link.
 
 ## Where the web app's public settings come from
 

@@ -9,9 +9,16 @@ export class Game {
   readonly users = new Map<Team, string>(); // team -> auth user id
   readonly participants = new Map<Team, string>(); // team -> participant id
 
-  private constructor(readonly name: string, readonly su: pg.Pool) {
+  su!: pg.Pool;
+
+  private constructor(readonly name: string) {
+    this.connect();
+  }
+
+  private connect() {
+    this.su = new pg.Pool({ connectionString: dbUrl(this.name), max: 6 });
     // Dropping the test database can cut an idle connection just as the pool closes it (57P01).
-    su.on("error", (e: Error & { code?: string }) => {
+    this.su.on("error", (e: Error & { code?: string }) => {
       if (e.code !== "57P01") throw e;
     });
   }
@@ -23,7 +30,12 @@ export class Game {
     await admin.connect();
     await admin.query(`create database ${name} template ${TEMPLATE_DB}`);
     await admin.end();
-    const game = new Game(name, new pg.Pool({ connectionString: dbUrl(name), max: 6 }));
+    const game = new Game(name);
+    // Plain setup queries work on Game 1; its main auction room is open.
+    await game.su.query(`alter database ${name} set app.game = '1'`);
+    await game.su.end();
+    game.connect();
+    await game.q(`update auction_state set open_room = 'main' where game_id = 1`);
     for (const team of TEAMS) {
       const uid = randomUUID();
       await game.su.query(`insert into auth.users (id, email) values ($1, $2)`, [uid, `${team.toLowerCase()}@test`]);
@@ -35,16 +47,18 @@ export class Game {
       game.users.set(team, uid);
       game.participants.set(team, rows[0].id);
     }
+    await game.q(`insert into platform_owners (email, user_id) values ('csk@test', $1)`, [game.users.get("CSK")]);
     return game;
   }
 
   /** Runs a query as a logged-in participant, through the same grants and RLS as the real app. */
-  async as<T = any>(team: Team, sql: string, params: unknown[] = []): Promise<T> {
+  async as<T = any>(team: Team, sql: string, params: unknown[] = [], gameId?: number): Promise<T> {
     const c = await this.su.connect();
     try {
       await c.query("begin");
       await c.query("set local role authenticated");
       await c.query("select set_config('request.jwt.claim.sub', $1, true)", [this.users.get(team)]);
+      if (gameId) await c.query("select set_config('request.headers', $1, true)", [JSON.stringify({ "x-game": String(gameId) })]);
       const { rows } = await c.query(sql, params);
       await c.query("commit");
       const first = rows[0];
@@ -58,9 +72,9 @@ export class Game {
   }
 
   /** Calls a function as a participant and returns its error message, or null on success. */
-  async err(team: Team, sql: string, params: unknown[] = []): Promise<string | null> {
+  async err(team: Team, sql: string, params: unknown[] = [], gameId?: number): Promise<string | null> {
     try {
-      await this.as(team, sql, params);
+      await this.as(team, sql, params, gameId);
       return null;
     } catch (e) {
       return (e as Error).message;
@@ -99,10 +113,12 @@ export class Game {
   /** Puts a single player on the block as a one-lot set and starts it. */
   async startLotFor(playerName: string): Promise<number> {
     const pid = await this.playerId(playerName);
+    const [p] = await this.q(`select is_capped, is_marquee from players where id = $1`, [pid]);
+    const room = p.is_marquee ? "marquee" : "main";
+    await this.q(`update auction_state set open_room = $1 where game_id = 1`, [room]);
     const [s] = await this.q(
-      `insert into auction_sets (ordinal, name) values ((select coalesce(max(ordinal),0)+1 from auction_sets), 'test') returning id`,
+      `insert into auction_sets (ordinal, name, room) values ((select coalesce(max(ordinal),0)+1 from auction_sets), 'test', $1) returning id`, [room],
     );
-    const [p] = await this.q(`select is_capped from players where id = $1`, [pid]);
     const [l] = await this.q(
       `insert into lots (set_id, ordinal, player_id, base_lakh) values ($1, 1, $2, $3) returning id`,
       [s.id, pid, p.is_capped ? 200 : 30],

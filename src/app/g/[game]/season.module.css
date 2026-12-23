@@ -44,7 +44,7 @@
 .card small { font-size: 13px; line-height: 1.4; color: var(--text-2); }
 .card button { flex: none; min-width: 72px; min-height: 44px; padding: 0 14px; border-radius: 12px; border: none; background: var(--accent); color: var(--on-accent); font-size: 14px; font-weight: 700; }
 .card button:disabled { background: var(--surface-2); color: var(--muted); }
-.card button[data-armed="true"] { background: var(--indian); color: #1a1203; }
+.card button[data-armed="true"] { background: #fff; color: #000; }
 .quiet { min-height: 44px; padding: 0; border: none; background: none; color: var(--accent); font-size: 14px; font-weight: 600; text-align: left; }
 .totals { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .totals li { display: flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 8px; background: var(--surface-2); font-size: 13px; font-variant-numeric: tabular-nums; }

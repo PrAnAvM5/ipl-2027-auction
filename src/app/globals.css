@@ -28,3 +28,10 @@ a { color: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Each game has its own colour. The home page uses the same values for its cards. */
+[data-colour="yellow"] { --accent: #fde047; --on-accent: #1c1500; }
+[data-colour="blue"] { --accent: #7dd3fc; --on-accent: #03141f; }
+[data-colour="violet"] { --accent: #c4b5fd; --on-accent: #0b0718; }
+[data-colour="green"] { --accent: #6ee7b7; --on-accent: #02170f; }
+[data-colour="orange"] { --accent: #fdba74; --on-accent: #1f0d00; }

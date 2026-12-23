@@ -15,7 +15,7 @@
 .screen small { display: block; font-size: 12px; font-weight: 400; color: var(--indian); }
 .screen small[data-bad="true"] { color: #ffb4b4; }
 .screen button { min-height: 56px; border: none; border-radius: 14px; background: var(--accent); color: var(--on-accent); font-size: 16px; font-weight: 700; }
-.screen button[data-armed="true"] { background: var(--indian); color: #1a1203; }
+.screen button[data-armed="true"] { background: #fff; color: #000; }
 .done { padding: 12px 14px; border-radius: 12px; border: 1px solid #1f4d33; background: #0b1a12; color: #a7e8c0 !important; }
 .file { position: relative; min-height: 56px; display: flex; align-items: center; justify-content: center; border-radius: 14px; border: 1px solid var(--accent); color: var(--accent); font-size: 16px; font-weight: 700; }
 .file:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }

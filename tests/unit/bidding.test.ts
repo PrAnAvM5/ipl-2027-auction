@@ -6,11 +6,11 @@ function room(l: Partial<Lot> = {}, me: Partial<Squad> = {}, p: Partial<Player> 
   return {
     server_now: 0, phase: "auction", limits: { min_squad: 18, max_squad: 25, max_overseas: 8 },
     lot: {
-      id: 1, player_id: 1, ordinal: 1, base_lakh: 200, status: "live", current_lakh: null, leader_id: null, timer_seconds: 30,
+      id: 1, player_id: 1, ordinal: 1, base_lakh: 200, status: "live", current_lakh: null, leader_id: null, rtm_holder_id: null, timer_seconds: 30,
       deadline: null, paused_remaining_ms: null, sold_to: null, sold_lakh: null, version: 1, ...l,
     },
     player: { id: 1, name: "X", role: "Batter", nationality: "India", ipl_team: "MI", is_overseas: false, is_capped: true, ...p },
-    set: null, bids: [], next: [], last_chat_id: 0, default_timer: 30,
+    set: null, bids: [], next: [], last_chat: { main: 0, auction: 0 }, open_room: "main", rooms: {}, default_timer: 30,
     steps: [{ from_lakh: 0, step_lakh: 10 }, { from_lakh: 100, step_lakh: 25 }, { from_lakh: 400, step_lakh: 50 }], undo: null,
     squads: [{ participant_id: "me", display_name: "", franchise_code: "CSK", purse_lakh: 12000, squad_count: 0, overseas_count: 0, ...me }],
   };

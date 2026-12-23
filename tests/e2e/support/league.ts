@@ -17,10 +17,10 @@ export class ApiTeam {
     return new ApiTeam(code, (await res.json()).access_token);
   }
 
-  async rpc(fn: string, args: object = {}) {
+  async rpc(fn: string, args: object = {}, game = 1) {
     const res = await fetch(`${URL}/rest/v1/rpc/${fn}`, {
       method: "POST",
-      headers: { apikey: KEY, Authorization: `Bearer ${this.token}`, "Content-Type": "application/json" },
+      headers: { apikey: KEY, Authorization: `Bearer ${this.token}`, "Content-Type": "application/json", "x-game": String(game) },
       body: JSON.stringify(args),
     });
     const text = await res.text();
@@ -33,17 +33,24 @@ export class ApiTeam {
   }
 }
 
-/** Empties the auction and gives every team a full purse, so each test starts the same way. */
+/** Empties every game, opens Game 1's main room and gives every team a full purse, so each test starts the same way. */
 export async function resetLeague() {
   const db = serviceRest()!;
   await db.remove("power_cards", "id=gt.0");
   await db.remove("matches", "id=gt.0"); // points and corrections go with it
-  await db.remove("forecast", "id=eq.true");
+  await db.remove("forecast", "game_id=gt.0");
   await db.remove("auction_sets", "id=gt.0"); // lots, bids and events go with it
   await db.remove("chat_messages", "id=gt.0");
   await db.remove("ownerships", "id=gt.0");
   await db.remove("purse_ledger", "id=gt.0");
+  await db.remove("join_requests", "id=gt.0");
+  await db.remove("marquee_players", "game_id=neq.1");
+  await db.remove("participants", "game_id=neq.1");
+  await db.remove("games", "id=gt.2");
+  await db.patch("games", "id=gt.0", { invite_code: null });
   await db.patch("participants", "purse_lakh=gte.0", { purse_lakh: 12000, rtm_cards: 0 });
-  await db.patch("game_settings", "id=eq.true", { phase: "auction" });
-  await db.patch("auction_state", "id=eq.true", { default_timer_seconds: 30, current_lot_id: null });
+  await db.patch("game_settings", "game_id=eq.1", { phase: "auction" });
+  await db.patch("game_settings", "game_id=eq.2", { phase: "setup" });
+  await db.patch("auction_state", "game_id=gt.0", { default_timer_seconds: 30, current_lot_id: null, open_room: null });
+  await db.patch("auction_state", "game_id=eq.1", { open_room: "main" });
 }

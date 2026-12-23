@@ -1,0 +1,48 @@
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.brand > a { flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--accent); color: var(--on-accent); display: flex; align-items: center; justify-content: center; }
+.brand > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.brand h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.roomHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 18px 12px; }
+.roomHead h2 { margin: 0; font-size: 20px; letter-spacing: -0.3px; }
+.roomHead button { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #262626; background: none; color: var(--text); font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 6px; }
+.count { min-width: 20px; padding: 2px 6px; border-radius: 999px; background: var(--live); color: #1c0505; font-size: 12px; font-weight: 700; text-align: center; }
+
+.bottom { position: sticky; bottom: 0; margin-top: auto; background: var(--bg); }
+.bar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1px solid var(--line); padding: 6px 4px max(8px, env(safe-area-inset-bottom)); background: var(--bg); }
+.bar a { position: relative; min-height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted); text-decoration: none; font-size: 11px; font-weight: 500; white-space: nowrap; }
+.bar a[aria-current="page"] { color: var(--accent); }
+.bar i { position: absolute; top: 2px; left: calc(50% + 8px); min-width: 16px; padding: 1px 4px; border-radius: 999px; background: var(--live); color: #1c0505; font-size: 10px; font-weight: 700; font-style: normal; text-align: center; }
+.bar i[data-live="true"] { min-width: 8px; width: 8px; height: 8px; padding: 0; top: 5px; }
+
+.more { list-style: none; margin: 0 0 20px; padding: 0; }
+.more li { border-top: 1px solid #1a1a1a; }
+.more li:last-child { border-bottom: 1px solid #1a1a1a; }
+.more a, .more button { width: 100%; min-height: 64px; padding: 8px 0; border: none; background: none; color: var(--text); text-align: left; text-decoration: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 16px; font-weight: 600; }
+.more small { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: var(--muted); }
+
+.rooms { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.rooms li { padding: 14px; border-radius: 14px; border: 1px solid var(--line-2); background: var(--surface); display: flex; flex-direction: column; gap: 4px; }
+.rooms b { font-size: 15px; }
+.rooms span { font-size: 13px; color: var(--text-2); }
+.title { margin: 26px 0 8px; font-size: 17px; letter-spacing: -0.2px; }
+.page { margin: 0 0 6px; font-size: 24px; letter-spacing: -0.5px; }
+.big, .spend, .sales { list-style: none; margin: 0; padding: 0; font-variant-numeric: tabular-nums; }
+.big li { display: flex; align-items: center; gap: 12px; min-height: 56px; border-top: 1px solid #1a1a1a; }
+.big li:first-child { border-top: none; }
+.big i { width: 4px; height: 30px; border-radius: 2px; }
+.big span { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; }
+.big small, .sales small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--muted); }
+.big b { font-size: 18px; }
+.spend li { display: grid; grid-template-columns: 48px minmax(0, 1fr) 62px; align-items: center; gap: 10px; min-height: 34px; font-size: 14px; }
+.spend span { display: flex; height: 10px; border-radius: 3px; overflow: hidden; }
+.spend em { font-style: normal; text-align: right; }
+.select { width: 100%; min-height: 48px; padding: 0 12px; border-radius: 12px; border: 1px solid #262626; background: #0d0d0d; color: var(--text); font: inherit; font-size: 16px; }
+.sales { margin-top: 8px; padding-bottom: 24px; }
+.sales li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; border-top: 1px solid #1a1a1a; font-size: 15px; }
+.sales li:first-child { border-top: none; }
+
+.rules { padding-bottom: 24px; }
+.rules h3 { margin: 26px 0 8px; font-size: 18px; letter-spacing: -0.2px; }
+.rules p { margin: 8px 0; font-size: 16px; line-height: 1.55; color: var(--text-2); }
+.rules ul { margin: 8px 0; padding-left: 20px; }
+.rules li { margin: 6px 0; font-size: 16px; line-height: 1.5; color: var(--text-2); }

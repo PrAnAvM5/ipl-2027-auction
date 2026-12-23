@@ -4,12 +4,12 @@ import { applyLot, applySquad, isBehind, remainingMs, secondsLeft, textOn } from
 import type { Lot, RoomState } from "../../src/lib/room/types.ts";
 
 const lot = (over: Partial<Lot> = {}): Lot => ({
-  id: 1, player_id: 9, ordinal: 1, base_lakh: 200, status: "live", current_lakh: null, leader_id: null, timer_seconds: 30,
+  id: 1, player_id: 9, ordinal: 1, base_lakh: 200, status: "live", current_lakh: null, leader_id: null, rtm_holder_id: null, timer_seconds: 30,
   deadline: "2027-01-01T00:00:30Z", paused_remaining_ms: null, sold_to: null, sold_lakh: null, version: 1, ...over,
 });
 const room = (over: Partial<RoomState> = {}): RoomState => ({
   server_now: 0, phase: "auction", limits: { min_squad: 18, max_squad: 25, max_overseas: 8 }, lot: lot(), player: null, set: null,
-  bids: [], next: [], last_chat_id: 0, steps: [], default_timer: 30, undo: null,
+  bids: [], next: [], last_chat: { main: 0, auction: 0 }, open_room: "main", rooms: {}, steps: [], default_timer: 30, undo: null,
   squads: ["a", "b"].map((id) => ({ participant_id: id, display_name: id, franchise_code: id, purse_lakh: 12000, squad_count: 0, overseas_count: 0 })),
   ...over,
 });
