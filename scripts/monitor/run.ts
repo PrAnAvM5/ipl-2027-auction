@@ -25,6 +25,16 @@ async function main(): Promise<number> {
         body: "{}",
         signal: AbortSignal.timeout(10_000),
       });
+    // Browsers ask first whether they may send the header that names the game. A "no" would break every page.
+    const ask = await fetch(`${SUPABASE_URL}/rest/v1/rpc/room_state`, {
+      method: "OPTIONS",
+      headers: { Origin: APP_URL ?? "https://example.com", "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "apikey,authorization,content-type,x-game" },
+      signal: AbortSignal.timeout(10_000),
+    });
+    const allowed = ask.headers.get("access-control-allow-headers") ?? "";
+    if (ask.ok && (allowed.includes("*") || allowed.toLowerCase().includes("x-game"))) console.log("Browsers may send the game header.");
+    else problems.push(`Browsers may not send the x-game header (HTTP ${ask.status}, allowed: "${allowed}").`);
+
     // The first call pays for DNS + TLS from the CI runner's region; players
     // keep a warm connection, so judge the fastest of the warm calls.
     const [first, coldMs] = await timed(call);
