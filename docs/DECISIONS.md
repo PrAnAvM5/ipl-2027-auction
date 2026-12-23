@@ -37,3 +37,4 @@ Short records of choices that shape the project. Newest last.
 | Sentry Developer | 5,000 errors a month | A handful |
 
 None of these accounts need a payment method, so nothing can be billed by surprise.
+| 23 | 2026-12-23 | A squad under 18 after the main auction is shown as short, not as out of the season, for now | Owner is keeping RCB in with 17 players | Marking the team out automatically |

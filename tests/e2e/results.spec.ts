@@ -36,8 +36,8 @@ test("an admin pastes the auction result, fixes a mistake, saves, and everyone s
     await expect(p.getByTestId("quick-bid")).toHaveCount(0);
     const teams = p.getByRole("region", { name: "Teams" });
     await expect(teams.getByRole("button", { name: /^RR/ })).toContainText("18/25");
-    await expect(teams.getByRole("button", { name: /^RR/ })).not.toContainText("Out of the season");
-    await expect(teams.getByRole("button", { name: /^CSK/ })).toContainText("Out of the season"); // only 2 players
+    await expect(teams.getByRole("button", { name: /^RR/ })).not.toContainText("short of");
+    await expect(teams.getByRole("button", { name: /^CSK/ })).toContainText("16 short of 18")
     await teams.getByRole("button", { name: /^CSK/ }).click();
     await expect(teams).toContainText("Suryakumar Yadav");
     await expect(teams).toContainText("Marquee set");

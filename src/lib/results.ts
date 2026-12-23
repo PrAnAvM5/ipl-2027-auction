@@ -144,7 +144,7 @@ export interface TeamTotal {
   overseas: number;
   spent: number;
   problem: string | null;
-  out: boolean;
+  short: boolean;
 }
 
 export function totals(rows: ResultRow[], teams: string[]): TeamTotal[] {
@@ -153,6 +153,6 @@ export function totals(rows: ResultRow[], teams: string[]): TeamTotal[] {
     const overseas = mine.filter((r) => r.player.is_overseas).length;
     const spent = mine.reduce((n, r) => n + r.price_lakh, 0);
     const problem = spent > 12000 ? "over ₹120 Cr" : mine.length > 25 ? "more than 25 players" : overseas > 8 ? "more than 8 overseas" : null;
-    return { team, players: mine.length, overseas, spent, problem, out: mine.length < 18 };
+    return { team, players: mine.length, overseas, spent, problem, short: mine.length < 18 };
   });
 }

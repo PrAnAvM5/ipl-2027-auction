@@ -27,7 +27,7 @@ export function Teams({ state, myId, over }: { state: RoomState; myId: string; o
                 <i style={{ background: f?.colour }} aria-hidden="true" />
                 <span className={styles.teamName}>
                   <b>{s.franchise_code}{s.participant_id === myId ? " (you)" : ""}</b>
-                  {over && s.squad_count < limits.min_squad ? <small data-out="true">Out of the season</small> : <small>{s.display_name}</small>}
+                  {over && s.squad_count < limits.min_squad ? <small data-out="true">{limits.min_squad - s.squad_count} short of {limits.min_squad}</small> : <small>{s.display_name}</small>}
                 </span>
                 <span className={styles.teamCount}>
                   {s.squad_count}/{limits.max_squad}, {s.overseas_count} OS
@@ -42,7 +42,7 @@ export function Teams({ state, myId, over }: { state: RoomState; myId: string; o
       </ul>
       <p className={styles.hint}>
         {over
-          ? `Money left, in crore. OS means overseas. A squad needs at least ${limits.min_squad} players to play the season.`
+          ? `Money left, in crore. OS means overseas. Squads are ${limits.min_squad} to ${limits.max_squad} players.`
           : `Purses in crore. OS means overseas. Teams with fewer than ${limits.min_squad} players when the auction ends are out of the season.`}
       </p>
     </section>
