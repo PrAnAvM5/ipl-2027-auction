@@ -1,0 +1,37 @@
+name: Scores
+
+# Fetches finished IPL matches from Cricsheet (free, usually a day or two after a match) and stores
+# everyone's Dream11 points. March to June only. Each run repeats all matches, so later corrections
+# at Cricsheet come through by themselves and a missed run doesn't matter.
+on:
+  schedule:
+    - cron: "41 1,5,9,13,17,21 * 3-6 *"
+  workflow_dispatch:
+    inputs:
+      season:
+        description: "IPL season. Anything but 2027 is a practice run that stores nothing."
+        default: "2027"
+
+concurrency: scores
+
+permissions:
+  contents: read
+
+jobs:
+  import:
+    name: Import scores (staging)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: staging
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Import
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SEASON: ${{ inputs.season || '2027' }}
+        run: |
+          DRY=$([ "$SEASON" = "2027" ] || echo --dry-run)
+          node --experimental-strip-types scripts/import_scores.ts "$SEASON" $DRY

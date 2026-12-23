@@ -1,0 +1,70 @@
+.rank { width: 18px; text-align: center; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.latest { font-size: 13px; color: var(--text-2); }
+
+.forecast { margin: 24px 18px 0; padding: 0 14px 4px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.forecast summary { min-height: 48px; display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 600; cursor: pointer; list-style: none; }
+.forecast summary::-webkit-details-marker { display: none; }
+.forecast summary::after { content: "Show"; font-size: 13px; font-weight: 500; color: var(--accent); }
+.forecast[open] summary::after { content: "Hide"; }
+.forecast ul { list-style: none; margin: 0; padding: 0; }
+.forecast > ul > li { display: grid; grid-template-columns: 44px minmax(0, 1fr) 74px; align-items: center; gap: 4px 10px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; font-variant-numeric: tabular-nums; }
+.range { position: relative; height: 8px; border-radius: 4px; background: var(--line-2); }
+.range i { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
+.range em { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: #fff; }
+.chance { text-align: right; white-space: nowrap; }
+.chance small, .numbers { font-size: 12px; color: var(--muted); }
+.chance small { margin-left: 4px; }
+.numbers { grid-column: 2 / -1; }
+.privateBox { margin-top: 8px; padding: 14px 0; border-top: 1px dashed var(--line-2); }
+.privateBox h3 { margin: 0; font-size: 15px; }
+.privateBox p { margin: 4px 0 10px; font-size: 13px; color: var(--accent); }
+.privateBox li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+.privateBox small { display: block; font-size: 12px; color: var(--muted); }
+.privateBox small[data-risk] { color: var(--indian); }
+
+.forecast select, .detail select { width: 100%; min-height: 44px; padding: 0 10px; border-radius: 12px; border: 1px solid #262626; background: #0d0d0d; color: var(--text); font: inherit; font-size: 16px; }
+
+.head { margin: 18px 0 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.head:first-child { margin-top: 4px; }
+.list { list-style: none; margin: 0; padding: 0; }
+.list > li { border-top: 1px solid #1a1a1a; }
+.match { width: 100%; min-height: 60px; padding: 8px 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; border: none; background: none; color: var(--text); text-align: left; }
+.match > span:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.match b { font-size: 15px; font-weight: 600; }
+.match small { font-size: 12px; color: var(--muted); }
+.result { font-size: 14px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.played { list-style: none; margin: 0; padding: 0 0 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+.played li { padding: 4px 9px; border-radius: 8px; font-size: 12px; border: 1px solid var(--accent); color: var(--accent); }
+.played li[data-kind="kill"] { border-color: var(--live); color: var(--live); }
+.detail { padding: 0 0 16px; display: flex; flex-direction: column; gap: 10px; }
+.detail > p { margin: 0; }
+.card { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface); }
+.card > span { display: flex; flex-direction: column; gap: 3px; }
+.card b { font-size: 15px; font-weight: 600; }
+.card small { font-size: 13px; line-height: 1.4; color: var(--text-2); }
+.card button { flex: none; min-width: 72px; min-height: 44px; padding: 0 14px; border-radius: 12px; border: none; background: var(--accent); color: var(--on-accent); font-size: 14px; font-weight: 700; }
+.card button:disabled { background: var(--surface-2); color: var(--muted); }
+.card button[data-armed="true"] { background: var(--indian); color: #1a1203; }
+.quiet { min-height: 44px; padding: 0; border: none; background: none; color: var(--accent); font-size: 14px; font-weight: 600; text-align: left; }
+.totals { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.totals li { display: flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 8px; background: var(--surface-2); font-size: 13px; font-variant-numeric: tabular-nums; }
+.totals i { width: 8px; height: 8px; border-radius: 2px; }
+.points { list-style: none; margin: 0; padding: 0; }
+.points li { padding: 9px 0; border-top: 1px solid #1a1a1a; }
+.points div { display: flex; align-items: center; gap: 12px; }
+.points div > span { flex: 1; min-width: 0; font-size: 14px; }
+.points b { font-weight: 600; }
+.points em { font-style: normal; font-size: 12px; color: var(--muted); }
+.points small { display: block; margin-top: 2px; font-size: 12px; line-height: 1.4; color: var(--muted); }
+.points small[data-kind="surge"] { color: var(--accent); }
+.points small[data-kind="kill"] { color: var(--live); }
+.points strong { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.points div > button { min-width: 44px; min-height: 44px; border: none; background: none; color: var(--accent); font-size: 13px; }
+.points form { display: flex; gap: 8px; margin-top: 6px; }
+.points input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid #262626; background: #0d0d0d; color: var(--text); font: inherit; font-size: 16px; }
+.points form button, .unlinked button { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid #262626; background: #0d0d0d; color: var(--text); font-size: 14px; font-weight: 600; }
+.unlinked { padding: 14px; border-radius: 12px; border: 1px solid var(--line-2); display: flex; flex-direction: column; gap: 10px; }
+.unlinked h3 { margin: 0; font-size: 14px; }
+.unlinked p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-2); }
+.unlinked div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
+.source { margin: 16px 18px 0; font-size: 12px; color: var(--muted); }

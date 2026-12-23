@@ -13,7 +13,9 @@ import { useView } from "@/lib/room/useView";
 import { BidDock } from "./BidDock";
 import { Chat } from "./Chat";
 import { HostBar } from "./HostBar";
+import { Matches } from "./Matches";
 import { Players } from "./Players";
+import { Table } from "./Table";
 import { Teams } from "./Teams";
 import styles from "./room.module.css";
 
@@ -25,10 +27,9 @@ const CONNECTION: Record<Connection, string> = {
 
 export function Room({ initial, me }: { initial: RoomState; me: { participantId: string; isAdmin: boolean } }) {
   const { state, connection, seconds, refresh, applyResult, listenToChat } = useRoom(initial);
-  // Once the main auction is over the league opens on the squads. The room comes back for the Mini Auction.
+  // Once the main auction is over the league opens on the table. The room comes back for the Mini Auction.
   const auctionOver = state.phase === "season" || state.phase === "trade_window";
-  const tab = useView();
-  const view = auctionOver && tab === "auction" ? "teams" : tab;
+  const view = useView(auctionOver ? "table" : "auction");
   const [chatOpen, setChatOpen] = useState(false);
   const chat = useChat(state, me.participantId, chatOpen, listenToChat);
   const { muted, toggle } = useSounds(state, seconds, me.participantId);
@@ -59,7 +60,7 @@ export function Room({ initial, me }: { initial: RoomState; me: { participantId:
       <header className={styles.head}>
         <div className={styles.brand}>
           <h1>IPL 2027 Auction</h1>
-          {auctionOver && <span className={styles.where}>Main auction finished</span>}
+          {auctionOver && <span className={styles.where}>Season</span>}
           {set && lot && !auctionOver && (
             <span className={styles.where}>
               {set.name.startsWith("Set ") ? `${set.name} of ${set.count}` : set.name}, lot {lot.ordinal}/{set.size}
@@ -82,6 +83,8 @@ export function Room({ initial, me }: { initial: RoomState; me: { participantId:
 
       <nav className={styles.tabs} aria-label="Sections">
         {!auctionOver && <a href="#auction" aria-current={view === "auction" ? "page" : undefined}>Auction</a>}
+        {auctionOver && <a href="#table" aria-current={view === "table" ? "page" : undefined}>Table</a>}
+        {auctionOver && <a href="#matches" aria-current={view === "matches" ? "page" : undefined}>Matches</a>}
         <a href="#teams" aria-current={view === "teams" ? "page" : undefined}>{auctionOver ? "Squads" : "Teams"}</a>
         <a href="#players" aria-current={view === "players" ? "page" : undefined}>Players</a>
         <button type="button" onClick={() => setChatOpen(true)} aria-label={chat.unread ? `Chat, ${chat.unread} new` : "Chat"}>
@@ -90,6 +93,8 @@ export function Room({ initial, me }: { initial: RoomState; me: { participantId:
       </nav>
 
       {view !== "auction" && strip && <a href="#auction" className={styles.strip} aria-label="Back to the auction">{strip}</a>}
+      {view === "table" && <Table myId={me.participantId} team={team} />}
+      {view === "matches" && <Matches myId={me.participantId} isAdmin={me.isAdmin} team={team} changeKey={state.last_chat_id} />}
       {view === "teams" && <Teams state={state} myId={me.participantId} over={auctionOver} />}
       {view === "players" && <Players changeKey={`${lot?.id}:${lot?.status}`} team={team} />}
       {view === "auction" && (
@@ -216,6 +221,7 @@ export function Room({ initial, me }: { initial: RoomState; me: { participantId:
           <span data-testid="franchise">{team(me.participantId)?.name}</span>
           {me.isAdmin ? ", admin" : ""}
           {me.isAdmin && <a href="/admin" className={styles.adminLink}>Load auction result</a>}
+          {me.isAdmin && <a href="/admin/season" className={styles.adminLink}>Load fixtures or forecast</a>}
         </span>
         <SignOutButton />
       </footer>

@@ -1,0 +1,205 @@
+"use client";
+import { useState } from "react";
+import { closesAt, explainPoints, explainSeason, type Leaderboard, type Match, type MatchPlayer } from "@/lib/season/season";
+import { useRpc } from "@/lib/season/useRpc";
+import { supabaseBrowser } from "@/lib/supabase/browser";
+import type { ListedPlayer } from "@/lib/room/players";
+import type { TeamOf } from "./Table";
+import room from "./room.module.css";
+import styles from "./season.module.css";
+
+const when = (iso: string | Date) => new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const title = (m: Match) => `${m.home} v ${m.away}`;
+const CARD = { surge: "Power Surge", kill: "Kill Switch" } as const;
+
+/** Upcoming matches, where the cards are played, and finished ones with everyone's points. */
+export function Matches({ myId, isAdmin, team, changeKey }: { myId: string; isAdmin: boolean; team: TeamOf; changeKey: number }) {
+  const { data, state, reload } = useRpc<Match[]>("match_list", {}, changeKey);
+  const [open, setOpen] = useState<number | null>(null);
+  const [all, setAll] = useState(false);
+  if (!data) return <section className={room.panel}><p className={room.hint}>{state === "failed" ? "Couldn’t load the matches. Reload the page to try again." : "Loading…"}</p></section>;
+  if (!data.length)
+    return (
+      <section className={room.panel} aria-label="Matches">
+        <p className={room.hint}>The IPL 2027 fixtures aren’t out yet. Matches appear here once an admin loads them, and you can then play your Power Surges and Kill Switch.</p>
+      </section>
+    );
+  const next = data.filter((m) => m.status === "scheduled");
+  const over = data.filter((m) => m.status !== "scheduled").reverse();
+  const row = (m: Match) => (
+    <li key={m.id}>
+      <button type="button" className={styles.match} aria-expanded={open === m.id} onClick={() => setOpen(open === m.id ? null : m.id)}>
+        <span>
+          <b>{title(m)}</b>
+          <small>{[m.stage ?? (m.match_no ? `Match ${m.match_no}` : null), when(m.starts_at)].filter(Boolean).join(", ")}</small>
+        </span>
+        <span className={styles.result}>{m.status === "abandoned" ? "Abandoned" : m.status === "done" ? `You ${m.totals[myId] ?? 0}` : m.locked ? "Waiting for scores" : null}</span>
+      </button>
+      {m.cards.length > 0 && (
+        <ul className={styles.played} aria-label="Cards played">
+          {m.cards.map((c, i) => <li key={i} data-kind={c.kind}>{team(c.participant_id)?.code} {CARD[c.kind]}{c.target ? ` on ${c.target}` : ""}</li>)}
+        </ul>
+      )}
+      {open === m.id && <Detail m={m} myId={myId} isAdmin={isAdmin} team={team} onChange={reload} />}
+    </li>
+  );
+  return (
+    <section className={room.panel} aria-label="Matches">
+      {next.length > 0 && <h2 className={styles.head}>Coming up</h2>}
+      <ul className={styles.list}>{(all ? next : next.slice(0, 6)).map(row)}</ul>
+      {!all && next.length > 6 && <button type="button" className={styles.quiet} onClick={() => setAll(true)}>Show all {next.length} matches</button>}
+      {over.length > 0 && <h2 className={styles.head}>Finished</h2>}
+      <ul className={styles.list}>{over.map(row)}</ul>
+    </section>
+  );
+}
+
+type Run = (fn: string, args: Record<string, unknown>) => Promise<boolean>;
+
+function Detail({ m, myId, isAdmin, team, onChange }: { m: Match; myId: string; isAdmin: boolean; team: TeamOf; onChange: () => void }) {
+  const { data, state, reload } = useRpc<MatchPlayer[]>("match_detail", { p_match_id: m.id }, `${m.status}:${m.cards.length}`);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const run: Run = async (fn, args) => {
+    if (busy) return false;
+    setBusy(true);
+    setError(null);
+    const { error } = await supabaseBrowser().rpc(fn, args);
+    setBusy(false);
+    if (error) setError(explainSeason(error.message));
+    reload();
+    onChange();
+    return !error;
+  };
+  if (!data) return <p className={room.hint}>{state === "failed" ? "Couldn’t load this match. Close it and try again." : "Loading…"}</p>;
+  return (
+    <div className={styles.detail}>
+      {error && <p className={room.problem} role="alert">{error}</p>}
+      {m.status === "scheduled" && !m.locked && <Cards m={m} players={data} myId={myId} team={team} run={run} busy={busy} />}
+      {m.status === "scheduled" && m.locked && <p className={room.hint}>Power Surge and Kill Switch are closed. Points usually arrive a day or two after the match.</p>}
+      {m.status === "abandoned" && <p className={room.hint}>Officially abandoned. No points count, and every Power Surge and Kill Switch used here was given back.</p>}
+      {m.status === "done" && <Points m={m} players={data} myId={myId} isAdmin={isAdmin} team={team} run={run} />}
+      {isAdmin && (m.status !== "scheduled" || m.locked) && <Abandon m={m} run={run} busy={busy} />}
+      {isAdmin && m.unlinked.length > 0 && <Unlinked list={m.unlinked} run={run} />}
+    </div>
+  );
+}
+
+function Cards({ m, players, myId, team, run, busy }: { m: Match; players: MatchPlayer[]; myId: string; team: TeamOf; run: Run; busy: boolean }) {
+  const { data: board } = useRpc<Leaderboard>("leaderboard", {}, m.cards.length);
+  const [armed, setArmed] = useState<"surge" | "kill" | null>(null);
+  const [target, setTarget] = useState("");
+  const mine = players.filter((p) => p.owner_id === myId);
+  const targets = players.filter((p) => p.owner_id !== myId && !p.killed);
+  const left = board?.rows.find((r) => r.participant_id === myId);
+  const surged = m.cards.some((c) => c.participant_id === myId && c.kind === "surge");
+  const tap = (kind: "surge" | "kill") => {
+    if (armed !== kind) return setArmed(kind);
+    setArmed(null);
+    void run("declare_power", { p_match_id: m.id, p_kind: kind, p_target: kind === "kill" ? Number(target) : null });
+  };
+  return (
+    <>
+      <p className={room.hint}>
+        {mine.length ? `Your players in this match: ${mine.map((p) => p.name).join(", ")}.` : "You have no players in this match."} Cards close {when(closesAt(m.starts_at))}.
+      </p>
+      {left && (
+        <>
+          <div className={styles.card}>
+            <span><b>Power Surge</b><small>Doubles your players’ points in this match, minus points too. {left.surges_left} left.</small></span>
+            <button type="button" disabled={busy || surged || left.surges_left < 1 || !mine.length} data-armed={armed === "surge"} onClick={() => tap("surge")}>
+              {surged ? "Used here" : armed === "surge" ? "Tap to confirm" : "Use"}
+            </button>
+          </div>
+          <div className={styles.card}>
+            <span><b>Kill Switch</b><small>One rival player scores 0 in this match. {left.kills_left} left.</small></span>
+            <button type="button" disabled={busy || left.kills_left < 1 || !target} data-armed={armed === "kill"} onClick={() => tap("kill")}>
+              {armed === "kill" ? "Tap to confirm" : "Use"}
+            </button>
+          </div>
+          {left.kills_left > 0 && (
+            <select value={target} aria-label="Player for the Kill Switch" onChange={(e) => { setTarget(e.target.value); setArmed(null); }}>
+              <option value="">Choose a rival’s player</option>
+              {targets.map((p) => <option key={p.player_id} value={p.player_id}>{p.name} ({team(p.owner_id)?.code})</option>)}
+            </select>
+          )}
+          {armed && <p className={room.hint}>This can’t be cancelled, and everyone sees it in the chat.</p>}
+        </>
+      )}
+    </>
+  );
+}
+
+function Points({ m, players, myId, isAdmin, team, run }: { m: Match; players: MatchPlayer[]; myId: string; isAdmin: boolean; team: TeamOf; run: Run }) {
+  const [edit, setEdit] = useState<number | null>(null);
+  const [value, setValue] = useState("");
+  const [everyone, setEveryone] = useState(false);
+  const owned = players.filter((p) => p.owner_id);
+  const mine = owned.filter((p) => p.owner_id === myId);
+  const shown = everyone || !mine.length ? owned : mine;
+  const totals = Object.entries(m.totals).sort((a, b) => b[1] - a[1]);
+  return (
+    <>
+      <ul className={styles.totals} aria-label="Team points">{totals.map(([id, n]) => <li key={id}><i style={{ background: team(id)?.colour }} aria-hidden="true" />{team(id)?.code} <b>{n}</b></li>)}</ul>
+      <ul className={styles.points}>
+        {shown.map((p) => (
+          <li key={p.player_id}>
+            <div>
+              <span>
+                <b>{p.name}</b> <em>{team(p.owner_id)?.code}</em>
+                <small>{p.corrected ? `Set by an admin to Dream11’s figure${p.calculated != null ? ` (was ${p.calculated})` : ""}` : explainPoints(p.breakdown)}</small>
+                {(p.killed || p.surged) && <small data-kind={p.killed ? "kill" : "surge"}>{p.killed ? `Kill Switch, ${p.base} became 0` : `Power Surge, ${p.base} doubled`}</small>}
+              </span>
+              <strong>{p.points}</strong>
+              {isAdmin && <button type="button" onClick={() => { setEdit(edit === p.player_id ? null : p.player_id); setValue(String(p.base ?? "")); }} aria-label={`Correct ${p.name}`}>Edit</button>}
+            </div>
+            {edit === p.player_id && (
+              <form onSubmit={async (e) => { e.preventDefault(); if (await run("admin_correct_points", { p_match_id: m.id, p_player_id: p.player_id, p_points: Number(value) })) setEdit(null); }}>
+                <input value={value} onChange={(e) => setValue(e.target.value)} inputMode="text" pattern="-?\d{1,3}" required aria-label={`Dream11 points for ${p.name}`} />
+                <button type="submit">Save</button>
+                {p.corrected && p.calculated != null && <button type="button" onClick={async () => { if (await run("admin_correct_points", { p_match_id: m.id, p_player_id: p.player_id, p_points: null })) setEdit(null); }}>Use ours</button>}
+              </form>
+            )}
+          </li>
+        ))}
+      </ul>
+      {mine.length > 0 && <button type="button" className={styles.quiet} onClick={() => setEveryone(!everyone)}>{everyone ? "Show only my players" : `Show all ${owned.length} players`}</button>}
+    </>
+  );
+}
+
+function Abandon({ m, run, busy }: { m: Match; run: Run; busy: boolean }) {
+  const [armed, setArmed] = useState(false);
+  const undo = m.status === "abandoned";
+  return (
+    <button type="button" className={styles.quiet} disabled={busy} onClick={() => {
+      if (!armed) return setArmed(true);
+      setArmed(false);
+      void run("admin_set_abandoned", { p_match_id: m.id, p_abandoned: !undo });
+    }}>
+      {armed ? "Tap again to confirm" : undo ? "It wasn’t abandoned" : "Mark as officially abandoned"}
+    </button>
+  );
+}
+
+/** Someone in the match the importer didn't recognise. Harmless unless a team owns him. */
+function Unlinked({ list, run }: { list: Match["unlinked"]; run: Run }) {
+  const { data } = useRpc<ListedPlayer[]>("player_list", {});
+  const [pick, setPick] = useState<Record<string, string>>({});
+  return (
+    <section className={styles.unlinked} aria-label="Unknown players">
+      <h3>Unknown players</h3>
+      <p>These played, but aren’t linked to anyone in the app. If one is in a squad, link him. His points arrive with the next update.</p>
+      {list.map((u) => (
+        <div key={u.id}>
+          <span>{u.name} ({u.team})</span>
+          <select value={pick[u.id] ?? ""} onChange={(e) => setPick({ ...pick, [u.id]: e.target.value })} aria-label={`Who is ${u.name}?`}>
+            <option value="">Not in a squad</option>
+            {(data ?? []).filter((p) => p.ipl_team === u.team).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+          {pick[u.id] && <button type="button" onClick={() => run("admin_link_player", { p_cricsheet_id: u.id, p_player_id: Number(pick[u.id]) })}>Link</button>}
+        </div>
+      ))}
+    </section>
+  );
+}

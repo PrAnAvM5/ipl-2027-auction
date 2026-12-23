@@ -31,9 +31,10 @@ test("an admin pastes the auction result, fixes a mistake, saves, and everyone s
   await expect(page).toHaveURL(/\/room$/);
   for (const p of [page, other]) {
     if (p === other) await p.reload();
-    await expect(p.getByText("Main auction finished")).toBeVisible();
+    await expect(p.getByRole("region", { name: "Table" })).toContainText("everyone starts on 0");
     await expect(p.getByRole("link", { name: "Auction", exact: true })).toHaveCount(0);
     await expect(p.getByTestId("quick-bid")).toHaveCount(0);
+    await p.getByRole("link", { name: "Squads" }).click();
     const teams = p.getByRole("region", { name: "Teams" });
     await expect(teams.getByRole("button", { name: /^RR/ })).toContainText("18/25");
     await expect(teams.getByRole("button", { name: /^RR/ })).not.toContainText("short of");

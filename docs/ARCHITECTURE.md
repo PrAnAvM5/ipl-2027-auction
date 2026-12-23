@@ -6,7 +6,8 @@
 - **Supabase Postgres**: tables plus every rule, as SQL functions.
 - **Supabase Realtime**: one private channel, `auction`, fed directly by database triggers.
 - **Supabase Auth**: Google sign-in. A login is linked to a participant by its email address.
-- **Scoring job** (phase 5): scheduled function that fetches match scorecards and writes points.
+- **Scores job**: a scheduled GitHub Actions run (`scores.yml`) that turns Cricsheet files into Dream11 points
+  (`src/lib/scoring`) and stores them. The database decides who the points belong to (`_scored` view).
 
 ## Why the rules are in the database
 
