@@ -43,6 +43,9 @@ Short records of choices that shape the project. Newest last.
 | 37 | 2026-12-25 | Clearing an auction needs the word YES, keeps retentions, and can be undone, like a file load | Owner's choice; a mistake during a live auction must be recoverable | A two-tap button; no way back |
 | 38 | 2026-12-25 | There is no "start the season" step. The stage follows from what exists, and auctions are run from the Auction page | Owner's choice | A switch an admin has to remember |
 | 39 | 2026-12-25 | An admin without a team can chat, shown as "Admin", and can take a free team to bid | Running a game doesn't mean playing in it | Requiring a team |
+| 40 | 2026-12-26 | Leaving a game needs an admin's yes. The team keeps its squad and becomes free | Owner's choice; nobody should drop out of an auction by accident | Leaving at once |
+| 41 | 2026-12-26 | Anyone but the app's owner can delete their account at once by typing DELETE. Email, name and sign-in go, squads stay | People must be able to take their data back without asking | Waiting for an admin |
+| 42 | 2026-12-26 | Google always asks which account to use | Switching accounts should be easy, also for testing | Google silently reusing the last one |
 
 ## Staying on free plans
 

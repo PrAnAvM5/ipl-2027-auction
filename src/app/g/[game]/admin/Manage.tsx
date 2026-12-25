@@ -19,6 +19,7 @@ export function Manage({ initial, players }: { initial: AdminGame; players: List
       <h1>Manage {g.name}</h1>
       {note && <p className={note.ok ? styles.done : styles.error} role="status">{note.text}</p>}
       <Requests g={g} run={run} busy={busy} />
+      <Leaving g={g} run={run} busy={busy} />
       <Invite g={g} run={run} busy={busy} />
       <Section title="Squads">
         <p>Load retentions, whole squads or an auction result from one file. Save them again at any time.</p>
@@ -57,6 +58,26 @@ function Requests({ g, run, busy }: Part) {
             <span><b>{r.display_name}</b><small>{r.email}, wants {r.code}</small></span>
             <button type="button" className={own.yes} disabled={busy} onClick={() => run("admin_decide_request", { p_id: r.id, p_approve: true }, `${r.display_name} now has ${r.code}.`)} aria-label={`Let ${r.display_name} in`}>Let in</button>
             <button type="button" className={own.small} disabled={busy} onClick={() => run("admin_decide_request", { p_id: r.id, p_approve: false })} aria-label={`Say no to ${r.display_name}`}>No</button>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+/** Leaving needs a yes, so nobody drops out of an auction by accident. */
+function Leaving({ g, run, busy }: Part) {
+  const asked = g.teams.filter((t) => t.leaving);
+  if (!asked.length) return null;
+  return (
+    <Section title="Asked to leave">
+      <p>If you say yes, the team keeps its players and becomes free for someone else.</p>
+      <ul className={own.list}>
+        {asked.map((t) => (
+          <li key={t.participant_id}>
+            <span><b>{t.display_name}</b><small>{t.code}{t.is_admin ? ", admin" : ""}</small></span>
+            <button type="button" className={own.yes} disabled={busy} onClick={() => run("admin_decide_leave", { p_participant: t.participant_id, p_approve: true }, `${t.display_name} has left. ${t.code} is free.`)} aria-label={`Let ${t.display_name} leave`}>Let go</button>
+            <button type="button" className={own.small} disabled={busy} onClick={() => run("admin_decide_leave", { p_participant: t.participant_id, p_approve: false }, `${t.display_name} stays in the game.`)} aria-label={`Keep ${t.display_name}`}>No</button>
           </li>
         ))}
       </ul>

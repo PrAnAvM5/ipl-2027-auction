@@ -28,6 +28,11 @@ export function serviceRest() {
       const text = await res.text();
       return text ? JSON.parse(text) : null;
     },
+    /** Does nothing if the account is still there. */
+    async addUser(email: string, password: string) {
+      const res = await fetch(`${url}/auth/v1/admin/users`, { method: "POST", headers, body: JSON.stringify({ email, password, email_confirm: true }) });
+      if (!res.ok && res.status !== 422) throw new Error(`add user ${res.status}: ${await res.text()}`);
+    },
     async patch(table: string, filter: string, body: object) {
       const res = await fetch(`${url}/rest/v1/${table}?${filter}`, { method: "PATCH", headers, body: JSON.stringify(body) });
       if (!res.ok) throw new Error(`${table} PATCH ${res.status}: ${await res.text()}`);
