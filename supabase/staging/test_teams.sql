@@ -24,7 +24,9 @@ select exists (select 1 from public.participants where email in ('dc@ipl2027.tes
 insert into public.participants (game_id, franchise_code, display_name, email, is_admin)
 select 1, code, code || ' owner', lower(code) || '@ipl2027.test', code in ('CSK', 'SRH')
 from public.franchises where code not in ('DC', 'MI')
-on conflict (game_id, franchise_code) do nothing;
+on conflict (game_id, franchise_code) do update
+  set display_name = excluded.display_name, email = excluded.email, is_admin = excluded.is_admin, rtm_cards = 0
+  where participants.email is null and participants.user_id is null;
 insert into public.platform_owners (email) values ('csk@ipl2027.test') on conflict do nothing;
 update public.participants set is_admin = franchise_code in ('CSK', 'SRH') where email like '%@ipl2027.test' and game_id = 1;
 

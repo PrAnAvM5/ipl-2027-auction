@@ -37,7 +37,7 @@ export class Game {
     game.connect();
     await game.q(`update auction_state set open_room = 'main' where game_id = 1`);
     // Tests fill Game 2 themselves. What a new game comes with is tested in simpler.test.ts.
-    await game.q(`delete from participants where game_id = 2`);
+    await game.q(`delete from participants where game_id in (1, 2)`);
     await game.q(`delete from marquee_players where game_id = 2`);
     for (const team of TEAMS) {
       const uid = randomUUID();
