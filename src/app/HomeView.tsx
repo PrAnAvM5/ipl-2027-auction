@@ -1,6 +1,7 @@
 import { SignOutButton } from "@/components/SignOutButton";
 import { franchise } from "@/lib/franchises";
 import { type HomeState, ordinal, stageOf } from "@/lib/game";
+import { DeleteAccount } from "./DeleteAccount";
 import { LocalTime } from "./LocalTime";
 import { NewGame } from "./NewGame";
 import styles from "./home.module.css";
@@ -61,6 +62,7 @@ export function HomeView({ home, email }: { home: HomeState; email: string }) {
                   {g.open_room && <em>Join now</em>}
                 </a>
                 {g.requests > 0 && <a className={styles.requests} href={`/g/${g.id}/admin`}>{g.requests} {g.requests === 1 ? "person wants" : "people want"} to join</a>}
+                {g.leaving > 0 && <a className={styles.requests} href={`/g/${g.id}/admin`}>{g.leaving} {g.leaving === 1 ? "person wants" : "people want"} to leave</a>}
               </li>
             ))}
           </ul>
@@ -73,7 +75,7 @@ export function HomeView({ home, email }: { home: HomeState; email: string }) {
           </section>
         )
       )}
-      {is_owner && <NewGame />}
+      {is_owner ? <NewGame /> : <DeleteAccount email={email} />}
     </main>
   );
 }

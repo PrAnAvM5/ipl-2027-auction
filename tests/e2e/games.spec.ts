@@ -229,3 +229,36 @@ test("no page of a game is wider than a phone", async ({ browser }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), path).toBeLessThanOrEqual(0);
   }
 });
+
+test("leaving needs a yes, and an account can be deleted for good", async ({ browser }) => {
+  const db = serviceRest()!;
+  const [me] = await db.get("participants", "game_id=eq.1&franchise_code=eq.KKR&select=id,email,display_name");
+  const page = await openRoom(browser, "KKR");
+  const admin = await newPhone(browser);
+  await signInAs(admin, "CSK");
+  try {
+    await inBar(page, "More").click();
+    await page.getByRole("button", { name: "Leave this game" }).click();
+    await page.getByRole("button", { name: "Tap again to ask" }).click();
+    await expect(page.getByText("You keep KKR until an admin says yes.")).toBeVisible();
+    await admin.goto("/");
+    await admin.getByRole("link", { name: "1 person wants to leave" }).click();
+    await admin.getByRole("button", { name: `Keep ${me.display_name}` }).click();
+    await expect(admin.getByRole("status")).toContainText("stays in the game");
+
+    await page.goto("/");
+    await page.getByRole("button", { name: "Delete my account" }).click();
+    await page.getByRole("button", { name: "Delete for good" }).click();
+    await expect(page.getByRole("region", { name: "Your account" }).getByRole("alert")).toHaveText("Type DELETE to confirm.");
+    await page.getByLabel("Type DELETE to confirm").fill("delete");
+    await page.getByRole("button", { name: "Delete for good" }).click();
+    await expect(page).toHaveURL(/\/login$/);
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/login$/);
+    await expect.poll(async () => (await db.get("participants", `id=eq.${me.id}&select=user_id,email,display_name`))[0]).toEqual({ user_id: null, email: null, display_name: "Nobody yet" });
+  } finally {
+    // Give the test team its account back.
+    await db.patch("participants", `id=eq.${me.id}`, { email: me.email, display_name: me.display_name, leave_asked_at: null });
+    await db.addUser(me.email, process.env.STAGING_TEST_PASSWORD!);
+  }
+});

@@ -12,7 +12,8 @@ export function GoogleButton() {
     const { supabaseBrowser } = await import("@/lib/supabase/browser");
     const { error } = await supabaseBrowser().auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
+      // Always ask which account: people switch, and Google would otherwise reuse the last one silently.
+      options: { redirectTo: `${window.location.origin}/auth/callback`, queryParams: { prompt: "select_account" } },
     });
     if (error) {
       setError("Google sign-in isn't available right now. Try again in a minute.");

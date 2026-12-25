@@ -20,6 +20,8 @@ export interface GameHeader {
   team: string | null;
   is_admin: boolean;
   is_owner: boolean;
+  /** Asked to leave, waiting for an admin. */
+  leaving: boolean;
 }
 export interface HomeGame {
   id: number;
@@ -33,6 +35,8 @@ export interface HomeGame {
   points: number | null;
   rank: number | null;
   requests: number;
+  /** People who asked to leave, for admins. */
+  leaving: number;
   playing_next: string[];
 }
 export interface HomeState {

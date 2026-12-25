@@ -108,7 +108,7 @@ describe("the wall between games", () => {
     const outside = await g.q(`select proname from pg_proc p where pronamespace = 'public'::regnamespace and prosecdef
       and prorettype <> 'trigger'::regtype and pg_get_userbyid(proowner) <> 'game_rules' order by 1`);
     expect(outside.map((r) => r.proname)).toEqual(["_game", "_is_owner", "_may_listen", "_uid", "admin_link_player", "admin_load_fixtures", "admin_set_abandoned",
-      "admin_upsert_participant", "ask_to_join", "game_header", "health_check", "home", "invite_info", "is_participant", "owner_create_game"]);
+      "admin_upsert_participant", "ask_to_join", "delete_my_account", "game_header", "health_check", "home", "invite_info", "is_participant", "owner_create_game"]);
     const open = await g.q(`select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity`);
     expect(open).toEqual([]);
     const [r] = await g.q(`select rolbypassrls, rolsuper, rolcanlogin from pg_roles where rolname = 'game_rules'`);

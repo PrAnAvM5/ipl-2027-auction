@@ -17,6 +17,7 @@ import { BidDock } from "./BidDock";
 import { BottomBar } from "./BottomBar";
 import { Chat } from "./Chat";
 import { HostBar } from "./HostBar";
+import { LeaveGame } from "./LeaveGame";
 import { LiveAuction } from "./LiveAuction";
 import { Matches } from "./Matches";
 import { Players } from "./Players";
@@ -111,6 +112,7 @@ export function Room({ initial, game }: { initial: RoomState; game: GameHeader }
             {game.is_admin && <li><a href={`/g/${game.id}/admin`}><span>Manage {game.name}<small>Invites, squads, teams and settings</small></span></a></li>}
             <li><Link href="/" prefetch={false}><span>All games<small>Back to the home page</small></span></Link></li>
           </ul>
+          {myId && game.team && !game.is_owner && <LeaveGame name={game.name} team={game.team} leaving={game.leaving} />}
           <SignOutButton />
         </section>
       )}
