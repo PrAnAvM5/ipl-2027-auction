@@ -29,7 +29,7 @@ test("a player who isn't an admin can't manage the game, even by typing the addr
   await page.getByRole("link", { name: "More" }).click();
   await expect(page.getByRole("button", { name: "Main chat" })).toBeVisible();
   await expect(page.getByRole("link", { name: /Manage/ })).toHaveCount(0);
-  for (const p of ["admin", "admin/results", "admin/season"]) {
+  for (const p of ["admin", "admin/squads", "admin/settings", "admin/season"]) {
     await page.goto(`/g/1/${p}`);
     await expect(page).toHaveURL(/\/g\/1$/);
   }
@@ -56,8 +56,8 @@ test("someone without a game is told how to get in", async ({ page }) => {
   const rest = serviceRest();
   test.skip(!rest, "needs the service key");
   // Unlink RR's participant from its account, as if the admin had entered a different Gmail.
-  const [{ user_id }] = await rest!.get("participants", "franchise_code=eq.RR&select=user_id");
-  await rest!.patch("participants", "franchise_code=eq.RR", { email: "someone-else@example.com", user_id: null });
+  const [{ user_id }] = await rest!.get("participants", "game_id=eq.1&franchise_code=eq.RR&select=user_id");
+  await rest!.patch("participants", "game_id=eq.1&franchise_code=eq.RR", { email: "someone-else@example.com", user_id: null });
   try {
     await signInAs(page, "RR");
     await expect(page.getByRole("heading", { name: "You’re not in a game yet" })).toBeVisible();
@@ -65,7 +65,7 @@ test("someone without a game is told how to get in", async ({ page }) => {
     await page.goto("/g/1");
     await expect(page.getByRole("heading", { name: "You’re not in a game yet" })).toBeVisible();
   } finally {
-    await rest!.patch("participants", "franchise_code=eq.RR", { email: "rr@ipl2027.test", user_id });
+    await rest!.patch("participants", "game_id=eq.1&franchise_code=eq.RR", { email: "rr@ipl2027.test", user_id });
   }
 });
 

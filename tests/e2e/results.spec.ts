@@ -9,30 +9,31 @@ test.beforeEach(resetLeague);
 test.afterAll(resetLeague);
 
 test("an admin pastes the auction result, fixes a mistake, saves, and everyone sees the squads", async ({ browser }) => {
+  await serviceRest()!.patch("auction_state", "game_id=eq.1", { open_room: null }); // held somewhere else
   const other = await openRoom(browser, "KKR");
   const page = await openRoom(browser, "SRH"); // the second admin
   const errors = watchErrors(page);
   await page.goto("/g/1/admin");
-  await page.getByRole("link", { name: "Load auction result" }).click();
+  await page.getByRole("link", { name: "Load squads" }).click();
 
   // 18 players for RR so that team stays in, two for CSK, one line wrong.
   const rr = await serviceRest()!.get("players", "is_overseas=eq.false&name=not.in.(Suryakumar Yadav,Ruturaj Gaikwad)&select=name&order=id&limit=18");
   const good = ["Player\tTeam\tPrice\tHow", "Suryakumar Yadav\tCSK\t14.5\tMarquee", "R Gaikwad\tCSK\t12.5\tMarquee", ...rr.map((p: { name: string }) => `${p.name}\tRR\t1.5\t`)];
-  const box = page.getByLabel("Auction result");
+  const box = page.getByLabel("Squads", { exact: true });
   await box.fill([...good, "Nobody Atall\tRR\t1"].join("\n"));
   await expect(page.getByRole("region", { name: "Problems" })).toContainText("Line 22");
   await expect(page.getByRole("button", { name: /^Save/ })).toHaveCount(0);
   await box.fill(good.join("\n"));
   await expect(page.getByRole("region", { name: "Check these names" })).toContainText("R Gaikwad read as Ruturaj Gaikwad");
   await expect(page.getByRole("row", { name: /^CSK/ })).toContainText("₹93");
-  await page.getByRole("button", { name: "Save 20 players" }).click();
+  await page.getByRole("button", { name: "Save squads" }).click();
   await page.getByRole("button", { name: "Tap again to save" }).click();
 
-  await expect(page).toHaveURL(/\/g\/1$/);
+  await expect(page).toHaveURL(/\/g\/1#squad$/);
   for (const p of [page, other]) {
     if (p === other) await p.reload();
+    await p.getByRole("link", { name: "Leaderboard" }).click();
     await expect(p.getByRole("region", { name: "Leaderboard" })).toContainText("everyone starts on 0");
-    await expect(p.getByTestId("quick-bid")).toHaveCount(0);
     await p.getByRole("link", { name: "Squad" }).click();
     const teams = p.getByRole("region", { name: "Teams" });
     await expect(teams.getByRole("button", { name: /^RR/ })).toContainText("18/25");
@@ -43,7 +44,8 @@ test("an admin pastes the auction result, fixes a mistake, saves, and everyone s
     await expect(teams).toContainText("Marquee set");
     await expect(teams).toContainText("₹14.5");
   }
-  await other.getByRole("link", { name: "Auction" }).click(); // the finished auction, as a recap
+  await page.goto("/g/1/admin");
+  await other.getByRole("link", { name: /^Auction/ }).click(); // the finished auction, as a recap
   const recap = other.getByRole("region", { name: "Auction" });
   await expect(recap.getByRole("listitem").filter({ hasText: "Suryakumar Yadav" }).first()).toContainText("₹14.5 Cr");
   await recap.getByLabel("Team").selectOption({ label: "Chennai Super Kings" });

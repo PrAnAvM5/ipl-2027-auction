@@ -1,6 +1,6 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { authEnabled, serviceRest, signInAs } from "./support/accounts";
-import { ApiTeam, resetLeague } from "./support/league";
+import { resetLeague } from "./support/league";
 import { watchErrors } from "./support/network";
 import { openRoom } from "./support/room";
 
@@ -15,22 +15,17 @@ async function twice(p: Page, name: string | RegExp) {
   await p.getByRole("button", { name: "Tap again to confirm" }).click();
 }
 
-test("Game 2 from empty to its first friend: teams, invite link, sign in, ask, let in", async ({ browser }) => {
+test("Game 2 to its first friend without any setup: invite link, sign in, ask, let in", async ({ browser }) => {
   const admin = await newPhone(browser);
   const errors = watchErrors(admin);
   await signInAs(admin, "CSK");
   const games = admin.getByRole("region", { name: "Your games" });
   await expect(games.getByRole("listitem")).toHaveCount(2);
-  await expect(games).toContainText("Empty, no teams yet");
+  await expect(games).toContainText("New, nobody has joined yet");
   await games.getByRole("link", { name: /Game 2/ }).click();
   await expect(admin.getByText("You run this game")).toBeVisible();
-  await expect(admin.getByText("Nothing has been auctioned yet.")).toBeVisible();
-  await admin.getByRole("link", { name: "Set up the auctions" }).click();
-  for (const t of ["Gujarat Titans", "Rajasthan Royals"]) {
-    await admin.getByLabel("Team to add").selectOption({ label: t });
-    await admin.getByRole("button", { name: "Add team" }).click();
-  }
-  await expect(admin.getByRole("heading", { name: "Teams (2)" })).toBeVisible();
+  await inBar(admin, "More").click();
+  await admin.getByRole("link", { name: /Manage Game 2/ }).click();
   await admin.getByRole("button", { name: "Make an invite link" }).click();
   await expect(admin.getByLabel("Invite link", { exact: true }).and(admin.locator("input"))).toHaveValue(/\/join\/[0-9a-f]{32}$/);
   const link = await admin.locator("input[aria-label='Invite link']").inputValue();
@@ -67,32 +62,25 @@ test("a marquee auction with RTM on three phones, then the main room, then the r
   const db = serviceRest()!;
   // Game 2: KKR's account plays as GT, RR's as RCB. CSK runs it without a team.
   const users = Object.fromEntries((await db.get("participants", "game_id=eq.1&select=franchise_code,user_id")).map((p: { franchise_code: string; user_id: string }) => [p.franchise_code, p.user_id]));
-  const csk = await ApiTeam.signIn("CSK");
   const [pant] = await db.get("players", "name=eq.Rishabh Pant&select=ipl_team");
-  for (const code of [pant.ipl_team, "RCB"]) await csk.rpc("admin_add_team", { p_code: code }, 2);
   await db.patch("participants", `game_id=eq.2&franchise_code=eq.${pant.ipl_team}`, { user_id: users.KKR });
   await db.patch("participants", "game_id=eq.2&franchise_code=eq.RCB", { user_id: users.RR });
 
   const host = await newPhone(browser);
   await signInAs(host, "CSK");
-  await host.goto("/g/2/admin");
-  await host.getByLabel("Team for retentions").selectOption({ label: pant.ipl_team });
-  await twice(host, /retains nobody, 6 RTM/);
-  await expect(host.getByRole("status")).toHaveText(`Saved for ${pant.ipl_team}.`);
-  const marquee = host.getByRole("group", { name: "Marquee auction" });
-  await marquee.getByLabel("Marquee players").fill("1. Rishabh Pant\n2. Nobody Atall");
-  await expect(marquee).toContainText("isn’t in the IPL 2027 list");
-  await marquee.getByLabel("Marquee players").fill("1. Rishabh Pant");
-  await marquee.getByRole("button", { name: "Use these 1 players" }).click();
-  const main = host.getByRole("group", { name: "Main auction" });
-  await main.getByRole("button", { name: "Make the sets" }).click();
-  await expect(main).toContainText("248 of 248 players still to come");
-  await marquee.getByRole("button", { name: "Open room" }).click();
-  await expect(marquee).toContainText("Open");
+  await host.goto("/g/2/admin/settings");
+  const list = host.getByLabel("Marquee players");
+  await list.fill("Rishabh Pant\nNobody Atall");
+  await expect(host.getByText("isn’t in the IPL 2027 list")).toBeVisible();
+  await list.fill("Rishabh Pant");
+  await host.getByRole("button", { name: "Save the marquee list" }).click();
+  await expect(host.getByRole("status")).toHaveText("The marquee list has 1 players.");
+  await host.goto("/g/2");
+  await host.getByRole("button", { name: "Open the marquee auction" }).click();
+  await expect(host.getByRole("heading", { name: "Marquee auction" })).toBeVisible();
 
   const old = await openRoom(browser, "KKR", undefined, 2); // Pant's IPL team, holds the RTM
   const buyer = await openRoom(browser, "RR", undefined, 2);
-  await host.goto("/g/2");
   await expect(old.getByRole("heading", { name: "Marquee auction" })).toBeVisible();
   await host.getByRole("button", { name: "Start Rishabh Pant" }).click();
   await expect(buyer.getByTestId("quick-bid")).toBeVisible();
@@ -120,15 +108,81 @@ test("a marquee auction with RTM on three phones, then the main room, then the r
   await expect(old.getByRole("heading", { name: "Main auction" })).toBeVisible();
   await expect(old.getByTestId("squad")).toHaveText(/^Your squad: 0 of 25/);
 
-  await host.goto("/g/2/admin");
-  await host.getByRole("group", { name: "Main auction" }).getByRole("button", { name: "Open room" }).click();
+  // On to the main room, which makes its own sets.
+  await host.getByText("Auction options").click();
+  await host.getByRole("button", { name: "Close the marquee auction" }).click();
+  await host.getByRole("button", { name: "Open the main auction" }).click();
   await expect(buyer.getByRole("heading", { name: "Main auction" })).toBeVisible();
-  await host.getByRole("group", { name: "Main auction" }).getByRole("button", { name: "Close room" }).click();
-  const recap = buyer.getByRole("region", { name: "Auction" });
-  await expect(recap).toContainText("248 players ready");
-  await expect(recap.getByRole("listitem").filter({ hasText: "Rishabh Pant" }).first()).toContainText("₹7.5 Cr");
-  await twice(host, "Start the season");
-  await expect(host.getByRole("status")).toHaveText("The season has started.");
+  await host.getByText("Auction options").click();
+  const saved = host.waitForEvent("download");
+  await host.getByRole("button", { name: "Save squads to a file" }).click();
+  const file = await (await saved).path();
+
+  // Clearing needs the word, and can be taken back.
+  await host.getByRole("button", { name: "Clear the auction" }).click();
+  const form = host.getByRole("form", { name: "Clear the auction" });
+  await form.getByRole("button", { name: "Clear the auction" }).click();
+  await expect(host.getByRole("status").filter({ hasText: "Type YES" })).toBeVisible();
+  await form.getByLabel("Type YES to confirm").fill("yes");
+  await form.getByRole("button", { name: "Clear the auction" }).click();
+  await expect(buyer.getByText("Nothing has been auctioned yet.")).toBeVisible();
+  await host.goto("/g/2/admin");
+  await twice(host, "Undo the last clear");
+  await expect(host.getByRole("status")).toHaveText("The earlier squads are back.");
+  await expect(host.getByRole("listitem").filter({ hasText: pant.ipl_team }).first()).toContainText("1 player");
+
+  // The saved file can be loaded again as it is.
+  await host.getByRole("link", { name: "Load squads" }).click();
+  await host.getByLabel("Squad file").setInputFiles(file);
+  await expect(host.getByRole("row", { name: new RegExp(`^${pant.ipl_team}`) })).toContainText("₹112.5");
+  await host.getByRole("button", { name: "Save squads" }).click();
+  await host.getByRole("button", { name: "Tap again to save" }).click();
+  await expect(host).toHaveURL(/#squad$/);
+});
+
+test("retentions from an AI's answer, then changed by hand", async ({ browser }) => {
+  const page = await newPhone(browser);
+  await signInAs(page, "CSK");
+  await page.goto("/g/2/admin/squads");
+  const box = page.getByLabel("Squads", { exact: true });
+  await box.fill('Here you go:\n```json\n{"teams":{"CSK":{"players":[{"name":"Sanju Samson","type":"retained"},{"name":"Nobody Atall","type":"retained"}]}}}\n```');
+  await expect(page.getByRole("region", { name: "Problems" })).toContainText("CSK, Nobody Atall: not in the IPL 2027 list");
+  await box.fill('```json\n{"teams":{"CSK":{"players":[{"name":"Sanju Samson","type":"retained"},{"name":"Shivam Dube","type":"retained","price":12.5}]}}}\n```');
+  await expect(page.getByRole("row", { name: /^CSK/ })).toContainText("₹89.5");
+  await page.getByRole("button", { name: "Save squads" }).click();
+  await page.getByRole("button", { name: "Tap again to save" }).click();
+  await expect(page.getByRole("region", { name: "Teams" }).getByRole("button", { name: /^CSK/ })).toContainText("2/25");
+
+  await page.goto("/g/2/admin");
+  await page.getByRole("button", { name: "Change CSK" }).click();
+  const keep = page.getByRole("group", { name: "CSK retentions" });
+  await expect(keep.getByLabel("Price for Shivam Dube in crore")).toHaveValue("12.5");
+  await keep.getByRole("button", { name: "Remove Sanju Samson" }).click();
+  await keep.getByLabel("Price for Shivam Dube in crore").fill("");
+  await keep.getByRole("button", { name: "Save retentions" }).click();
+  await expect(page.getByRole("status")).toHaveText("CSK’s retentions are saved.");
+  await expect(keep).toContainText("1 retained for ₹18 Cr, 5 RTM cards.");
+});
+
+test("an admin without a team can chat, and picks a team to bid", async ({ browser }) => {
+  const page = await newPhone(browser);
+  const errors = watchErrors(page);
+  await signInAs(page, "CSK");
+  await page.goto("/g/2");
+  await page.getByRole("button", { name: "Open the main auction" }).click();
+  await page.getByRole("button", { name: "Auction chat", exact: true }).click();
+  await page.getByLabel("Message", { exact: true }).fill("starting now");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByRole("log")).toContainText("starting now");
+  await page.getByRole("button", { name: "Close" }).click();
+  await page.getByRole("combobox", { name: "Your team" }).selectOption({ label: "Chennai Super Kings" });
+  await page.getByRole("button", { name: "Play as this team" }).click();
+  await expect(page.getByRole("region", { name: "Pick your team" })).toHaveCount(0);
+  await page.getByRole("button", { name: /^Start / }).click();
+  await page.waitForTimeout(500);
+  await page.getByTestId("quick-bid").click();
+  await expect(page.getByTestId("leader")).toHaveText("Chennai Super Kings (you)");
+  expect(errors).toEqual([]);
 });
 
 test("the two chats are separate, per game", async ({ browser }) => {
@@ -156,7 +210,7 @@ test("the rulebook opens, and an admin can change it", async ({ browser }) => {
   await expect(book.getByRole("heading", { name: "Kill Switch" })).toBeVisible();
   const [{ rulebook }] = await serviceRest()!.get("games", "id=eq.1&select=rulebook");
   try {
-    await page.goto("/g/1/admin#rulebook");
+    await page.goto("/g/1/admin/settings");
     await page.getByLabel("Rulebook text").fill("## Only rule\n- Be nice");
     await page.getByRole("button", { name: "Save the rulebook" }).click();
     await expect(page.getByRole("status")).toHaveText("Rulebook saved.");
@@ -169,7 +223,7 @@ test("the rulebook opens, and an admin can change it", async ({ browser }) => {
 
 test("no page of a game is wider than a phone", async ({ browser }) => {
   const page = await openRoom(browser, "CSK");
-  for (const path of ["/", "/g/1#leaderboard", "/g/1#matches", "/g/1#auction", "/g/1#squad", "/g/1#more", "/g/1#rulebook", "/g/1/admin", "/g/2/admin"]) {
+  for (const path of ["/", "/g/1#leaderboard", "/g/1#matches", "/g/1#auction", "/g/1#squad", "/g/1#more", "/g/1#rulebook", "/g/1/admin", "/g/2/admin", "/g/2/admin/squads", "/g/2/admin/settings", "/g/2#auction", "/g/2#squad"]) {
     await page.goto(path);
     await page.waitForTimeout(300);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), path).toBeLessThanOrEqual(0);

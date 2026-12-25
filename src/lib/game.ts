@@ -46,8 +46,8 @@ export interface HomeState {
 export function stageOf(g: Pick<HomeGame, "phase" | "open_room" | "teams">): string {
   if (g.open_room) return g.open_room === "marquee" ? "Marquee auction open" : "Main auction open";
   if (g.phase === "season" || g.phase === "trade_window") return "Season";
-  if (!g.teams) return "Empty, no teams yet";
-  return g.phase === "auction" ? "Between auctions" : "Getting ready";
+  if (!g.teams) return "New, nobody has joined yet";
+  return g.phase === "auction" ? "Between auctions" : "Before the auction";
 }
 
 export const ordinal = (n: number) => {

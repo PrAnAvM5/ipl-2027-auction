@@ -76,7 +76,6 @@ describe("the wall between games", () => {
     const kohli = await g.playerId("Virat Kohli");
     for (const [game, team] of [[1, g.pid("DC")], [2, two.rcb]] as const) {
       await g.as("CSK", `select admin_assign_player($1, $2, 1000)`, [kohli, team], game);
-      await g.as("CSK", `select admin_start_season()`, [], game);
     }
     await g.q(`update ownerships set valid_from = '2026-12-01' where true`);
     await g.as("CSK", `select admin_load_fixtures($1)`, [JSON.stringify([{ match_no: 1, home: "RCB", away: "SRH", starts_at: "2027-03-27T19:30:00+05:30" }])]);
@@ -124,16 +123,14 @@ describe("the platform owner", () => {
     await in2("CSK", `select admin_open_room('marquee')`);
     const lot = await in2("CSK", `select host_start_lot()`);
     expect(await err2("CSK", `select place_bid($1, 200)`, [lot.id])).toBe("no_team");
-    expect(await err2("CSK", `select send_chat('hi')`)).toBe("no_team");
     expect(await err2("CSK", `select declare_power(1, 'surge')`)).toBe("no_team");
     await in2("RR", `select place_bid($1, 200)`, [lot.id]);
   });
 
   it("creates games that work straight away", async () => {
     const id = await g.as("CSK", `select owner_create_game('Office', 'green')`);
-    await g.as("CSK", `select admin_add_team('MI')`, [], id);
     const s = await g.as("CSK", `select room_state()`, [], id);
-    expect(s).toMatchObject({ phase: "setup", open_room: null, squads: [{ franchise_code: "MI", purse_lakh: 12000 }] });
+    expect(s).toMatchObject({ phase: "setup", open_room: null, squads: [] });
     expect(s.steps).toHaveLength(3);
   });
 });
@@ -277,13 +274,17 @@ describe("marquee and main rooms", () => {
     expect(await g.lot(again)).toMatchObject({ status: "sold", sold_via: "auction", rtm_holder_id: null });
   });
 
-  it("won't change the marquee list once its sets exist, or rebuild a room that has started", async () => {
+  it("won't rebuild a room that has started, or change the marquee list once a marquee player has been up", async () => {
     await build();
-    expect(await err2("CSK", `select admin_set_marquee('{}')`)).toBe("sets_exist");
     await in2("CSK", `select admin_open_room('main')`);
     await in2("CSK", `select host_start_lot()`);
     expect(await err2("CSK", `select admin_build_sets(50)`)).toBe("auction_already_started");
     await in2("CSK", `select admin_build_sets(1, 's', 'marquee')`); // the other room is still untouched
+    await in2("CSK", `select admin_set_marquee($1)`, [[await g.playerId("Rishabh Pant")]]);
+    await in2("CSK", `select host_hammer()`);
+    await in2("CSK", `select admin_open_room('marquee')`);
+    await in2("CSK", `select host_start_lot()`);
+    expect(await err2("CSK", `select admin_set_marquee('{}')`)).toBe("marquee_started");
   });
 });
 

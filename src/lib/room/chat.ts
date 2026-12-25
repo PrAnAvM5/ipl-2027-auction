@@ -1,7 +1,8 @@
 export interface ChatMessage {
   key: string;
   id: number;
-  participant_id: string;
+  /** Null for an admin who has no team in the game. */
+  participant_id: string | null;
   body: string;
 }
 export interface SaleNote {

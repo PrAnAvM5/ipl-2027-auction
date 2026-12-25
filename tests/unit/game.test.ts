@@ -19,7 +19,7 @@ it("only sends people on to invite links after signing in", () => {
 it("describes a game and a rank in plain words", () => {
   expect(stageOf({ phase: "auction", open_room: "marquee", teams: 8 })).toBe("Marquee auction open");
   expect(stageOf({ phase: "season", open_room: null, teams: 8 })).toBe("Season");
-  expect(stageOf({ phase: "setup", open_room: null, teams: 0 })).toBe("Empty, no teams yet");
+  expect(stageOf({ phase: "setup", open_room: null, teams: 0 })).toBe("New, nobody has joined yet");
   expect([1, 2, 3, 4, 11, 12, 13, 21, 102].map(ordinal)).toEqual(["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "102nd"]);
 });
 

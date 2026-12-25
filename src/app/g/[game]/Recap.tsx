@@ -10,7 +10,7 @@ import room from "./room.module.css";
 import styles from "./game.module.css";
 
 /** Shown while no auction room is open: where each room stands, and what everyone bought. */
-export function Recap({ state, team, gameId, isAdmin }: { state: RoomState; team: TeamOf; gameId: number; isAdmin: boolean }) {
+export function Recap({ state, team, isAdmin }: { state: RoomState; team: TeamOf; isAdmin: boolean }) {
   const { data, state: loading } = useRpc<Purchase[]>("auction_recap", {});
   const [who, setWho] = useState("");
   const over = state.phase === "season" || state.phase === "trade_window";
@@ -18,8 +18,8 @@ export function Recap({ state, team, gameId, isAdmin }: { state: RoomState; team
   const status = (r: "marquee" | "main") => {
     const x = state.rooms[r];
     if (over) return "Finished";
-    if (!x) return "Not set up yet";
-    return x.left === x.total ? `${x.total} players ready` : x.left ? `Closed for now, ${x.left} left` : "Finished";
+    if (!x) return "Not started";
+    return x.left === x.total ? "Not started" : x.left ? `Closed for now, ${x.left} left` : "Finished";
   };
   const spent = spending(data);
   const most = Math.max(1, ...spent.map((s) => s.total));
@@ -32,7 +32,7 @@ export function Recap({ state, team, gameId, isAdmin }: { state: RoomState; team
       </ul>
       {!data.length && (
         <p className={room.hint}>
-          Nothing has been auctioned yet. {isAdmin ? <a href={`/g/${gameId}/admin`}>Set up the auctions</a> : "The room opens here when the admin starts it."}
+          Nothing has been auctioned yet.{isAdmin ? "" : " The room opens here when the admin starts it."}
         </p>
       )}
       {data.length > 0 && (

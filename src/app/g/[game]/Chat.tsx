@@ -7,12 +7,13 @@ import styles from "./room.module.css";
 type Team = { code: string; colour: string } | null;
 
 /** Chat over the whole screen, with the live player still visible on top. */
-export function Chat({ title, hint, feed, myId, team, live, onClose, onSend }: {
+export function Chat({ title, hint, feed, myId, canSend, team, live, onClose, onSend }: {
   title: string;
   /** Shown under the title and while there are no messages. */
   hint: string;
   feed: FeedItem[];
   myId: string | null;
+  canSend: boolean;
   team: (id: string | null) => Team;
   live: ReactNode;
   onClose: () => void;
@@ -78,7 +79,7 @@ export function Chat({ title, hint, feed, myId, team, live, onClose, onSend }: {
             <div key={x.key} className={styles.message} data-mine={mine}>
               <span className={styles.from}>
                 <i style={{ background: team(x.participant_id)?.colour }} aria-hidden="true" />
-                {mine ? "You" : team(x.participant_id)?.code}
+                {mine ? "You" : team(x.participant_id)?.code ?? "Admin"}
               </span>
               <p>{x.body}</p>
             </div>
@@ -86,7 +87,7 @@ export function Chat({ title, hint, feed, myId, team, live, onClose, onSend }: {
         })}
       </div>
       {problem && <p className={styles.problem} role="alert">{problem}</p>}
-      {myId && <form
+      {canSend && <form
         className={styles.compose}
         onSubmit={(e) => {
           e.preventDefault();

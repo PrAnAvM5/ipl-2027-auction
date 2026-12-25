@@ -36,7 +36,7 @@ export function parsePrice(cell: string): number | null {
   return Math.abs(lakh - Math.round(lakh)) < 1e-6 ? Math.round(lakh) : null;
 }
 
-function viaOf(cell: string): Via | null {
+export function viaOf(cell: string): Via | null {
   const c = plain(cell);
   if (/^(retained|retention|retain)$/.test(c)) return "retained";
   if (/^marquee( set)?$/.test(c)) return "marquee";

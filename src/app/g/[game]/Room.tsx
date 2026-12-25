@@ -12,6 +12,7 @@ import { useChat } from "@/lib/room/useChat";
 import { type Connection, useRoom } from "@/lib/room/useRoom";
 import { useSounds } from "@/lib/room/useSounds";
 import { useView } from "@/lib/room/useView";
+import { AuctionAdmin } from "./AuctionAdmin";
 import { BidDock } from "./BidDock";
 import { BottomBar } from "./BottomBar";
 import { Chat } from "./Chat";
@@ -23,6 +24,7 @@ import { Recap } from "./Recap";
 import { RtmDock } from "./RtmDock";
 import { Rulebook } from "./Rulebook";
 import { Table } from "./Table";
+import { TakeTeam } from "./TakeTeam";
 import { Teams } from "./Teams";
 import game_ from "./game.module.css";
 import styles from "./room.module.css";
@@ -106,13 +108,15 @@ export function Room({ initial, game }: { initial: RoomState; game: GameHeader }
             <li><button type="button" onClick={() => setChat("main")} aria-label={mainChat.unread ? `Main chat, ${mainChat.unread} new` : "Main chat"}><span>Main chat<small>Everyone in {game.name}</small></span>{count(mainChat.unread)}</button></li>
             <li><a href="#rulebook"><span>Rulebook<small>How this game works</small></span></a></li>
             <li><a href="#players"><span>Players<small>Everyone in the IPL, and who owns them</small></span></a></li>
-            {game.is_admin && <li><a href={`/g/${game.id}/admin`}><span>Manage {game.name}<small>Teams, invites, auctions and results</small></span></a></li>}
+            {game.is_admin && <li><a href={`/g/${game.id}/admin`}><span>Manage {game.name}<small>Invites, squads, teams and settings</small></span></a></li>}
             <li><Link href="/" prefetch={false}><span>All games<small>Back to the home page</small></span></Link></li>
           </ul>
           <SignOutButton />
         </section>
       )}
-      {view === "auction" && !room && <Recap state={state} team={team} gameId={game.id} isAdmin={game.is_admin} />}
+      {(view === "auction" || view === "squad") && !myId && <TakeTeam />}
+      {view === "auction" && !room && game.is_admin && <AuctionAdmin state={state} gameId={game.id} gameName={game.name} refresh={refresh} />}
+      {view === "auction" && !room && <Recap key={state.squads.map((s) => s.purse_lakh).join()} state={state} team={team} isAdmin={game.is_admin} />}
       {view === "auction" && room && (
         <>
           <div className={game_.roomHead}>
@@ -121,6 +125,7 @@ export function Room({ initial, game }: { initial: RoomState; game: GameHeader }
           </div>
           {game.is_admin && <HostBar state={state} applyResult={applyResult} refresh={refresh} />}
           <LiveAuction state={state} seconds={seconds} myId={myId} team={team} />
+          {game.is_admin && <AuctionAdmin state={state} gameId={game.id} gameName={game.name} refresh={refresh} />}
         </>
       )}
 
@@ -131,6 +136,7 @@ export function Room({ initial, game }: { initial: RoomState; game: GameHeader }
           hint={chat === "main" ? game.name : "Messages disappear after 6 hours"}
           feed={(chat === "main" ? mainChat : auctionChat).feed}
           myId={myId}
+          canSend={!!myId || game.is_admin}
           team={team}
           live={strip && <div className={styles.strip}>{strip}</div>}
           onClose={() => setChat(null)}
