@@ -4,7 +4,7 @@ import { supabasePublicConfig } from "@/lib/env";
 import { safeNext } from "@/lib/game";
 
 /** Pages that need a signed-in player. Everything else (login, health, auth callbacks) is open. */
-const PROTECTED = ["/g", "/join"];
+const PROTECTED = ["/g", "/join", "/settings"];
 
 /**
  * Runs before each page: refreshes the Supabase session cookie so a player stays signed in

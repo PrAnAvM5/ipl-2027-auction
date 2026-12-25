@@ -1,7 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/browser";
-import styles from "./home.module.css";
+import styles from "./settings.module.css";
 
 const ERRORS: Record<string, string> = {
   wrong_word: "Type DELETE to confirm.",
@@ -9,15 +9,14 @@ const ERRORS: Record<string, string> = {
 };
 
 /** Removes the sign-in and email for good. Squads stay in their games. */
-export function DeleteAccount({ email }: { email: string }) {
+export function DeleteAccount() {
   const [open, setOpen] = useState(false);
   const [word, setWord] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const out = useRef<HTMLFormElement>(null);
   return (
-    <section className={styles.account} aria-label="Your account">
-      <p>Signed in as {email}</p>
+    <section className={styles.delete} aria-label="Delete account">
       <form ref={out} action="/auth/signout" method="post" hidden />
       {!open ? <button type="button" onClick={() => setOpen(true)}>Delete my account</button> : (
         <form onSubmit={async (e) => {

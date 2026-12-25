@@ -1,7 +1,6 @@
-import { SignOutButton } from "@/components/SignOutButton";
+import Link from "next/link";
 import { franchise } from "@/lib/franchises";
 import { type HomeState, ordinal, stageOf } from "@/lib/game";
-import { DeleteAccount } from "./DeleteAccount";
 import { LocalTime } from "./LocalTime";
 import { NewGame } from "./NewGame";
 import styles from "./home.module.css";
@@ -15,7 +14,7 @@ export function HomeView({ home, email }: { home: HomeState; email: string }) {
     <main className={styles.screen}>
       <header>
         <h1>IPL 2027 Auction</h1>
-        <SignOutButton />
+        <Link href="/settings" prefetch={false} className={styles.settings}>Settings</Link>
       </header>
 
       {games.length > 0 && (
@@ -75,7 +74,7 @@ export function HomeView({ home, email }: { home: HomeState; email: string }) {
           </section>
         )
       )}
-      {is_owner ? <NewGame /> : <DeleteAccount email={email} />}
+      {is_owner && <NewGame />}
     </main>
   );
 }
