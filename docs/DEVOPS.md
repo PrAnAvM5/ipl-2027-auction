@@ -107,7 +107,9 @@ the service-role key never leaves the server.
 2. Add the secrets above.
 3. Push to `main` (staging) or tag (production); the workflow applies migrations.
 4. Run `scripts/bootstrap_admin.sql` once in that project's SQL editor.
-5. Log in with that address, add teams to a game, and send its invite link.
+5. Set up Google sign-in: a Web client in Google Cloud whose redirect address is the one shown on Supabase's
+   Google provider page, its ID and secret on that same page, and the site's address under Authentication, URL Configuration.
+6. Log in with that address, take a team, and send the game's invite link.
 
 ## Where the web app's public settings come from
 
