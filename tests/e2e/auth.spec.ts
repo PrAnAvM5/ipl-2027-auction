@@ -29,7 +29,7 @@ test("a player who isn't an admin can't manage the game, even by typing the addr
   await page.getByRole("link", { name: "More" }).click();
   await expect(page.getByRole("button", { name: "Main chat" })).toBeVisible();
   await expect(page.getByRole("link", { name: /Manage/ })).toHaveCount(0);
-  for (const p of ["admin", "admin/results", "admin/season"]) {
+  for (const p of ["admin", "admin/squads", "admin/settings", "admin/season"]) {
     await page.goto(`/g/1/${p}`);
     await expect(page).toHaveURL(/\/g\/1$/);
   }

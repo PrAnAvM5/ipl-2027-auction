@@ -25,7 +25,8 @@ export function serviceRest() {
     async rpc(fn: string, body: object) {
       const res = await fetch(`${url}/rest/v1/rpc/${fn}`, { method: "POST", headers: { ...headers, Prefer: "" }, body: JSON.stringify(body) });
       if (!res.ok) throw new Error(`${fn} ${res.status}: ${await res.text()}`);
-      return res.json();
+      const text = await res.text();
+      return text ? JSON.parse(text) : null;
     },
     async patch(table: string, filter: string, body: object) {
       const res = await fetch(`${url}/rest/v1/${table}?${filter}`, { method: "PATCH", headers, body: JSON.stringify(body) });

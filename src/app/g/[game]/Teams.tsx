@@ -17,6 +17,7 @@ export function Teams({ state, myId, over }: { state: RoomState; myId: string | 
   const squads = [...state.squads].sort((a, b) => Number(b.participant_id === myId) - Number(a.participant_id === myId) || a.franchise_code.localeCompare(b.franchise_code));
   return (
     <section className={styles.panel} aria-label="Teams">
+      {!squads.length && <p className={styles.hint}>No teams yet. They show up here once someone joins or a squad is loaded.</p>}
       <ul className={styles.teams}>
         {squads.map((s) => {
           const f = franchise(s.franchise_code);

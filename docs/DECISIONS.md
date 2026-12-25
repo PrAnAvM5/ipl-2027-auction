@@ -38,6 +38,11 @@ Short records of choices that shape the project. Newest last.
 | 32 | 2026-12-23 | Marquee and main auctions are two rooms, opened in any order, one at a time. RTM exists only in the marquee room | Owner's choice; both rooms spend the same purse | Both open at once |
 | 33 | 2026-12-23 | Each game has a main chat that stays and an auction chat that is deleted after six hours | Owner's choice | One chat |
 | 34 | 2026-12-23 | Friends join with one link per game, pick a free team, and an admin approves | Owner's choice | The admin typing in Gmail addresses |
+| 35 | 2026-12-25 | A new game has all ten teams, the standard rulebook and the marquee list from the start. Teams nobody takes stay hidden | Owner's choice; setting up by hand was slow and confusing | Adding teams one by one |
+| 36 | 2026-12-25 | Retentions, squads and auction results load from one file (JSON or spreadsheet rows). Only teams in the file change, and what the app saves can be loaded again | Owner's choice; an AI can make the file from a list of names | Tapping in each player |
+| 37 | 2026-12-25 | Clearing an auction needs the word YES, keeps retentions, and can be undone, like a file load | Owner's choice; a mistake during a live auction must be recoverable | A two-tap button; no way back |
+| 38 | 2026-12-25 | There is no "start the season" step. The stage follows from what exists, and auctions are run from the Auction page | Owner's choice | A switch an admin has to remember |
+| 39 | 2026-12-25 | An admin without a team can chat, shown as "Admin", and can take a free team to bid | Running a game doesn't mean playing in it | Requiring a team |
 
 ## Staying on free plans
 

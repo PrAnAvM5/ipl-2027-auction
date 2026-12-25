@@ -46,8 +46,10 @@ export async function resetLeague() {
   await db.remove("join_requests", "id=gt.0");
   await db.remove("marquee_players", "game_id=neq.1");
   await db.remove("participants", "game_id=neq.1");
+  await db.remove("squad_backups", "id=gt.0");
   await db.remove("games", "id=gt.2");
   await db.patch("games", "id=gt.0", { invite_code: null });
+  await db.rpc("_default_teams", { p_game: 2 });
   await db.patch("participants", "purse_lakh=gte.0", { purse_lakh: 12000, rtm_cards: 0 });
   await db.patch("game_settings", "game_id=eq.1", { phase: "auction" });
   await db.patch("game_settings", "game_id=eq.2", { phase: "setup" });

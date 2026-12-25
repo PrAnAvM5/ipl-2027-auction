@@ -8,7 +8,7 @@ afterEach(async () => { await g.close(); });
 describe("room_state", () => {
   it("works before anything has been set up", async () => {
     const s = await g.as("DC", `select room_state()`);
-    expect(s).toMatchObject({ lot: null, player: null, set: null, bids: [], next: [], phase: "setup" });
+    expect(s).toMatchObject({ lot: null, player: null, set: null, bids: [], next: [], phase: "auction" });
     expect(s.squads).toHaveLength(10);
     expect(s.limits).toEqual({ min_squad: 18, max_squad: 25, max_overseas: 8 });
     expect(Math.abs(s.server_now - Date.now())).toBeLessThan(5000);

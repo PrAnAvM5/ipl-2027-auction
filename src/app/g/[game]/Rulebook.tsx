@@ -18,7 +18,7 @@ export function Rulebook({ gameId, isAdmin }: { gameId: number; isAdmin: boolean
           )}
         </div>
       )}
-      {isAdmin && <p className={room.hint}><a href={`/g/${gameId}/admin#rulebook`}>Edit the rulebook</a></p>}
+      {isAdmin && <p className={room.hint}><a href={`/g/${gameId}/admin/settings`}>Edit the rulebook</a></p>}
     </section>
   );
 }

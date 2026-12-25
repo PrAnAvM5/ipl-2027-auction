@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function ManagePage({ params }: { params: Promise<{ game: string }> }) {
   const game = await requireGame(params, "admin");
   const supabase = await supabaseServer(game.id);
-  const [admin, rules, players] = await Promise.all([supabase.rpc("admin_game"), supabase.rpc("rulebook"), supabase.rpc("player_list")]);
+  const [admin, players] = await Promise.all([supabase.rpc("admin_game"), supabase.rpc("player_list")]);
   if (!admin.data || !players.data) throw new Error(`Couldn't load the game: ${admin.error?.message ?? players.error?.message}`);
-  return <Manage initial={admin.data as AdminGame} rulebook={(rules.data as string) ?? ""} players={players.data as ListedPlayer[]} />;
+  return <Manage initial={admin.data as AdminGame} players={players.data as ListedPlayer[]} />;
 }
