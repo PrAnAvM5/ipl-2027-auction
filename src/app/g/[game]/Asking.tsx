@@ -1,11 +1,28 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import type { Forecast } from "@/lib/season/forecast";
+import { forecastReminder } from "@/lib/season/trades";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import type { AdminGame } from "./admin/types";
 import styles from "./game.module.css";
 
-/** Tells an admin, on every page of the game, that someone wants to join or leave. */
-export function Asking({ gameId }: { gameId: number }) {
+/** One line at the top of every page of the game for each thing that waits for an answer. */
+export function Asking({ gameId, isAdmin, isOwner, offers }: { gameId: number; isAdmin: boolean; isOwner: boolean; offers: string[] }) {
+  return (
+    <div role="status" className={styles.asks}>
+      {offers.length > 0 && <Line href="#trades" text={offers.length === 1 ? `${offers[0]} offers you a trade` : `You have ${offers.length} trade offers`} go="Look" />}
+      {isAdmin && <People gameId={gameId} />}
+      {isOwner && <OldForecast gameId={gameId} />}
+    </div>
+  );
+}
+
+const Line = ({ href, text, go }: { href: string; text: string; go: string }) => (
+  <a href={href} className={styles.asking}><span>{text}</span><b>{go}</b></a>
+);
+
+/** Someone wants to join or leave. */
+function People({ gameId }: { gameId: number }) {
   const [g, setG] = useState<AdminGame | null>(null);
   const load = useCallback(async () => {
     if (document.visibilityState !== "visible") return;
@@ -26,14 +43,44 @@ export function Asking({ gameId }: { gameId: number }) {
     ...(g?.requests ?? []).map((r) => `${r.display_name} wants to join as ${r.code}`),
     ...(g?.teams ?? []).filter((t) => t.leaving).map((t) => `${t.display_name} (${t.code}) wants to leave`),
   ];
+  return asks.length > 0 && <Line href={`/g/${gameId}/admin`} text={asks.length === 1 ? asks[0] : `${asks.length} people want to join or leave`} go="Answer" />;
+}
+
+/** Every second Monday while matches are played: is the forecast older than that? */
+function OldForecast({ gameId }: { gameId: number }) {
+  const key = `ipl2027.forecast.${gameId}`;
+  const [due, setDue] = useState<{ monday: number; trades: number } | null>(null);
+  useEffect(() => {
+    let current = true;
+    void supabaseBrowser().rpc("forecast_view").then(({ data }: { data: unknown }) => {
+      const f = data as Forecast | null;
+      const monday = f?.playing ? forecastReminder(f.loaded_at, Date.now()) : null;
+      if (!current || !monday) return;
+      try {
+        if (Number(localStorage.getItem(key)) >= monday) return;
+      } catch {
+        // Private browsing: "Later" just doesn't last.
+      }
+      setDue({ monday, trades: f!.trades_since });
+    });
+    return () => {
+      current = false;
+    };
+  }, [key]);
+  if (!due) return null;
+  const later = () => {
+    try {
+      localStorage.setItem(key, String(due.monday));
+    } catch {
+      // See above.
+    }
+    setDue(null);
+  };
   return (
-    <div role="status">
-      {asks.length > 0 && (
-        <a href={`/g/${gameId}/admin`} className={styles.asking}>
-          <span>{asks.length === 1 ? asks[0] : `${asks.length} people want to join or leave`}</span>
-          <b>Answer</b>
-        </a>
-      )}
-    </div>
+    <p className={styles.reminder}>
+      <span>Time to update the forecast{due.trades > 0 ? `: ${due.trades} trade${due.trades === 1 ? "" : "s"} since the last one` : ""}.</span>
+      <a href={`/g/${gameId}/admin/season`}>Update</a>
+      <button type="button" onClick={later}>Later</button>
+    </p>
   );
 }

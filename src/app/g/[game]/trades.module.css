@@ -1,0 +1,30 @@
+.title { margin: 0 0 4px; font-size: 20px; letter-spacing: -0.4px; }
+.title ~ section h3 { margin: 24px 0 10px; font-size: 15px; }
+.main { width: 100%; min-height: 52px; margin-top: 14px; border: none; border-radius: 14px; background: var(--accent); color: var(--on-accent); font-size: 16px; font-weight: 700; }
+.note { margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; border: 1px solid #5a2323; background: #1c0c0c; color: #ffb4b4; font-size: 14px; line-height: 1.45; }
+.note[data-ok="true"] { border-color: #1f4d33; background: #0b1a12; color: #a5e8c1; }
+
+.deal { margin-bottom: 12px; padding: 14px; border: 1px solid var(--line-2); border-radius: 14px; background: var(--surface); display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.deal[data-off="true"] li { color: var(--muted); }
+.deal p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--text-2); }
+.deal p[data-ok="true"] { color: #7fd6a2; }
+.sides { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.sides > div { padding-top: 8px; border-top: 3px solid; min-width: 0; }
+.sides h4 { margin: 0 0 4px; font-size: 13px; font-weight: 500; color: var(--text-2); }
+.sides ul { list-style: none; margin: 0; padding: 0; font-size: 15px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.answer { width: 100%; display: flex; flex-wrap: wrap; gap: 10px; }
+.answer > button { flex: 1; }
+.sure { width: 100%; padding-top: 12px; border-top: 1px solid var(--line-2); display: flex; flex-direction: column; gap: 12px; }
+.danger { min-height: 46px; padding: 0 16px; border: none; border-radius: 12px; background: var(--live); color: #1c0505; font-size: 15px; font-weight: 700; }
+.closed { margin-top: 24px; }
+.closed summary { min-height: 48px; display: flex; align-items: center; font-size: 14px; font-weight: 600; color: var(--text-2); cursor: pointer; }
+
+.form { margin-top: 14px; padding: 16px; border: 1px solid var(--accent); border-radius: 16px; display: flex; flex-direction: column; gap: 18px; }
+.form label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--text-2); }
+.form select, .form input { width: 100%; min-height: 48px; padding: 0 12px; border-radius: 12px; border: 1px solid #333; background: #0d0d0d; color: var(--text); font: inherit; font-size: 16px; }
+.half { margin: 0; padding: 0; border: none; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.half legend { padding: 0; margin-bottom: 10px; font-size: 16px; font-weight: 600; }
+.half p, .sum { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-2); }
+.sum b { color: var(--text); }
+.picked { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.picked li { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 16px; font-weight: 600; }

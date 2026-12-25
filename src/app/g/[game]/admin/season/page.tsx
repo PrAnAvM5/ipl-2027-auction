@@ -2,7 +2,8 @@ import { redirect } from "next/navigation";
 import { requireGame } from "@/lib/me";
 import type { RoomState } from "@/lib/room/types";
 import { supabaseServer } from "@/lib/supabase/server";
-import { LoadFixtures } from "./LoadFixtures";
+import type { Forecast } from "@/lib/season/forecast";
+import { LoadFixtures, type SavedFixtures } from "./LoadFixtures";
 import { LoadForecast } from "./LoadForecast";
 import styles from "../admin.module.css";
 
@@ -13,13 +14,13 @@ export default async function SeasonAdminPage({ params }: { params: Promise<{ ga
   const game = await requireGame(params, "admin");
   if (!game.is_owner) redirect(`/g/${game.id}/admin`);
   const supabase = await supabaseServer(game.id);
-  const [room, forecast] = await Promise.all([supabase.rpc("room_state"), supabase.rpc("forecast_view")]);
-  if (!room.data) throw new Error("Couldn't load the game.");
+  const [room, forecast, fixtures] = await Promise.all([supabase.rpc("room_state"), supabase.rpc("forecast_view"), supabase.rpc("admin_fixtures")]);
+  if (!room.data || !fixtures.data) throw new Error("Couldn't load the game.");
   return (
     <main className={styles.screen}>
-      <a href={`/g/${game.id}/admin/settings`}>Back to settings</a>
-      <LoadFixtures />
-      <LoadForecast teams={(room.data as RoomState).squads.map((s) => s.franchise_code)} loaded={!!forecast.data} />
+      <a href={`/g/${game.id}/admin/settings`}>Back to game settings</a>
+      <LoadFixtures initial={fixtures.data as SavedFixtures} />
+      <LoadForecast teams={(room.data as RoomState).squads.map((s) => s.franchise_code)} initial={forecast.data as Forecast | null} />
     </main>
   );
 }

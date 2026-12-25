@@ -1,8 +1,8 @@
 "use client";
 import { useCallback, useSyncExternalStore } from "react";
 
-export type View = "leaderboard" | "matches" | "auction" | "squad" | "more" | "players" | "rulebook";
-const VIEWS = new Set<string>(["leaderboard", "matches", "auction", "squad", "more", "players", "rulebook"]);
+export type View = "leaderboard" | "matches" | "auction" | "squad" | "more" | "players" | "rulebook" | "trades";
+const VIEWS = new Set<string>(["leaderboard", "matches", "auction", "squad", "more", "players", "rulebook", "trades"]);
 
 function subscribe(cb: () => void) {
   window.addEventListener("hashchange", cb);

@@ -9,13 +9,13 @@ agrees and two bids can never race. See `docs/ARCHITECTURE.md` and `docs/DECISIO
 
 ## Build status
 
-| Phase | Scope | Status |
-| --- | --- | --- |
-| 1. Setup | participants, logins, purses | database done, UI next |
-| 2. Retention + marquee | admin records results | database done, UI next |
-| 3. Auction | sets, bids, timers, pause, RTM, undo, chat | database done, UI next |
-| 4. Trade window | | not started |
-| 5. Live season | Dream11 points, Power Surge, Kill Switch, leaderboard | not started |
+| Part | Status |
+| --- | --- |
+| Auctions, RTM, retentions, chat, games and invites | done |
+| Scoring, Power Surge, Kill Switch, leaderboard, forecast | done |
+| Trades | done |
+| Injury replacements, team-to-team chat, scores on production | next |
+| Releases, trades for money only, Mini Auction | later |
 
 ## Run the tests
 

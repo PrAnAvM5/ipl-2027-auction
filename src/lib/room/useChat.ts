@@ -76,7 +76,7 @@ export function useChat(room: ChatRoom, gameId: number, state: RoomState, myId: 
     async (body: string): Promise<string | null> => {
       const { data, error } = await supabaseBrowser().rpc("send_chat", { p_body: body, p_room: room }).abortSignal(AbortSignal.timeout(8000));
       if (error) return "Not sent. Check your connection and try again.";
-      receive({ id: Number(data), participant_id: myId, body });
+      receive({ id: Number(data), participant_id: myId, body, created_at: new Date().toISOString() });
       return null;
     },
     [myId, receive, room],

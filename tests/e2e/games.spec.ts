@@ -229,7 +229,7 @@ test("the rulebook opens, and an admin can change it", async ({ browser }) => {
 
 test("no page of a game is wider than a phone", async ({ browser }) => {
   const page = await openRoom(browser, "CSK");
-  for (const path of ["/", "/settings", "/g/1#leaderboard", "/g/1#matches", "/g/1#auction", "/g/1#squad", "/g/1#more", "/g/1#rulebook", "/g/1/admin", "/g/2/admin", "/g/2/admin/squads", "/g/2/admin/settings", "/g/2#auction", "/g/2#squad"]) {
+  for (const path of ["/", "/settings", "/g/1#leaderboard", "/g/1#matches", "/g/1#auction", "/g/1#squad", "/g/1#more", "/g/1#rulebook", "/g/1#trades", "/privacy", "/g/1/admin", "/g/1/admin/season", "/g/2/admin", "/g/2/admin/squads", "/g/2/admin/settings", "/g/2#auction", "/g/2#squad"]) {
     await page.goto(path);
     await page.waitForTimeout(300);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), path).toBeLessThanOrEqual(0);

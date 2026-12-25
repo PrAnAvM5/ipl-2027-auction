@@ -24,3 +24,5 @@
 .format summary { min-height: 48px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
 .format button { width: 100%; margin: 12px 0; }
 .format pre { margin: 0 0 14px; padding: 12px; border-radius: 10px; background: #0d0d0d; font: 13px/1.5 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-2); }
+.block { display: flex; flex-direction: column; gap: 14px; }
+.block + .block { margin-top: 12px; padding-top: 24px; border-top: 1px solid var(--line-2); }

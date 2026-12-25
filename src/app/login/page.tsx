@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { Copyright } from "@/components/Copyright";
 import { CricketBall } from "@/components/CricketBall";
 import { appEnv } from "@/lib/env";
 import { LEAGUE_TEAMS } from "@/lib/franchises";
@@ -53,6 +54,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             </div>
           </form>
         )}
+        <Copyright />
       </div>
     </main>
   );

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Copyright } from "@/components/Copyright";
 import { SignOutButton } from "@/components/SignOutButton";
 import type { HomeState } from "@/lib/game";
 import { getUser } from "@/lib/me";
@@ -32,6 +33,7 @@ export default async function Settings() {
         <h2>Delete account</h2>
         {(data as HomeState).is_owner ? <p>You run this app, so your account can’t be deleted here.</p> : <DeleteAccount />}
       </div>
+      <Copyright />
     </main>
   );
 }

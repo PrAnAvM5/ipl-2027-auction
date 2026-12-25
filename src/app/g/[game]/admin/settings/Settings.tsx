@@ -19,7 +19,7 @@ export function Settings({ initial, rulebook, players }: { initial: AdminGame; r
   return (
     <main className={styles.screen}>
       <a href={`/g/${g.id}/admin`}>Back to managing the game</a>
-      <h1>Settings</h1>
+      <h1>Game settings</h1>
       {note && <p className={note.ok ? styles.done : styles.error} role="status">{note.text}</p>}
       <Section title="Name and colour">
         <label className={own.field}>Name<input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} /></label>

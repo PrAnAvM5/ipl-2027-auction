@@ -16,6 +16,13 @@ export interface PlayerForecast {
 export interface Forecast {
   teams: TeamForecast[];
   players: PlayerForecast[] | null;
+  loaded_at: string;
+  /** Trades agreed after this forecast was made. */
+  trades_since: number;
+  /** There is an earlier one to go back to. Main admin only. */
+  previous: boolean;
+  /** A match was played in the last two weeks. */
+  playing: boolean;
 }
 
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
@@ -26,9 +33,10 @@ export function readForecast(text: string, leagueTeams: string[]): { ok: { teams
   try {
     d = JSON.parse(text);
   } catch {
-    return { error: "This isn’t a JSON file. Pick the one ending in .json from the zip." };
+    return { error: "This isn’t complete JSON. Copy the whole text, or pick the file ending in .json." };
   }
-  const board = d?.scenarios?.base?.leaderboard;
+  // The projection file, or the shorter file this app saves itself.
+  const board = d?.scenarios?.base?.leaderboard ?? d?.teams;
   if (!Array.isArray(board) || !Array.isArray(d.players)) return { error: "This file has no team and player projections in it." };
   const good = (x: Record<string, unknown>) => leagueTeams.includes(x.team as string) && isNum(x.mean) && isNum(x.p10) && isNum(x.p90);
   if (board.length !== leagueTeams.length || !board.every((t) => good(t) && isNum(t.p_first)) || new Set(board.map((t) => t.team)).size !== board.length)

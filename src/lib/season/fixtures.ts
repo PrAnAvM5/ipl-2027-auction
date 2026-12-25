@@ -65,3 +65,13 @@ export function parseFixtures(text: string): { rows: Fixture[]; problems: { line
   });
   return { rows, problems };
 }
+
+/** The same list as text, one match per line, in the form parseFixtures reads. */
+export function writeFixtures(rows: { match_no: number; home: string; away: string; starts_at: string; venue: string | null }[]): string {
+  return rows.map((r) => {
+    const d = new Date(r.starts_at);
+    const part = (o: Intl.DateTimeFormatOptions) => d.toLocaleString("en-GB", { ...o, timeZone: "Asia/Kolkata" });
+    const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+    return [r.match_no, `${part({ day: "numeric" })} ${part({ month: "short" })} ${part({ year: "numeric" })}`, time, `${r.home} v ${r.away}`, r.venue?.replace(/[,;|]+/g, " ")].filter(Boolean).join(", ");
+  }).join("\n");
+}

@@ -68,3 +68,4 @@
 .unlinked p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-2); }
 .unlinked div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
 .source { margin: 16px 18px 0; font-size: 12px; color: var(--muted); }
+.title { margin: 10px 0 0; font-size: 18px; letter-spacing: -0.3px; }

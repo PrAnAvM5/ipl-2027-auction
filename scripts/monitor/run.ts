@@ -24,7 +24,33 @@ function preflight(url: string, origin: string): Promise<{ status: number; allow
   });
 }
 
+/** With only the site's address, ask the site itself: its health page makes a round trip to the database. */
+async function viaApp(url: string): Promise<number> {
+  const problems: string[] = [];
+  try {
+    const call = async () => {
+      const res = await fetch(new URL("/api/health", url), { signal: AbortSignal.timeout(15_000) });
+      return (await res.json()) as { db: string; dbMs?: number; health?: HealthReport; error?: string };
+    };
+    await call(); // the first one may have to wake the site up
+    const answers = [];
+    for (let i = 0; i < WARM_CALLS; i++) answers.push(await call());
+    const last = answers.at(-1)!;
+    if (last.db !== "ok" || !last.health) problems.push(`The site can't reach its database: ${last.db} ${last.error ?? ""}`);
+    else {
+      const ms = Math.min(...answers.map((a) => a.dbMs ?? Infinity));
+      console.log(`Site and database OK, best ${ms} ms:`, JSON.stringify(last.health));
+      problems.push(...evaluate(last.health, ms, Date.now()));
+    }
+  } catch (e) {
+    problems.push(`Site unreachable: ${(e as Error).message}`);
+  }
+  if (problems.length) console.log("PROBLEMS:\n- " + problems.join("\n- "));
+  return problems.length ? 1 : 0;
+}
+
 async function main(): Promise<number> {
+  if (APP_URL && !SUPABASE_ANON_KEY) return viaApp(APP_URL);
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
     console.log("Monitor not configured for this environment yet (SUPABASE_URL / SUPABASE_ANON_KEY missing). Skipping.");
     return 0;

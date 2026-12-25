@@ -47,6 +47,12 @@ Short records of choices that shape the project. Newest last.
 | 41 | 2026-12-26 | Anyone but the app's owner can delete their account at once by typing DELETE. Email, name and sign-in go, squads stay | People must be able to take their data back without asking | Waiting for an admin |
 | 42 | 2026-12-26 | Google always asks which account to use | Switching accounts should be easy, also for testing | Google silently reusing the last one |
 | 43 | 2026-12-26 | Signing out, privacy and deleting an account are on a Settings page, one tap from the home page | Owner's choice; a delete button doesn't belong next to the games | At the bottom of the home page |
+| 44 | 2026-12-26 | Trades are player for player, uneven if both like, with money from one side if agreed. The app moves only what the two teams agreed on. No squad minimum; 25 players and 8 overseas stay the maximum | Owner's choice | Moving the price difference by itself |
+| 45 | 2026-12-26 | Squads change when a trade is accepted; points switch on Monday, through the ownership dates | Rulebook; stops swapping a player before every match | Points from the next match |
+| 46 | 2026-12-26 | Open offers are visible to the two teams only, not to admins, who also play. Agreed trades are visible to all | Fairness | Admins see every offer |
+| 47 | 2026-12-26 | Every offer, answer and reversal is a row in trade_log with the person and the time. An admin's reversal restores squads and money, never points already earned | A trade must be checkable afterwards; loading squads can't undo one | Fixing it with a squad file |
+| 48 | 2026-12-26 | Before the first match the leaderboard shows the forecast on top | Owner's choice; everyone is level on 0 | One combined list |
+| 49 | 2026-12-26 | The live site is monitored through its own health page, which needs no key | Fewer settings to keep | A copy of the public key in the repository variables |
 
 ## Staying on free plans
 

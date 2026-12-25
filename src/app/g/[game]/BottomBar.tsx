@@ -8,7 +8,7 @@ const ITEMS: { view: View; label: string; icon: string }[] = [
   { view: "squad", label: "Squad", icon: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M3.5 19c.4-3 2.5-4.8 5.500-4.800s5.100 1.800 5.500 4.800M16 5.200a3 3 0 0 1 0 5.600M17.500 14.600c1.800.7 2.800 2.200 3 4.400" },
   { view: "more", label: "More", icon: "M6 12h.01M12 12h.01M18 12h.01" },
 ];
-const UNDER_MORE = new Set<View>(["players", "rulebook"]);
+const UNDER_MORE = new Set<View>(["players", "rulebook", "trades"]);
 
 export function BottomBar({ view, live, unread }: { view: View; live: boolean; unread: number }) {
   const here = UNDER_MORE.has(view) ? "more" : view;

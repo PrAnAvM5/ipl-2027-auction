@@ -19,7 +19,10 @@ export function Table({ myId, team }: { myId: string | null; team: TeamOf }) {
   const started = board.matches_done > 0;
   return (
     <>
+      {/* Before the first match everyone is level, so the forecast says more than the table. */}
+      {!started && <ForecastPanel started={false} />}
       <section className={room.panel} aria-label="Leaderboard">
+        {!started && <h2 className={styles.title}>Points so far</h2>}
         <p className={room.hint}>
           {started ? `After ${board.matches_done} match${board.matches_done === 1 ? "" : "es"}. Latest points are from ${day(board.last_day!)}.` : "No matches played yet, so everyone starts on 0."}
         </p>
@@ -45,7 +48,7 @@ export function Table({ myId, team }: { myId: string | null; team: TeamOf }) {
           })}
         </ul>
       </section>
-      <ForecastPanel started={started} />
+      {started && <ForecastPanel started />}
       {started && <p className={styles.source}>Match data from <a href="https://cricsheet.org">Cricsheet</a>, usually a day or two after a match.</p>}
     </>
   );
@@ -84,7 +87,7 @@ function ForecastPanel({ started }: { started: boolean }) {
   return (
     <details className={styles.forecast} open={!started}>
       <summary>Pre-season forecast</summary>
-      <p className={room.hint}>Estimates for the 14 league matches, made before the season. The bar shows the likely range and the mark shows the average.</p>
+      <p className={room.hint}>Estimates for the 14 league matches, made before the season. The bar shows the likely range and the mark shows the average.{data.trades_since > 0 && ` Made before the last ${data.trades_since === 1 ? "trade" : `${data.trades_since} trades`}.`}</p>
       <ul>
         {teams.map((t) => (
           <li key={t.team}>

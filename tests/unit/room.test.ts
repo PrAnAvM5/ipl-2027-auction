@@ -9,7 +9,7 @@ const lot = (over: Partial<Lot> = {}): Lot => ({
 });
 const room = (over: Partial<RoomState> = {}): RoomState => ({
   server_now: 0, phase: "auction", limits: { min_squad: 18, max_squad: 25, max_overseas: 8 }, lot: lot(), player: null, set: null,
-  bids: [], next: [], last_chat: { main: 0, auction: 0 }, open_room: "main", rooms: {}, steps: [], default_timer: 30, undo: null,
+  bids: [], next: [], last_chat: { main: 0, auction: 0 }, trades: 0, open_room: "main", rooms: {}, steps: [], default_timer: 30, undo: null,
   squads: ["a", "b"].map((id) => ({ participant_id: id, display_name: id, franchise_code: id, purse_lakh: 12000, squad_count: 0, overseas_count: 0 })),
   ...over,
 });

@@ -28,7 +28,8 @@ jobs:
     # No `environment:` here on purpose: production's protection rules (tags
     # only, approval) are for deploys. The monitor only needs public values, so
     # it reads repository variables: STAGING_* and PROD_* SUPABASE_URL,
-    # SUPABASE_ANON_KEY and APP_URL. Missing values mean "skip".
+    # SUPABASE_ANON_KEY and APP_URL. With APP_URL alone it asks the site itself.
+    # No values at all mean "skip".
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

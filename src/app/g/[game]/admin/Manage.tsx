@@ -10,7 +10,7 @@ import { type Run, useAdminGame } from "./useAdmin";
 import styles from "./admin.module.css";
 import own from "./manage.module.css";
 
-/** People and squads. Auctions are run on the Auction page; everything rarely needed is under Settings. */
+/** People and squads. Auctions are run on the Auction page; everything rarely needed is under Game settings. */
 export function Manage({ initial, players }: { initial: AdminGame; players: ListedPlayer[] }) {
   const { g, list, run, busy, note, setNote } = useAdminGame(initial, players);
   return (
@@ -30,9 +30,9 @@ export function Manage({ initial, players }: { initial: AdminGame; players: List
         </div>
       </Section>
       <Teams g={g} run={run} busy={busy} players={list} />
-      <Section title="Settings">
+      <Section title="Game settings">
         <p>Rulebook, name, colour and the marquee list{g.is_owner ? ", plus fixtures and forecast" : ""}. You can leave all of it as it is.</p>
-        <a className={own.button} href={`/g/${g.id}/admin/settings`}>Open settings</a>
+        <a className={own.button} href={`/g/${g.id}/admin/settings`}>Open game settings</a>
       </Section>
     </main>
   );

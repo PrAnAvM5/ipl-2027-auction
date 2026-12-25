@@ -64,3 +64,7 @@
 .leave p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--text-2); }
 .asking { margin: 0 18px 14px; padding: 10px 14px; min-height: 48px; border-radius: 14px; background: var(--accent); color: var(--on-accent); display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 15px; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
 .asking b { flex: none; text-decoration: underline; }
+.asks { display: flex; flex-direction: column; }
+.reminder { margin: 0 18px 14px; padding: 6px 6px 6px 14px; border-radius: 14px; border: 1px solid var(--accent); display: flex; align-items: center; gap: 4px; font-size: 14px; line-height: 1.4; }
+.reminder span { flex: 1; }
+.reminder a, .reminder button { min-height: 44px; padding: 0 10px; display: flex; align-items: center; border: none; background: none; color: var(--accent); font-size: 14px; font-weight: 600; }
