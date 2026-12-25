@@ -46,6 +46,7 @@ Short records of choices that shape the project. Newest last.
 | 40 | 2026-12-26 | Leaving a game needs an admin's yes. The team keeps its squad and becomes free | Owner's choice; nobody should drop out of an auction by accident | Leaving at once |
 | 41 | 2026-12-26 | Anyone but the app's owner can delete their account at once by typing DELETE. Email, name and sign-in go, squads stay | People must be able to take their data back without asking | Waiting for an admin |
 | 42 | 2026-12-26 | Google always asks which account to use | Switching accounts should be easy, also for testing | Google silently reusing the last one |
+| 43 | 2026-12-26 | Signing out, privacy and deleting an account are on a Settings page, one tap from the home page | Owner's choice; a delete button doesn't belong next to the games | At the bottom of the home page |
 
 ## Staying on free plans
 

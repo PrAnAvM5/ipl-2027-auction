@@ -223,7 +223,7 @@ test("the rulebook opens, and an admin can change it", async ({ browser }) => {
 
 test("no page of a game is wider than a phone", async ({ browser }) => {
   const page = await openRoom(browser, "CSK");
-  for (const path of ["/", "/g/1#leaderboard", "/g/1#matches", "/g/1#auction", "/g/1#squad", "/g/1#more", "/g/1#rulebook", "/g/1/admin", "/g/2/admin", "/g/2/admin/squads", "/g/2/admin/settings", "/g/2#auction", "/g/2#squad"]) {
+  for (const path of ["/", "/settings", "/g/1#leaderboard", "/g/1#matches", "/g/1#auction", "/g/1#squad", "/g/1#more", "/g/1#rulebook", "/g/1/admin", "/g/2/admin", "/g/2/admin/squads", "/g/2/admin/settings", "/g/2#auction", "/g/2#squad"]) {
     await page.goto(path);
     await page.waitForTimeout(300);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), path).toBeLessThanOrEqual(0);
@@ -247,9 +247,11 @@ test("leaving needs a yes, and an account can be deleted for good", async ({ bro
     await expect(admin.getByRole("status")).toContainText("stays in the game");
 
     await page.goto("/");
+    await page.getByRole("link", { name: "Settings" }).click();
+    await expect(page.getByText(`Signed in as ${me.email}`)).toBeVisible();
     await page.getByRole("button", { name: "Delete my account" }).click();
     await page.getByRole("button", { name: "Delete for good" }).click();
-    await expect(page.getByRole("region", { name: "Your account" }).getByRole("alert")).toHaveText("Type DELETE to confirm.");
+    await expect(page.getByRole("region", { name: "Delete account" }).getByRole("alert")).toHaveText("Type DELETE to confirm.");
     await page.getByLabel("Type DELETE to confirm").fill("delete");
     await page.getByRole("button", { name: "Delete for good" }).click();
     await expect(page).toHaveURL(/\/login$/);
