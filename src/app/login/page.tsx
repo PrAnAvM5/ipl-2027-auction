@@ -39,7 +39,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <div className={styles.actions}>
         {error && ERRORS[error] && <p className={styles.error} role="alert">{ERRORS[error]}</p>}
         <GoogleButton />
-        <p className={styles.note}>New here? Open the invite link from your admin first.</p>
+        <p className={styles.note}>New here? Open the invite link from your admin first. <a href="/privacy">Privacy</a></p>
         {showTest && (
           <form className={styles.test} action="/api/test-login" method="post" aria-label="Test teams">
             <div className={styles.testHead}><span>Staging only: sign in as a test team</span></div>
