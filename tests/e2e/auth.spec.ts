@@ -61,7 +61,7 @@ test("someone without a game is told how to get in", async ({ page }) => {
   try {
     await signInAs(page, "RR");
     await expect(page.getByRole("heading", { name: "You’re not in a game yet" })).toBeVisible();
-    await expect(page.getByText("rr@ipl2027.test")).toBeVisible();
+    await expect(page.getByText("You’re signed in as rr@ipl2027.test")).toBeVisible();
     await page.goto("/g/1");
     await expect(page.getByRole("heading", { name: "You’re not in a game yet" })).toBeVisible();
   } finally {
