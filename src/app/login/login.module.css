@@ -12,6 +12,7 @@
 .google { min-height: 56px; border-radius: 14px; border: none; background: var(--text); color: #000; font-size: 16px; font-weight: 600; }
 .google:disabled { opacity: 0.6; }
 .note { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); text-align: center; }
+.note a { display: inline-block; padding: 12px 6px; margin: -12px 0; color: var(--text); }
 .error { margin: 0; padding: 12px 14px; border-radius: 12px; border: 1px solid #5a2323; background: #1c0c0c; color: #ffb4b4; font-size: 14px; line-height: 1.45; }
 .test { border-top: 1px dashed var(--line-2); padding-top: 16px; display: flex; flex-direction: column; gap: 10px; }
 .testHead { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }

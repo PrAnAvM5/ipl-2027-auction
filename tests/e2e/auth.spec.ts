@@ -13,6 +13,14 @@ test("sign-in page offers Google and, off production, the eight test teams", asy
   expect(errors).toEqual([]);
 });
 
+test("the privacy page is open to everyone", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByRole("link", { name: "Privacy" }).click();
+  await expect(page).toHaveURL(/\/privacy$/);
+  await expect(page.getByRole("heading", { name: "Privacy", exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
 test("an admin signs in, sees their game on the home page, opens it, and can manage it", async ({ page }) => {
   await signInAs(page, "SRH");
   await expect(page.getByRole("region", { name: "Your games" }).getByRole("listitem")).toHaveCount(1);
