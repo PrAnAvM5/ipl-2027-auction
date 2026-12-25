@@ -10,6 +10,8 @@ import { isRtm } from "@/lib/room/rtm";
 import type { RoomState } from "@/lib/room/types";
 import { useChat } from "@/lib/room/useChat";
 import { type Connection, useRoom } from "@/lib/room/useRoom";
+import type { TradesView } from "@/lib/season/trades";
+import { useRpc } from "@/lib/season/useRpc";
 import { useSounds } from "@/lib/room/useSounds";
 import { useView } from "@/lib/room/useView";
 import { Asking } from "./Asking";
@@ -28,6 +30,7 @@ import { Rulebook } from "./Rulebook";
 import { Table } from "./Table";
 import { TakeTeam } from "./TakeTeam";
 import { Teams } from "./Teams";
+import { Trades } from "./Trades";
 import game_ from "./game.module.css";
 import styles from "./room.module.css";
 
@@ -66,6 +69,8 @@ export function Room({ initial, game }: { initial: RoomState; game: GameHeader }
       <strong>{lot.status === "paused" ? "Paused" : seconds === null ? "–" : `${seconds}s`}</strong>
     </>
   );
+  const { data: trades, reload: reloadTrades } = useRpc<TradesView>("trades_view", {}, state.trades);
+  const offers = (trades?.trades ?? []).filter((t) => t.status === "open" && t.to_id === myId).map((t) => team(t.from_id)?.code ?? "A team");
   const count = (n: number) => (n > 0 ? <b className={game_.count}>{n > 99 ? "99+" : n}</b> : null);
 
   return (
@@ -98,17 +103,19 @@ export function Room({ initial, game }: { initial: RoomState; game: GameHeader }
         </div>
       </header>
 
-      {game.is_admin && <Asking gameId={game.id} />}
+      <Asking gameId={game.id} isAdmin={game.is_admin} isOwner={game.is_owner} offers={view === "trades" ? [] : offers} />
       {view !== "auction" && strip && <a href="#auction" className={styles.strip} aria-label="Back to the auction">{strip}</a>}
       {view === "leaderboard" && <Table myId={myId} team={team} />}
       {view === "matches" && <Matches myId={myId} isAdmin={game.is_admin} isOwner={game.is_owner} team={team} changeKey={state.last_chat.main} />}
       {view === "squad" && <Teams state={state} myId={myId} over={season} />}
+      {view === "trades" && <Trades view={trades} state={state} myId={myId} isAdmin={game.is_admin} team={team} reload={() => { reloadTrades(); void refresh(); }} />}
       {view === "players" && <Players changeKey={`${lot?.id}:${lot?.status}`} team={team} />}
       {view === "rulebook" && <Rulebook gameId={game.id} isAdmin={game.is_admin} />}
       {view === "more" && (
         <section className={styles.panel} aria-label="More">
           <ul className={game_.more}>
             <li><button type="button" onClick={() => setChat("main")} aria-label={mainChat.unread ? `Main chat, ${mainChat.unread} new` : "Main chat"}><span>Main chat<small>Everyone in {game.name}</small></span>{count(mainChat.unread)}</button></li>
+            <li><a href="#trades"><span>Trades<small>Offer a trade, or see every trade so far</small></span>{count(offers.length)}</a></li>
             <li><a href="#rulebook"><span>Rulebook<small>How this game works</small></span></a></li>
             <li><a href="#players"><span>Players<small>Everyone in the IPL, and who owns them</small></span></a></li>
             {game.is_admin && <li><a href={`/g/${game.id}/admin`}><span>Manage {game.name}<small>Invites, squads, teams and settings</small></span></a></li>}

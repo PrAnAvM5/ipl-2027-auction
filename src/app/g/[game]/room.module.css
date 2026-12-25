@@ -155,3 +155,5 @@
 .choice button, .keep { min-height: 54px; border-radius: 14px; border: 1px solid #333; background: #0d0d0d; color: var(--text); font-size: 15px; font-weight: 700; }
 .choice .yes { border: none; background: var(--accent); color: var(--on-accent); }
 .chatHead h2 small { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: var(--muted); }
+.from time, .note time { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.note time { margin-left: 6px; }

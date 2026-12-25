@@ -33,9 +33,16 @@ test("a match from fixture to table: Power Surge, Kill Switch, scores, a correct
   await expect(admin.getByRole("region", { name: "Leaderboard" })).toContainText("everyone starts on 0");
   await admin.goto("/g/1/admin/season");
   const day = inDays(3);
-  await admin.getByLabel("Fixtures").fill(`1, ${day}, 7:30 PM, RCB v SRH, Bengaluru\n2, ${inDays(4)}, 7:30 PM, CSK v MI`);
+  await admin.getByRole("textbox", { name: "Fixtures" }).fill(`1, ${day}, 7:30 PM, RCB v SRH, Bengaluru\n2, ${inDays(4)}, 7:30 PM, CSK v MI`);
   await admin.getByRole("button", { name: "Save 2 matches" }).click();
   await expect(admin.getByRole("status")).toHaveText("2 matches saved.");
+  await expect(admin.getByText("2 coming matches saved.")).toBeVisible();
+  await admin.getByRole("button", { name: "Undo the last load" }).click();
+  await admin.getByRole("button", { name: "Tap again to confirm" }).click();
+  await expect(admin.getByText("No coming matches saved.")).toBeVisible();
+  await admin.getByRole("button", { name: "Undo the last load" }).click(); // and back again
+  await admin.getByRole("button", { name: "Tap again to confirm" }).click();
+  await expect(admin.getByText("2 coming matches saved.")).toBeVisible();
   await admin.goto("/g/1#matches");
 
   const rr = await openRoom(browser, "RR");
@@ -116,9 +123,15 @@ test("friends see the team forecast; only CSK sees the players", async ({ browse
   const csk = await openRoom(browser, "CSK");
   await csk.goto("/g/1/admin/season");
   await csk.getByLabel("Forecast file").setInputFiles({ name: "wrong.json", mimeType: "application/json", buffer: Buffer.from("{}") });
-  await expect(csk.getByRole("status")).toContainText("no team and player projections");
-  await csk.getByLabel("Forecast file").setInputFiles({ name: "f.json", mimeType: "application/json", buffer: Buffer.from(file) });
+  await expect(csk.getByRole("region", { name: "Forecast" }).getByRole("alert")).toContainText("no team and player projections");
+  await csk.getByLabel("Forecast text").fill(file); // pasting works too
+  await csk.getByRole("button", { name: "Save the forecast (8 teams, 1 players)" }).click();
   await expect(csk.getByRole("status")).toHaveText("Forecast saved: 8 teams, 1 players.");
+  // What the app saves can be loaded again.
+  const saved = csk.waitForEvent("download");
+  await csk.getByRole("button", { name: "Save forecast to a file" }).click();
+  await csk.getByLabel("Forecast file").setInputFiles(await (await saved).path());
+  await expect(csk.getByRole("button", { name: "Save the forecast (8 teams, 1 players)" })).toBeVisible();
   await csk.goto("/g/1");
   await expect(csk.getByText("34%", { exact: true })).toBeVisible();
   await csk.getByLabel("Player forecast").getByLabel("Team").selectOption("RR");

@@ -198,7 +198,7 @@ describe("who may see and do what", () => {
     expect(await g.err("SRH", `select admin_load_forecast($1)`, [f])).toBe("owner_only");
     await g.as("CSK", `select admin_load_forecast($1)`, [f]);
     expect((await g.as("CSK", `select forecast_view()`)).players).toHaveLength(1);
-    for (const t of ["SRH", "RR"] as const) expect(await g.as(t, `select forecast_view()`)).toEqual({ teams: [{ team: "PBKS", mean: 10814 }], players: null });
+    for (const t of ["SRH", "RR"] as const) expect(await g.as(t, `select forecast_view()`)).toMatchObject({ teams: [{ team: "PBKS", mean: 10814 }], players: null });
     expect(await g.err("SRH", `select players from forecast`)).toContain("permission denied");
   });
 

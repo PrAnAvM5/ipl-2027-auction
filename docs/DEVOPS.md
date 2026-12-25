@@ -95,7 +95,7 @@ Variables (per environment): `SUPABASE_URL`, `SUPABASE_ANON_KEY` (public by desi
 Repository variables for the monitor (Settings, Secrets and variables, Actions,
 Variables tab), because it must not go through production's deploy protection:
 `STAGING_SUPABASE_URL`, `STAGING_SUPABASE_ANON_KEY`, `STAGING_APP_URL`,
-`PROD_SUPABASE_URL`, `PROD_SUPABASE_ANON_KEY`, `PROD_APP_URL`. Add the PROD ones
+`PROD_APP_URL` (alone it is enough: the monitor then asks the site itself). Add it
 after the first production release; until then the monitor skips production.
 
 Never commit `.env` files. The Supabase anon key is safe in the browser;

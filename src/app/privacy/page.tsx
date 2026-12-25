@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Copyright } from "@/components/Copyright";
 import styles from "./privacy.module.css";
 
 export const metadata: Metadata = { title: "Privacy, IPL 2027 Auction" };
@@ -37,6 +38,7 @@ export default function Privacy() {
 
       <h2>Questions</h2>
       <p>Ask the admin who invited you, or write to the support email shown on Google’s sign-in screen.</p>
+      <Copyright />
     </main>
   );
 }

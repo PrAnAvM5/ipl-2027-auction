@@ -2,6 +2,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { crore } from "@/lib/money";
 import { type FeedItem, isMessage } from "@/lib/room/chat";
+import { shortTime } from "@/lib/when";
 import styles from "./room.module.css";
 
 type Team = { code: string; colour: string } | null;
@@ -72,6 +73,7 @@ export function Chat({ title, hint, feed, myId, canSend, team, live, onClose, on
             return (
               <p key={x.key} className={styles.note}>
                 {x.sold_to ? `${x.player} sold to ${team(x.sold_to)?.code} for ₹${crore(x.sold_lakh ?? 0)} Cr` : `${x.player} unsold`}
+                {x.created_at && <time dateTime={x.created_at}>{shortTime(x.created_at)}</time>}
               </p>
             );
           const mine = x.participant_id === myId;
@@ -80,6 +82,7 @@ export function Chat({ title, hint, feed, myId, canSend, team, live, onClose, on
               <span className={styles.from}>
                 <i style={{ background: team(x.participant_id)?.colour }} aria-hidden="true" />
                 {mine ? "You" : team(x.participant_id)?.code ?? "Admin"}
+                {x.created_at && <time dateTime={x.created_at}>{shortTime(x.created_at)}</time>}
               </span>
               <p>{x.body}</p>
             </div>

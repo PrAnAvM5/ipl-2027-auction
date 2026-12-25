@@ -36,7 +36,7 @@ export function Teams({ state, myId, over }: { state: RoomState; myId: string | 
                 </span>
                 <strong>₹{crore(s.purse_lakh)}</strong>
               </button>
-              {isOpen && <SquadList squad={s} min={limits.min_squad} />}
+              {isOpen && <SquadList squad={s} min={limits.min_squad} changeKey={state.trades} />}
             </li>
           );
         })}
@@ -59,7 +59,7 @@ interface Owned {
   acquired_via: string;
 }
 
-function SquadList({ squad, min }: { squad: Squad; min: number }) {
+function SquadList({ squad, min, changeKey }: { squad: Squad; min: number; changeKey: number }) {
   const [players, setPlayers] = useState<Owned[] | null>(null);
   const [failed, setFailed] = useState(false);
   // Read again whenever this team buys or loses someone.
@@ -78,7 +78,7 @@ function SquadList({ squad, min }: { squad: Squad; min: number }) {
     return () => {
       current = false;
     };
-  }, [squad.participant_id, squad.squad_count, squad.purse_lakh]);
+  }, [squad.participant_id, squad.squad_count, squad.purse_lakh, changeKey]);
 
   if (!players) return <p className={styles.hint}>{failed ? "Couldn’t load this squad. Close it and try again." : "Loading…"}</p>;
   if (!players.length) return <p className={styles.hint}>No players yet.</p>;
