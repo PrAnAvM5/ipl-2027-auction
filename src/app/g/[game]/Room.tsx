@@ -12,6 +12,7 @@ import { useChat } from "@/lib/room/useChat";
 import { type Connection, useRoom } from "@/lib/room/useRoom";
 import { useSounds } from "@/lib/room/useSounds";
 import { useView } from "@/lib/room/useView";
+import { Asking } from "./Asking";
 import { AuctionAdmin } from "./AuctionAdmin";
 import { BidDock } from "./BidDock";
 import { BottomBar } from "./BottomBar";
@@ -97,6 +98,7 @@ export function Room({ initial, game }: { initial: RoomState; game: GameHeader }
         </div>
       </header>
 
+      {game.is_admin && <Asking gameId={game.id} />}
       {view !== "auction" && strip && <a href="#auction" className={styles.strip} aria-label="Back to the auction">{strip}</a>}
       {view === "leaderboard" && <Table myId={myId} team={team} />}
       {view === "matches" && <Matches myId={myId} isAdmin={game.is_admin} isOwner={game.is_owner} team={team} changeKey={state.last_chat.main} />}
