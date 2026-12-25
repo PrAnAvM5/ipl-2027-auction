@@ -175,7 +175,7 @@ test("an admin without a team can chat, and picks a team to bid", async ({ brows
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByRole("log")).toContainText("starting now");
   await page.getByRole("button", { name: "Close" }).click();
-  await page.getByLabel("Your team").selectOption({ label: "Chennai Super Kings" });
+  await page.getByRole("combobox", { name: "Your team" }).selectOption({ label: "Chennai Super Kings" });
   await page.getByRole("button", { name: "Play as this team" }).click();
   await expect(page.getByRole("region", { name: "Pick your team" })).toHaveCount(0);
   await page.getByRole("button", { name: /^Start / }).click();

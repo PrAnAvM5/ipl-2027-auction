@@ -9,6 +9,7 @@ test.beforeEach(resetLeague);
 test.afterAll(resetLeague);
 
 test("an admin pastes the auction result, fixes a mistake, saves, and everyone sees the squads", async ({ browser }) => {
+  await serviceRest()!.patch("auction_state", "game_id=eq.1", { open_room: null }); // held somewhere else
   const other = await openRoom(browser, "KKR");
   const page = await openRoom(browser, "SRH"); // the second admin
   const errors = watchErrors(page);
