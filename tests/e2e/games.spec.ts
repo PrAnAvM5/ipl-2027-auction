@@ -45,10 +45,16 @@ test("Game 2 to its first friend without any setup: invite link, sign in, ask, l
   await friend.goto("/g/2"); // not yet
   await expect(friend.getByText("You asked to join Game 2 as GT.")).toBeVisible();
 
-  await admin.goto("/");
-  await admin.getByRole("link", { name: "1 person wants to join" }).click();
+  // The admin sees it inside the game too, and an open home page catches up when they come back to it.
+  const home = await admin.context().newPage();
+  await home.goto("/");
+  await expect(home.getByRole("link", { name: "1 person wants to join" })).toBeVisible();
+  await admin.goto("/g/2");
+  await admin.getByRole("link", { name: /Arjun wants to join as GT/ }).click();
   await admin.getByRole("button", { name: "Let Arjun in" }).click();
   await expect(admin.getByRole("status")).toHaveText("Arjun now has GT.");
+  await home.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); // coming back to the page
+  await expect(home.getByRole("link", { name: "1 person wants to join" })).toHaveCount(0);
   await friend.goto("/");
   await friend.getByRole("link", { name: /Game 2/ }).click();
   await expect(friend.getByText("Gujarat Titans")).toBeVisible();

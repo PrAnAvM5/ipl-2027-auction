@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { KeepFresh } from "@/components/KeepFresh";
 import { franchise } from "@/lib/franchises";
 import { type HomeState, ordinal, stageOf } from "@/lib/game";
 import { LocalTime } from "./LocalTime";
@@ -12,6 +13,7 @@ export function HomeView({ home, email }: { home: HomeState; email: string }) {
 
   return (
     <main className={styles.screen}>
+      <KeepFresh />
       <header>
         <h1>IPL 2027 Auction</h1>
         <Link href="/settings" prefetch={false} className={styles.settings}>Settings</Link>
