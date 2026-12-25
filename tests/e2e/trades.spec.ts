@@ -45,7 +45,7 @@ test("two players for one plus money: offered, seen by nobody else, accepted, ev
   await rr.getByRole("button", { name: "Send the offer" }).click();
   await expect(rr.locator("p[role=alert]")).toContainText("GT has only ₹106 Cr left.");
   await rr.getByLabel(/^Money too/).fill("2.5");
-  await expect(rr.getByText(/^You give/)).toHaveText("You give Abhishek Sharma + Virat Kohli and get Rajat Patidar + ₹2.5 Cr.");
+  await expect(rr.getByText(/^You give .+ and get/)).toHaveText("You give Abhishek Sharma + Virat Kohli and get Rajat Patidar + ₹2.5 Cr.");
   await rr.getByRole("button", { name: "Send the offer" }).click();
   await expect(rr.getByRole("region", { name: "Your offers" })).toContainText("Waiting for GT");
 
