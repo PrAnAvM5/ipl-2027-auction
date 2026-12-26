@@ -53,5 +53,7 @@ test("an admin pastes the auction result, fixes a mistake, saves, and everyone s
   await other.goto("/g/1#players");
   await other.getByLabel("Status").selectOption("sold");
   await expect(other.getByText("20 players")).toBeVisible();
+  await other.getByLabel("Status").selectOption("unsold"); // held elsewhere, so everyone else went unsold
+  await expect(other.getByText("229 players")).toBeVisible();
   expect(errors).toEqual([]);
 });

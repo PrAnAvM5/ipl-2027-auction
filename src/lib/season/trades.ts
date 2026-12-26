@@ -46,7 +46,7 @@ export interface Side {
 }
 
 /** Why this offer can't be sent, or null. The database checks the same things again. */
-export function tradeProblem(me: Side, them: Side, max = { squad: 25, overseas: 8 }): string | null {
+export function tradeProblem(me: Side, them: Side, max = { min: 18, squad: 25, overseas: 8 }): string | null {
   if (!me.out.length || !them.out.length) return "Pick at least one player from each team.";
   for (const s of [me, them]) {
     if (s.money === null) return "Type the money in crore, like 2 or 0.5.";
@@ -54,6 +54,8 @@ export function tradeProblem(me: Side, them: Side, max = { squad: 25, overseas: 
   }
   if (me.money && them.money) return "Only one team can add money.";
   for (const [s, o] of [[me, them], [them, me]]) {
+    const after = s.squad - s.out.length + o.out.length;
+    if (after < max.min) return `${s.code} would have ${after} player${after === 1 ? "" : "s"}. Every team needs at least ${max.min} after a trade.`;
     const over = (l: { is_overseas: boolean }[]) => l.filter((p) => p.is_overseas).length;
     if (o.out.length > s.out.length && s.squad - s.out.length + o.out.length > max.squad) return `${s.code} would have more than ${max.squad} players.`;
     if (over(o.out) > over(s.out) && s.overseas - over(s.out) + over(o.out) > max.overseas) return `${s.code} would have more than ${max.overseas} overseas players.`;
@@ -66,6 +68,7 @@ const ERRORS: Record<string, string> = {
   nobody_there: "Nobody runs that team yet, so there’s no one to answer.",
   not_enough_money: "Not enough money left for this.",
   player_moved_on: "This player isn’t with that team any more.",
+  squad_short: "This team would have fewer than 18 players.",
   squad_full: "This team would have more than 25 players.",
   too_many_overseas: "This team would have more than 8 overseas players.",
   too_many_offers: "You have 20 open offers. Take one back first.",

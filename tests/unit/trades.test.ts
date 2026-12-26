@@ -5,10 +5,10 @@ import { explainTrade, forecastReminder, gives, type Side, type Trade, tradeProb
 import { fullTime, shortTime } from "../../src/lib/when.ts";
 
 const p = (n: number, os = 0) => Array.from({ length: n }, (_, i) => ({ is_overseas: i < os }));
-const side = (over: Partial<Side> = {}): Side => ({ code: "RR", purse: 300, squad: 18, overseas: 4, out: p(1), money: 0, ...over });
+const side = (over: Partial<Side> = {}): Side => ({ code: "RR", purse: 300, squad: 20, overseas: 4, out: p(1), money: 0, ...over });
 
 describe("an offer", () => {
-  it("may be uneven, with money from one side, and below 18 players", () => {
+  it("may be uneven, with money from one side", () => {
     expect(tradeProblem(side({ out: p(3) }), side({ code: "GT", money: 300 }))).toBeNull();
   });
   it("says what is wrong", () => {
@@ -23,6 +23,14 @@ describe("an offer", () => {
     expect(say({ squad: 25 })).toBeNull();
     expect(say({ overseas: 8 }, { out: p(1, 1) })).toBe("RR would have more than 8 overseas players.");
     expect(say({ overseas: 8, out: p(1, 1) }, { out: p(1, 1) })).toBeNull();
+  });
+  it("leaves every team with at least 18 players", () => {
+    const say = (a: Partial<Side>, b: Partial<Side> = {}) => tradeProblem(side(a), side({ code: "GT", ...b }));
+    expect(say({ squad: 17 })).toBe("RR would have 17 players. Every team needs at least 18 after a trade.");
+    expect(say({ squad: 17 }, { out: p(2) })).toBeNull();
+    expect(say({ squad: 17 }, { squad: 18, out: p(2) })).toBe("GT would have 17 players. Every team needs at least 18 after a trade.");
+    expect(say({ squad: 25, out: p(8) }, { squad: 17 })).toBeNull();
+    expect(say({ squad: 25, out: p(9) }, { squad: 17 })).toContain("RR would have 17");
   });
   it("shows what each side hands over", () => {
     const t = { from_id: "a", to_id: "b", from_lakh: 0, to_lakh: 200, players: [{ id: 1, name: "X", giver_id: "a" }, { id: 2, name: "Y", giver_id: "b" }] } as Trade;

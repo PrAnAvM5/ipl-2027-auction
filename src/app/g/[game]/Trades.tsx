@@ -251,7 +251,7 @@ function NewTrade({ start, state, myId, busy, onSend }: { start: string; state: 
   const summary = (id: string, typed: string) => [...out(id).map((p) => p.name), ...(lakh(typed) ? [`₹${lakh(typed)! / 100} Cr`] : [])].join(" + ") || "nothing yet";
   const send = () => {
     if (!them) return setProblem("Choose a team first.");
-    const p = tradeProblem(side(me, money.me), side(them, money.them), { squad: state.limits.max_squad, overseas: state.limits.max_overseas });
+    const p = tradeProblem(side(me, money.me), side(them, money.them), { min: state.limits.min_squad, squad: state.limits.max_squad, overseas: state.limits.max_overseas });
     if (p) return setProblem(p);
     onSend({ p_to: other, p_give: out(myId).map((x) => x.id), p_get: out(other).map((x) => x.id), p_give_lakh: lakh(money.me), p_get_lakh: lakh(money.them) }, them.franchise_code);
   };
@@ -278,7 +278,7 @@ function NewTrade({ start, state, myId, busy, onSend }: { start: string; state: 
   );
   return (
     <form className={styles.form} aria-label="New trade" onSubmit={(e) => { e.preventDefault(); send(); }}>
-      <p>Both teams must agree. The old teams keep the points up to Sunday, and the new ones score from Monday.</p>
+      <p>Both teams must agree. The old teams keep the points up to Sunday, and the new ones score from Monday. Every team needs at least {state.limits.min_squad} players afterwards.</p>
       <label>Trade with
         <select value={other} onChange={(e) => { clear(); setPicked(picked.filter((x) => out(myId).some((p) => p.id === x))); setMoney({ ...money, them: "" }); setOther(e.target.value); }}>
           <option value="">Choose a team</option>

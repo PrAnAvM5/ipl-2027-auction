@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { KeepFresh } from "@/components/KeepFresh";
+import { Signature } from "@/components/Signature";
 import { franchise } from "@/lib/franchises";
 import { type HomeState, ordinal, stageOf } from "@/lib/game";
 import { LocalTime } from "./LocalTime";
@@ -77,6 +78,7 @@ export function HomeView({ home, email }: { home: HomeState; email: string }) {
         )
       )}
       {is_owner && <NewGame />}
+      <Signature />
     </main>
   );
 }

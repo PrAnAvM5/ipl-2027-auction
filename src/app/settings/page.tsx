@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Copyright } from "@/components/Copyright";
+import { Signature } from "@/components/Signature";
 import { SignOutButton } from "@/components/SignOutButton";
 import type { HomeState } from "@/lib/game";
 import { getUser } from "@/lib/me";
 import { supabaseServer } from "@/lib/supabase/server";
 import { DeleteAccount } from "./DeleteAccount";
+import { Review } from "./Review";
 import styles from "./settings.module.css";
 
 export const dynamic = "force-dynamic";
@@ -25,6 +27,10 @@ export default async function Settings() {
         <p>Signed in as {user.email}</p>
         <SignOutButton />
       </section>
+      <section className={styles.part} aria-label="Reviews">
+        <h2>{(data as HomeState).is_owner ? "Reviews" : "Rate the app"}</h2>
+        <Review isOwner={(data as HomeState).is_owner} />
+      </section>
       <section className={styles.part} aria-label="Privacy">
         <h2>Privacy</h2>
         <Link href="/privacy" prefetch={false} className={styles.link}>What the app keeps about you</Link>
@@ -33,7 +39,10 @@ export default async function Settings() {
         <h2>Delete account</h2>
         {(data as HomeState).is_owner ? <p>You run this app, so your account can’t be deleted here.</p> : <DeleteAccount />}
       </div>
-      <Copyright />
+      <div>
+        <Signature />
+        <Copyright />
+      </div>
     </main>
   );
 }

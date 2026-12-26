@@ -18,6 +18,7 @@ export default function Privacy() {
         <li>From Google, when you sign in: your email address, your name and the link to your profile picture. We never see your password, and we can’t read your mail, contacts or files.</li>
         <li>The name you type when you ask to join a game.</li>
         <li>What you do in the game: your team, bids, squad, trades and chat messages. Messages between two teams are deleted after 30 days.</li>
+        <li>Your review of the app, if you leave one. Only the person who runs the app sees it, with your email address, and it is deleted with your account.</li>
       </ul>
 
       <h2>What we use it for</h2>
