@@ -16,7 +16,11 @@ function useSetup({ state, refresh }: Pick<Props, "state" | "refresh">) {
   const run = useRun(async () => { reload(); await refresh(); });
   const sets = data?.sets ?? [];
   const open = (r: AuctionRoom) => void run.run("admin_open_room", { p_room: r });
-  return { ...run, data, open, marquee: leftIn(sets, "marquee"), main: leftIn(sets, "main"), begun: { marquee: hasStarted(sets, "marquee"), main: hasStarted(sets, "main") } };
+  return {
+    ...run, data, open, marquee: leftIn(sets, "marquee"),
+    // Opening deals the main sets if nobody made them yet.
+    main: leftIn(sets, "main") || (data?.can_plan && !sets.some((s) => s.room === "main") ? data.pool : 0), begun: { marquee: hasStarted(sets, "marquee"), main: hasStarted(sets, "main") },
+  };
 }
 type Setup = ReturnType<typeof useSetup>;
 const players = (n: number) => `${n} player${n === 1 ? "" : "s"}`;

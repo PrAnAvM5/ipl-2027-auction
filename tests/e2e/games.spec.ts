@@ -114,9 +114,8 @@ test("a marquee auction with RTM on three phones, then the main room, then the r
   await expect(old.getByRole("heading", { name: "Main auction" })).toBeVisible();
   await expect(old.getByTestId("squad")).toHaveText(/^Your squad: 0 of 25/);
 
-  // On to the main room, which makes its own sets.
-  await host.getByRole("button", { name: "Done with the marquee set? Go to Set 1" }).click();
-  await host.getByRole("button", { name: /^Leave \d+ players for later\? Tap again$/ }).click();
+  // Pant was the whole marquee set, so the main sets are next.
+  await host.getByRole("button", { name: "Start Set 1" }).click();
   await expect(buyer.getByRole("heading", { name: "Main auction" })).toBeVisible();
   await host.getByText("Auction options").click();
   const saved = host.waitForEvent("download");
