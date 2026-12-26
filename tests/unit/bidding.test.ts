@@ -10,7 +10,7 @@ function room(l: Partial<Lot> = {}, me: Partial<Squad> = {}, p: Partial<Player> 
       deadline: null, paused_remaining_ms: null, sold_to: null, sold_lakh: null, version: 1, ...l,
     },
     player: { id: 1, name: "X", role: "Batter", nationality: "India", ipl_team: "MI", is_overseas: false, is_capped: true, ...p },
-    set: null, bids: [], next: [], last_chat: { main: 0, auction: 0 }, trades: 0, chats: 0, replacements: 0, taken: [], open_room: "main", rooms: {}, default_timer: 30,
+    set: null, bids: [], next: [], last_chat: { main: 0, auction: 0 }, trades: 0, chats: 0, replacements: 0, sets: 0, taken: [], open_room: "main", rooms: {}, default_timer: 30,
     steps: [{ from_lakh: 0, step_lakh: 10 }, { from_lakh: 100, step_lakh: 25 }, { from_lakh: 400, step_lakh: 50 }], undo: null,
     squads: [{ participant_id: "me", display_name: "", franchise_code: "CSK", purse_lakh: 12000, squad_count: 0, overseas_count: 0, ...me }],
   };

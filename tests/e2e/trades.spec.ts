@@ -13,6 +13,7 @@ const pid: Record<string, string> = {};
 /** RR has Kohli and Abhishek and no money, GT has Patidar, LSG has Rohit. */
 async function squads() {
   const db = serviceRest()!;
+  await db.patch("game_settings", "game_id=eq.1", { min_squad: 1 }); // tiny squads here; resetLeague puts 18 back
   for (const p of await db.get("players", "name=in.(Virat Kohli,Rajat Patidar,Abhishek Sharma,Rohit Sharma)&select=id,name")) id[p.name] = p.id;
   for (const p of await db.get("participants", "game_id=eq.1&select=id,franchise_code")) pid[p.franchise_code] = p.id;
   const csk = await ApiTeam.signIn("CSK");
@@ -183,4 +184,15 @@ test("match scores can't be sent to the site by anyone but the scores job", asyn
     expect((await request.get("/api/scores", { headers })).status()).toBe(401);
     expect((await request.post("/api/scores", { headers, data: [] })).status()).toBe(401);
   }
+});
+
+test("a trade that leaves a team with fewer than 18 players is stopped", async ({ browser }) => {
+  await squads();
+  await serviceRest()!.patch("game_settings", "game_id=eq.1", { min_squad: 18 });
+  const rr = await openRoom(browser, "RR");
+  await rr.goto("/g/1#trades/GT");
+  await rr.getByLabel("Add a player you give").selectOption({ label: "Virat Kohli" });
+  await rr.getByLabel("Add a player from GT").selectOption({ label: "Rajat Patidar" });
+  await rr.getByRole("button", { name: "Send the offer" }).click();
+  await expect(rr.locator("p[role=alert]")).toContainText("Every team needs at least 18 after a trade.");
 });

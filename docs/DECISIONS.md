@@ -57,6 +57,11 @@ Short records of choices that shape the project. Newest last.
 | 51 | 2026-12-26 | A team asks for an injury replacement and an admin confirms the injury. Same price, so no money moves. The first request for a player blocks others until it is answered. He scores from the moment of approval | The rulebook's rule, with someone checking "officially out" | Teams swapping by themselves |
 | 52 | 2026-12-26 | The live site takes scores from the Scores job over /api/scores. GitHub signs who is calling, and the site holds a key, new on every release, that can only store scores | No secret to copy by hand, and no approval every four hours | The database password in a second GitHub environment |
 | 53 | 2026-12-26 | One chat button on every page holds all chats; Teams, Players and Trades are tabs under Squad; admin pages are tabs of each other; the account has one page | Fewer taps, each thing in one place | A list of everything under More |
+| 54 | 2026-12-26 | Every team needs at least 18 players after a trade, also a team that is already below. Replaces the earlier choice of no minimum. Injury replacements and an admin's reversal are not trades, so they stay possible | Owner's rule, agreed with the league | No minimum after the auction |
+| 55 | 2026-12-26 | The main auction is dealt at random into 1 to 20 equal sets, chosen by an admin (5 if nobody chooses). Everyone sees them before and during the auction, in playing order | Teams want to plan their purse | Sets of 25 made unseen when the room opens |
+| 56 | 2026-12-26 | Sets lock when the first player is up. Until then they follow retentions and the marquee list by themselves | Changing them later would move players some teams saved money for, and break undo | Changing sets that haven't started |
+| 57 | 2026-12-26 | Once an auction is over, wherever it was held, every player without a team counts as unsold | Game 1 was auctioned elsewhere and showed nobody as unsold | Only players who went unsold in the app |
+| 58 | 2026-12-26 | One review per account, 1 to 5 stars with a comment, read only by the platform owner and deleted with the account | Honest feedback without a public score | Reviews everyone can read |
 
 ## Staying on free plans
 

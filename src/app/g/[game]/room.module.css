@@ -59,7 +59,6 @@
 .next ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .next li { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--muted); min-width: 0; }
 .next b { font-size: 14px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
-.foot { margin-top: auto; padding: 24px 18px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--muted); }
 
 .headRight { display: flex; align-items: center; gap: 4px; }
 .mute { width: 44px; height: 44px; margin: -8px -4px; border: none; background: none; color: var(--muted); display: flex; align-items: center; justify-content: center; }
@@ -87,10 +86,7 @@
 .reason { margin: 0; min-height: 44px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 15px; line-height: 1.4; color: var(--text-2); }
 .problem { margin: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid #5a2323; background: #1c0c0c; color: #ffb4b4; font-size: 14px; line-height: 1.4; }
 
-.tabs { display: flex; gap: 6px; padding: 0 18px 14px; }
 .tabs a, .tabs button { flex: 1; min-width: 0; min-height: 40px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 999px; border: 1px solid #262626; background: none; color: var(--text-2); font-size: 13px; font-weight: 500; text-decoration: none; padding: 0 6px; }
-.tabs a[aria-current="page"] { background: var(--text); border-color: var(--text); color: #000; font-weight: 600; }
-.tabs b { min-width: 18px; padding: 1px 5px; border-radius: 999px; background: var(--live); color: #1c0505; font-size: 11px; font-weight: 700; text-align: center; }
 
 .strip { margin: 0 18px 14px; padding: 10px 14px; min-height: 52px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line-2); display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--text); text-decoration: none; font-variant-numeric: tabular-nums; }
 .strip span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -146,6 +142,8 @@
 .chatHead button { min-height: 44px; padding: 0 4px; border: none; background: none; color: var(--accent); font-size: 15px; font-weight: 600; }
 .messages { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 18px; display: flex; flex-direction: column; gap: 12px; }
 .messages > :first-child { margin-top: auto; }
+.sheet { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 18px 24px; }
+.sheet > section { padding: 0; }
 .quiet { color: var(--muted); font-size: 14px; text-align: center; }
 .note { align-self: center; margin: 0; padding: 5px 12px; border: 1px solid var(--line-2); border-radius: 999px; font-size: 12px; color: var(--text-2); text-align: center; }
 .message { max-width: 82%; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
@@ -160,7 +158,6 @@
 .compose button { min-height: 48px; padding: 0 18px; border-radius: 12px; border: none; background: var(--accent); color: var(--on-accent); font-weight: 700; }
 
 .teamName small[data-out="true"] { color: var(--indian); }
-.adminLink { display: block; padding: 8px 0; }
 
 .choice { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .choice button, .keep { min-height: 54px; border-radius: 14px; border: 1px solid #333; background: #0d0d0d; color: var(--text); font-size: 15px; font-weight: 700; }

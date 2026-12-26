@@ -22,6 +22,8 @@ export function AuctionAdmin({ state, gameId, gameName, refresh }: { state: Room
   const open = (r: AuctionRoom) => {
     const x = state.rooms[r];
     if (x && !x.left && x.total) return null;
+    // Opening a room closes the trades, so a game that is past its auction asks twice.
+    if (state.phase === "season" && bought) return <Twice key={r} busy={busy} label={`Open the ${NAME[r]}`} sure="This closes trades. Tap again" onSure={() => void run("admin_open_room", { p_room: r })} />;
     return <button key={r} type="button" className={own.yes} disabled={busy} onClick={() => run("admin_open_room", { p_room: r })}>{x && x.left < x.total ? `Continue the ${NAME[r]}` : `Open the ${NAME[r]}`}</button>;
   };
   const tools = (

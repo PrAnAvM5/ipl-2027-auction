@@ -23,10 +23,13 @@ import { HostBar } from "./HostBar";
 import { LeaveGame } from "./LeaveGame";
 import { LiveAuction } from "./LiveAuction";
 import { Matches } from "./Matches";
+import { PlanSets } from "./PlanSets";
 import { Players } from "./Players";
 import { Recap } from "./Recap";
 import { RtmDock } from "./RtmDock";
 import { Rulebook } from "./Rulebook";
+import { Sets } from "./Sets";
+import { Sheet } from "./Sheet";
 import { SquadTabs } from "./SquadTabs";
 import { Table } from "./Table";
 import { TakeTeam } from "./TakeTeam";
@@ -47,6 +50,7 @@ export function Room({ initial, game }: { initial: RoomState; game: GameHeader }
   const season = state.phase === "season" || state.phase === "trade_window";
   const { view, part } = useView(room || !season ? "auction" : "leaderboard");
   const [chat, setChat] = useState<string | null>(null); // "main", "auction" or the other team
+  const [sheet, setSheet] = useState<"sets" | "teams" | null>(null);
   const mainChat = useChat("main", game.id, state, myId, chat === "main", listenToChat);
   const auctionChat = useChat("auction", game.id, state, myId, chat === "auction", listenToChat);
   const { muted, toggle } = useSounds(state, seconds, myId);
@@ -131,7 +135,7 @@ export function Room({ initial, game }: { initial: RoomState; game: GameHeader }
       {(view === "squad" || view === "players" || view === "trades") && <SquadTabs view={view} offers={waiting} />}
       {view === "squad" && <Teams state={state} myId={myId} over={season} trading={!!trades?.open} onChat={setChat} />}
       {view === "trades" && <Trades view={trades} swaps={swaps ?? []} part={part} state={state} myId={myId} isAdmin={game.is_admin} team={team} reload={() => { reloadTrades(); reloadSwaps(); void refresh(); }} />}
-      {view === "players" && <Players changeKey={`${lot?.id}:${lot?.status}`} team={team} />}
+      {view === "players" && <Players changeKey={`${lot?.id}:${lot?.status}:${state.phase}:${state.trades}:${state.replacements}`} team={team} />}
       {view === "rulebook" && <Rulebook gameId={game.id} isAdmin={game.is_admin} />}
       {view === "more" && (
         <section className={styles.panel} aria-label="More">
@@ -144,17 +148,32 @@ export function Room({ initial, game }: { initial: RoomState; game: GameHeader }
         </section>
       )}
       {(view === "auction" || view === "squad") && !myId && <TakeTeam />}
+      {view === "auction" && (room || !season) && (
+        <div className={game_.roomHead}>
+          <h2>{room ? ROOM[room] : "Auction"}</h2>
+          <div>
+            <button type="button" onClick={() => setSheet("sets")}>Sets</button>
+            <button type="button" onClick={() => setSheet("teams")}>Teams</button>
+          </div>
+        </div>
+      )}
+      {view === "auction" && !lot && game.is_admin && <PlanSets state={state} refresh={refresh} onShow={() => setSheet("sets")} />}
       {view === "auction" && !room && game.is_admin && <AuctionAdmin state={state} gameId={game.id} gameName={game.name} refresh={refresh} />}
       {view === "auction" && !room && <Recap key={state.squads.map((s) => s.purse_lakh).join()} state={state} team={team} isAdmin={game.is_admin} />}
       {view === "auction" && room && (
         <>
-          <h2 className={game_.roomHead}>{ROOM[room]}</h2>
           {game.is_admin && <HostBar state={state} applyResult={applyResult} refresh={refresh} />}
           <LiveAuction state={state} seconds={seconds} myId={myId} team={team} />
           {game.is_admin && <AuctionAdmin state={state} gameId={game.id} gameName={game.name} refresh={refresh} />}
         </>
       )}
 
+      {sheet === "sets" && <Sets room={room} news={`${state.sets}:${state.phase}:${lot?.id}:${lot?.status}`} team={team} live={strip && <div className={styles.strip}>{strip}</div>} onClose={() => setSheet(null)} />}
+      {sheet === "teams" && (
+        <Sheet title="Teams" hint="Tap a team to see its squad" live={strip && <div className={styles.strip}>{strip}</div>} onClose={() => setSheet(null)}>
+          <div className={styles.sheet}><Teams state={state} myId={myId} over={season} trading={!!trades?.open} onChat={(id) => { setSheet(null); setChat(id); }} /></div>
+        </Sheet>
+      )}
       {chat && (
         <ChatWindow
           title={partner ? `${partner.franchise_code}, ${partner.display_name}` : chat === "auction" ? "Auction chat" : "Main chat"}

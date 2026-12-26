@@ -6,6 +6,7 @@ const id: Record<string, number> = {};
 beforeEach(async () => {
   g = await Game.create();
   await g.q(`update participants set is_admin = true where franchise_code = 'SRH'`);
+  await g.q(`update game_settings set min_squad = 1`); // the squads here are tiny; the real limit has its own test
   for (const n of ["Virat Kohli", "Rajat Patidar", "Ishan Kishan", "Rohit Sharma", "Ben Stokes"]) id[n] = await g.playerId(n);
   await g.as("CSK", `select admin_load_results($1)`, [JSON.stringify([
     { player_id: id["Virat Kohli"], team: "RR", price_lakh: 1800 }, { player_id: id["Rajat Patidar"], team: "GT", price_lakh: 1400 }])]);

@@ -78,10 +78,37 @@ export interface RoomState {
   chats: number;
   /** Changes when an injury replacement this person may see changes. */
   replacements: number;
+  /** Changes when the auction sets change. */
+  sets: number;
   /** Teams with a person behind them. */
   taken: string[];
   steps: BidStep[];
   default_timer: number;
   /** The step Undo would take back, or null when there is nothing to undo. */
   undo: { event_id: number; kind: string } | null;
+}
+
+export interface SetPlayer {
+  id: number;
+  name: string;
+  role: string;
+  is_overseas: boolean;
+  is_capped: boolean;
+  base_lakh: number;
+  status: LotStatus;
+  sold_to: string | null;
+  sold_lakh: number | null;
+}
+export interface AuctionSet {
+  id: number;
+  room: AuctionRoom;
+  name: string;
+  players: SetPlayer[];
+}
+export interface SetsView {
+  /** Whether an admin can still make new sets for the main auction. */
+  can_plan: boolean;
+  /** Players the main auction would have now. */
+  pool: number;
+  sets: AuctionSet[];
 }
