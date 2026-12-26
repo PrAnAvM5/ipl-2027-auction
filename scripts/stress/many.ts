@@ -24,6 +24,7 @@ try {
   const done: Lot = await host.must(g, "host_start_lot"); await host.must(g, "host_hammer"); console.log(done.status);
   await host.must(g, "admin_finish_auction");
   await host.must(g, "admin_load_squads", { p: { teams: Object.fromEntries([a, b].map((x, i) => [x.code, { players: free.slice(i * 18, i * 18 + 18).map((player_id) => ({ player_id, price_lakh: 50 })) }])) } });
+  console.log("TEAM", psql("-c", `select p.id, p.franchise_code, p.user_id = u.id, u.email, public._may_listen('team:' || p.id) from participants p join auth.users u on u.id = p.user_id where p.id = '${b.id[g]}'`), psql("-c", "select prosrc from pg_proc where proname = '_may_listen'"));
   const [pb, ph] = [await Phone.open(b, g, undefined, b.id[g]), await Phone.open(host, g)]; phones = [pb, ph];
   await sleep(1500);
   say("## From one phone to the other, loading included"); say(); say("| | typical | slowest 5% | worst | Arrived |"); say("|---|---|---|---|---|");
