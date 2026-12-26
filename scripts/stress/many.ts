@@ -24,7 +24,13 @@ try {
   const done: Lot = await host.must(g, "host_start_lot"); await host.must(g, "host_hammer"); console.log(done.status);
   await host.must(g, "admin_finish_auction");
   await host.must(g, "admin_load_squads", { p: { teams: Object.fromEntries([a, b].map((x, i) => [x.code, { players: free.slice(i * 18, i * 18 + 18).map((player_id) => ({ player_id, price_lakh: 50 })) }])) } });
-  console.log("TEAM", psql("-c", `select p.id, p.franchise_code, p.user_id = u.id, u.email, public._may_listen('team:' || p.id) from participants p join auth.users u on u.id = p.user_id where p.id = '${b.id[g]}'`), psql("-c", "select prosrc from pg_proc where proname = '_may_listen'"));
+  const T = b.id[g];
+  console.log("TEAM", psql("-c", `do $$ declare u uuid; begin select user_id into u from participants where id = '${T}';
+    perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, false); end $$`, "-c", "set role authenticated",
+    "-c", `select auth.uid(), _may_listen('team:${T}') team, _may_listen('auction:${g}') auction`,
+    "-c", `select set_config('realtime.topic', 'team:${T}', false)`, "-c", "select realtime.topic(), _may_listen((select realtime.topic()))", "-c", "reset role",
+    "-c", "select policyname, permissive, roles, cmd, qual, with_check from pg_policies where schemaname = 'realtime'",
+    "-c", "select proname, proowner::regrole, prosecdef, provolatile from pg_proc where proname in ('_may_listen', 'topic')"));
   const [pb, ph] = [await Phone.open(b, g, undefined, b.id[g]), await Phone.open(host, g)]; phones = [pb, ph];
   await sleep(1500);
   say("## From one phone to the other, loading included"); say(); say("| | typical | slowest 5% | worst | Arrived |"); say("|---|---|---|---|---|");
