@@ -134,7 +134,7 @@ test("two teams chat in private and go from there to a trade", async ({ browser 
     await expect(admin.getByText("No messages yet.")).toBeVisible();
   }
 
-  await rr.getByRole("link", { name: "Offer a trade" }).click();
+  await rr.getByRole("dialog").getByRole("link", { name: "Offer a trade" }).click();
   await expect(rr.getByRole("dialog")).toHaveCount(0);
   await expect(rr.getByLabel("Trade with")).toHaveValue(pid.GT);
   await rr.getByLabel("Add a player you give").selectOption({ label: "Virat Kohli" });

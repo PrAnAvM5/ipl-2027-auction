@@ -154,6 +154,7 @@ async function friendSees(browser: Browser, team: string) {
   const body = await (await answer).text();
   expect(body).toContain("PBKS");
   await page.goto("/g/1/admin/season");
-  await expect(page.getByRole("heading", { name: "Manage Game 1" })).toBeVisible(); // an admin, but not the platform owner
+  await expect(page).toHaveURL(/\/g\/1\/admin$/); // an admin, but not the platform owner
+  await expect(page.getByRole("navigation", { name: "Manage" }).getByRole("link")).toHaveText(["Teams", "Squads", "Settings"]);
   return body;
 }
