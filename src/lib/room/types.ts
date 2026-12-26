@@ -110,5 +110,7 @@ export interface SetsView {
   can_plan: boolean;
   /** Players the main auction would have now. */
   pool: number;
+  /** Players the teams kept. They are never in a set. */
+  retained: number;
   sets: AuctionSet[];
 }

@@ -16,11 +16,11 @@ export function LiveAuction({ state, seconds, myId, team }: { state: RoomState; 
       {!lot || !player || lot.status === "queued" ? (
         <section className={styles.lot} aria-label="Player on the block">
           <div className={styles.empty}>
-            <h2>{lot || state.next.length ? "Waiting for the host" : "No players left in this room"}</h2>
+            <h2>{lot || state.next.length ? "Waiting for the host" : "This part is finished"}</h2>
             <p>
               {lot || state.next.length
                 ? "The first player appears here the moment the host starts. Keep this page open."
-                : "Everyone in this room has been up. The admin can close it or bring unsold players back."}
+                : "Everyone here has been up. The admin decides what comes next."}
             </p>
           </div>
         </section>

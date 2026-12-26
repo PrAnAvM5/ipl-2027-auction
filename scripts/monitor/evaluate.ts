@@ -9,6 +9,8 @@ export interface HealthReport {
   squads_over_max: number;
   overseas_over_max: number;
   purse_mismatches: number;
+  /** Missing on a site that runs an older release. */
+  owned_in_sets?: number;
 }
 
 export interface Thresholds {
@@ -36,5 +38,6 @@ export function evaluate(
   if (report.squads_over_max > 0) problems.push(`${report.squads_over_max} squad(s) are over the maximum size.`);
   if (report.overseas_over_max > 0) problems.push(`${report.overseas_over_max} squad(s) are over the overseas limit.`);
   if (report.purse_mismatches > 0) problems.push(`${report.purse_mismatches} purse(s) do not match their ledger.`);
+  if ((report.owned_in_sets ?? 0) > 0) problems.push(`${report.owned_in_sets} player(s) with a team are still waiting in an auction set.`);
   return problems;
 }

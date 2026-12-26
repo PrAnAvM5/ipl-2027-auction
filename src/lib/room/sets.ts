@@ -17,3 +17,9 @@ export function setSummary(s: AuctionSet): string {
   const parts: [number, string][] = [[n((p) => waiting(p) || up(p)), "to come"], [n((p) => p.status === "sold"), "sold"], [n((p) => p.status === "unsold"), "unsold"]];
   return parts.filter(([c]) => c > 0).map(([c, t]) => `${c} ${t}`).join(", ");
 }
+
+/** Players still to come in the marquee set and in the main sets. */
+export function leftIn(sets: AuctionSet[], room: "marquee" | "main"): number {
+  return sets.filter((s) => s.room === room).reduce((n, s) => n + s.players.filter(waiting).length, 0);
+}
+export const hasStarted = (sets: AuctionSet[], room: "marquee" | "main") => sets.some((s) => s.room === room && s.players.some((p) => !waiting(p)));

@@ -71,7 +71,7 @@ describe("auction sets", () => {
     await make(5);
     const before = names(await main());
     const [a, b] = [before[1][3], before[4][0]];
-    await load({ GT: { players: [{ player_id: await g.playerId(a), price_lakh: 100 }, { player_id: await g.playerId(b), price_lakh: 100 }] } });
+    await load({ GT: { players: [{ player_id: await g.playerId(a), price_lakh: 100, via: "marquee" }, { player_id: await g.playerId(b), price_lakh: 100, via: "marquee" }] } });
     expect(names(await main())).toEqual(before.map((s) => s.filter((n: string) => n !== a && n !== b)));
     await load({ GT: { players: [] } });
     expect(new Set(names(await main()).flat())).toEqual(new Set(before.flat())); // both are back
@@ -80,11 +80,49 @@ describe("auction sets", () => {
     await g.as("CSK", `select admin_set_marquee($1)`, [marquee.slice(1)]);
     expect(names(await main()).flat()).toContain(out);
     expect(names(await main()).flat()).toHaveLength(219);
+    expect((await view()).sets[0].players.map((p: any) => p.name)).not.toContain(out);
+    await g.as("CSK", `select admin_set_marquee($1)`, [marquee]); // and back again
+    expect((await view()).sets[0].players.map((p: any) => p.name)).toContain(out);
+    expect(names(await main()).flat()).toHaveLength(218);
   });
 
-  it("makes five sets by itself when the admin just opens the room", async () => {
-    await open("main");
-    expect(await main()).toHaveLength(5);
+  it("are there from the start in a new game: the marquee set and five main sets", async () => {
+    const id = await g.as<number>("CSK", `select owner_create_game('Fresh', 'violet')`);
+    const v = await g.as<any>("CSK", `select sets_view()`, [], id);
+    expect(v.sets.map((s: any) => [s.name, s.players.length])).toEqual([["Marquee set", 31], ["Set 1", 44], ["Set 2", 44], ["Set 3", 44], ["Set 4", 43], ["Set 5", 43]]);
+    expect(await g.as("CSK", `select _phase()`, [], id).catch(() => "private")).toBe("private");
+    expect((await g.as<any>("CSK", `select room_state()`, [], id)).phase).toBe("setup");
+    expect(await main()).toEqual([]); // the other games stay as they were
+  });
+
+  it("appear by themselves when a room is opened, for both rooms", async () => {
+    await open("marquee");
+    expect((await view()).sets.map((s: any) => s.name)).toEqual(["Marquee set", "Set 1", "Set 2", "Set 3", "Set 4", "Set 5"]);
+  });
+
+  it("lets the admin change the main sets while the marquee set is being played, then go straight on", async () => {
+    await open("marquee");
+    await g.as("CSK", `select host_start_lot()`);
+    await make(3);
+    expect(await main()).toHaveLength(3);
+    expect(await g.err("CSK", `select admin_open_room('main')`)).toBe("lot_in_progress");
+    await g.as("CSK", `select host_hammer()`);
+    await open("main"); // with 30 marquee players still to come
+    await g.as("CSK", `select host_start_lot()`);
+    await g.as("CSK", `select host_hammer()`);
+    await open("marquee"); // and back
+    expect((await view()).sets[0].players.filter((p: any) => p.status === "queued")).toHaveLength(30);
+  });
+
+  it("never hold a player who has a team, also when he is retained halfway", async () => {
+    await open("marquee");
+    await g.as("CSK", `select host_start_lot()`);
+    await g.as("CSK", `select host_hammer()`);
+    const waiting = (await g.q(`select l.player_id id, p.ipl_team team, x.room from lots l join auction_sets x on x.id = l.set_id join players p on p.id = l.player_id where l.status = 'queued' and p.ipl_team = 'GT' and p.is_capped`));
+    const picks = [waiting.find((w) => w.room === "marquee"), waiting.find((w) => w.room === "main")].filter(Boolean).map((w) => w!.id);
+    await g.as("CSK", `select admin_record_retentions($1, $2)`, [g.pid("GT"), picks]);
+    expect(await g.q(`select 1 from lots where status = 'queued' and player_id = any ($1)`, [picks])).toEqual([]);
+    expect((await g.q(`select health_check() h`))[0].h.owned_in_sets).toBe(0);
   });
 
   it("refuses strange numbers, other people, and an auction that was already held", async () => {

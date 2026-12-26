@@ -26,13 +26,16 @@ export function Recap({ state, team, isAdmin }: { state: RoomState; team: TeamOf
   const sales = data.filter((p) => !who || p.participant_id === who);
   return (
     <section className={room.panel} aria-label="Auction">
-      <ul className={styles.rooms}>
-        <li><b>Marquee auction</b><span>{status("marquee")}</span></li>
-        <li><b>Main auction</b><span>{status("main")}</span></li>
-      </ul>
+      {/* Admins have this in the setup above. */}
+      {(over || !isAdmin) && (
+        <ul className={styles.rooms}>
+          <li><b>Marquee set</b><span>{status("marquee")}</span></li>
+          <li><b>Main sets</b><span>{status("main")}</span></li>
+        </ul>
+      )}
       {!data.length && (
         <p className={room.hint}>
-          Nothing has been auctioned yet.{isAdmin ? "" : " The room opens here when the admin starts it."}
+          Nothing has been auctioned yet.{isAdmin ? "" : " It opens here when the admin starts it. Tap Sets to see who is coming."}
         </p>
       )}
       {data.length > 0 && (
