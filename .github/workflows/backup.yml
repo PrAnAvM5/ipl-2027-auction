@@ -1,0 +1,35 @@
+name: Backup
+
+# Every night at about 3 in India, and by hand before anything important. The live site hands out a copy that is already
+# locked with the owner's key, so what is stored here is unreadable to anyone without his code. Kept for 30 days.
+on:
+  schedule:
+    - cron: "37 21 * * *"
+  workflow_dispatch:
+
+concurrency: backup
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  backup:
+    name: Back up the live site
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    if: vars.PROD_APP_URL != '' && github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: node --experimental-strip-types scripts/backup/fetch.ts
+        env:
+          SITE_URL: ${{ vars.PROD_APP_URL }}
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('backup.json') != ''
+        with:
+          name: backup
+          path: backup.json
+          retention-days: 30

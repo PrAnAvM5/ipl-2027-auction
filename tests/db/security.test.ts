@@ -34,8 +34,8 @@ const functions = (role: string) => g.q<{ call: string; name: string }>(`select 
 const tables = () => g.q<{ t: string }>(`select relname t from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r', 'v') order by 1`);
 
 describe("someone who isn't signed in", () => {
-  it("can call only the health check and the locked score import", async () => {
-    expect((await functions("anon")).map((f) => f.name).filter((n) => !n.startsWith("_"))).toEqual(["health_check", "scores_import", "scores_players"]);
+  it("can call only the health check and the locked calls of our own jobs", async () => {
+    expect((await functions("anon")).map((f) => f.name).filter((n) => !n.startsWith("_"))).toEqual(["backup_export", "health_check", "scores_import", "scores_players"]);
   });
   it("can read and write no table", async () => {
     for (const { t } of await tables()) {

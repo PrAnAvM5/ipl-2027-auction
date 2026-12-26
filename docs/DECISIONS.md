@@ -71,6 +71,8 @@ Short records of choices that shape the project. Newest last.
 | 65 | 2026-12-26 | Pages carry a content security policy with a new nonce per visit, and HTTPS is enforced for two years | Text that gets into a page can never run as code | Headers without a policy |
 | 66 | 2026-12-26 | Admin calls the app no longer uses are closed for everyone | A co-admin could change his own purse with them from outside the app | Leaving them open |
 | 67 | 2026-12-26 | The stress test runs by hand on staging, with its own bots and games, and never on the live site | It measures the real free plan, and must not disturb a league | Testing on a local copy only |
+| 68 | 2026-12-26 | Backups every night, made by the live site and locked with the owner's public key before they leave it. GitHub keeps them for 30 days. Only a code made in the owner's browser opens them. Private chats between two teams are left out | The free plan has no backups, and files kept with a public repository must be unreadable to others | The database password in a job without approval; a copy in the staging project |
+| 69 | 2026-12-26 | Restoring runs from a release tag with approval, replaces everything at once or nothing, and leaves sign-ins to Google | A restore overwrites the league, so it is as guarded as a release | A restore button in the app |
 
 ## Staying on free plans
 

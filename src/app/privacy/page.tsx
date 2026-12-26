@@ -37,6 +37,7 @@ export default function Privacy() {
 
       <h2>How long, and how to delete it</h2>
       <p>We keep your data while you have an account. To remove it, tap “Delete my account” in Settings, which opens from the home page. Your email address, name and sign-in are deleted at once. Your team’s squad, bids and messages to everyone stay in the game, shown under the team and no longer under your name. Your chats with single teams are deleted.</p>
+      <p>Every night the app can make an encrypted backup, which only the person who runs it can open. It holds what is listed above except chats between two teams, and is deleted after 30 days.</p>
 
       <h2>Questions</h2>
       <p>Ask the admin who invited you, or write to the support email shown on Google’s sign-in screen.</p>

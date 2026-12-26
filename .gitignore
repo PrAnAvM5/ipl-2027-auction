@@ -13,3 +13,5 @@ tsconfig.tsbuildinfo
 next-env.d.ts
 playwright-report/
 test-results/
+test-results-backup/
+backup.json

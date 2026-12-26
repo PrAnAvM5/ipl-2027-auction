@@ -74,7 +74,7 @@ Run it by hand before and during an auction (Actions, Monitor, Run workflow).
   deployment (instant), or revert the merge commit and tag a new release.
 - Database: migrations only move forward. Write a new migration that undoes the
   change, release it the normal way. The free Supabase plan keeps no
-  backups we can restore, so take our own before auction night (still to do).
+  backups, so we make our own: see Backups below.
 - Auction mistakes during play: use Undo in the host panel, not a rollback.
 
 ## Secrets
@@ -160,3 +160,20 @@ Result on 26 December 2026, from a GitHub machine in the US (a plain call to Mum
 | Auction page, 100 people in the same second | 6469 ms | 7442 ms | 7515 ms |
 
 One winner in 25 of 25 rounds, no price missed on any phone, no errors, and a whole game of 212 lots added up.
+
+## Backups
+
+`backup.yml` runs every night at about 3 in India. It proves to the live site which job it is, gets back everything
+except private chats, already locked, and keeps the file for 30 days under the run. Turn it on once in the app:
+Settings, Backups. The code shown there is the only way to open a backup, so it belongs in a password manager.
+Run it by hand before an auction (Actions > Backup > Run workflow), or use "Download a backup now" in the app.
+
+After a disaster:
+
+1. If the Supabase project itself is gone, create a new one and release once, so its tables exist.
+2. Add the code as the secret `BACKUP_CODE` in the `production` environment.
+3. Actions > Restore a backup > Run workflow. Choose the newest release tag, not `main`. Enter the number of the Backup
+   run (the last part of its address) and the word RESTORE, and approve.
+4. Remove the secret. People sign in with Google as always; their email gives them their team.
+
+CI makes a backup in the browser and restores it into a real Supabase database on every change.
