@@ -15,6 +15,15 @@ async function anon(sql: string, p: unknown[]) {
     return r;
   } catch (e) { await c.query("rollback"); throw e; } finally { c.release(); }
 }
+async function restore(data: unknown) {
+  const c = await g.su.connect();
+  try {
+    await c.query("begin; set local session_replication_role = replica");
+    const { rows } = await c.query(`select _restore_backup($1) r`, [JSON.stringify(data)]);
+    await c.query("commit");
+    return rows[0].r as string;
+  } finally { c.release(); }
+}
 const all = async () => {
   const out: Record<string, string[]> = {};
   for (const { t } of await g.q(`select _backup_tables() t`)) out[t] = (await g.q(`select to_jsonb(x)::text j from ${t} x`)).map((r) => r.j).sort();
@@ -44,7 +53,8 @@ it("copies everything but private chats and keys, and puts it back exactly", asy
   await g.q(`delete from trades`);
   await g.q(`delete from ownerships`);
   await g.q(`delete from chat_messages`);
-  expect((await g.q(`select _restore_backup($1) r`, [JSON.stringify(copy.data)]))[0].r).toContain("rows from");
+  await expect(g.q(`select _restore_backup($1)`, [JSON.stringify(copy.data)])).rejects.toThrow("use_the_restore_script");
+  expect(await restore(copy.data)).toContain("rows from");
   const after = await all();
   for (const t of Object.keys(before)) expect(after[t], t).toEqual(before[t]);
   // And life goes on: new rows get new numbers, the rules work again.
@@ -58,7 +68,7 @@ it("gives people their teams back in an empty project, by their confirmed email"
   await g.as("CSK", `select owner_set_backup_lock($1)`, [JSON.stringify(LOCK)]);
   const { data } = await anon(`select backup_export($1)`, [KEY]);
   await g.q(`delete from auth.users`);
-  await g.q(`select _restore_backup($1)`, [JSON.stringify(data)]);
+  await restore(data);
   expect(await g.q(`select 1 from participants where user_id is not null`)).toEqual([]);
   await g.su.query(`insert into auth.users (id, email, email_confirmed_at) values (gen_random_uuid(), 'rr@test', now())`);
   expect(await g.q(`select franchise_code c from participants where user_id is not null`)).toEqual([{ c: "RR" }]);

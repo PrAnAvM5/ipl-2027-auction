@@ -88,7 +88,9 @@ declare
   seq  text;
 begin
   if jsonb_typeof(p -> 'tables') is distinct from 'object' or p -> 'tables' -> 'participants' is null then raise exception 'not_a_backup'; end if;
-  perform set_config('session_replication_role', 'replica', true); -- no rules or checks while the tables are half filled
+  -- No rules or checks while the tables are half filled. Supabase lets us switch that only outside a function,
+  -- so scripts/backup/restore.ts does it, in the same all-or-nothing step.
+  if current_setting('session_replication_role') <> 'replica' then raise exception 'use_the_restore_script'; end if;
   delete from team_messages where true;
   delete from team_reads where true;
   for t in select _backup_tables() loop
@@ -113,7 +115,6 @@ begin
   delete from join_requests where not exists (select 1 from auth.users u where u.id = user_id);
   update participants x set user_id = u.id from auth.users u where x.user_id is null and x.email is not null and lower(u.email) = lower(x.email) and u.email_confirmed_at is not null;
   update platform_owners x set user_id = u.id from auth.users u where x.user_id is null and lower(u.email) = lower(x.email) and u.email_confirmed_at is not null;
-  perform set_config('session_replication_role', 'origin', true);
   return total || ' rows from ' || (p ->> 'made_at');
 end $$;
 
