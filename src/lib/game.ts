@@ -48,7 +48,7 @@ export interface HomeState {
 
 /** What a game is doing right now, in a few words. */
 export function stageOf(g: Pick<HomeGame, "phase" | "open_room" | "teams">): string {
-  if (g.open_room) return g.open_room === "marquee" ? "Marquee auction open" : "Main auction open";
+  if (g.open_room) return g.open_room === "marquee" ? "Marquee set on now" : "Auction on now";
   if (g.phase === "season" || g.phase === "trade_window") return "Season";
   if (!g.teams) return "New, nobody has joined yet";
   return g.phase === "auction" ? "Between auctions" : "Before the auction";

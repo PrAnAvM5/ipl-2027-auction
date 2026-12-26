@@ -16,6 +16,7 @@ import { useSounds } from "@/lib/room/useSounds";
 import { useView } from "@/lib/room/useView";
 import { Asking } from "./Asking";
 import { AuctionAdmin } from "./AuctionAdmin";
+import { AuctionSetup, NextStep } from "./AuctionSetup";
 import { BidDock } from "./BidDock";
 import { BottomBar } from "./BottomBar";
 import { type ChatTab, ChatWindow, Thread } from "./Chat";
@@ -23,7 +24,6 @@ import { HostBar } from "./HostBar";
 import { LeaveGame } from "./LeaveGame";
 import { LiveAuction } from "./LiveAuction";
 import { Matches } from "./Matches";
-import { PlanSets } from "./PlanSets";
 import { Players } from "./Players";
 import { Recap } from "./Recap";
 import { RtmDock } from "./RtmDock";
@@ -40,7 +40,7 @@ import game_ from "./game.module.css";
 import styles from "./room.module.css";
 
 const CONNECTION: Record<Connection, string> = { connecting: "Connecting…", live: "Live", reconnecting: "Reconnecting…" };
-const ROOM = { marquee: "Marquee auction", main: "Main auction" } as const;
+const ROOM = { marquee: "Marquee set", main: "Main auction" } as const;
 
 /** One game: its pages, the live auction when a room is open, and its chats. */
 export function Room({ initial, game }: { initial: RoomState; game: GameHeader }) {
@@ -157,18 +157,19 @@ export function Room({ initial, game }: { initial: RoomState; game: GameHeader }
           </div>
         </div>
       )}
-      {view === "auction" && !lot && game.is_admin && <PlanSets state={state} refresh={refresh} onShow={() => setSheet("sets")} />}
+      {view === "auction" && !room && !season && game.is_admin && <AuctionSetup state={state} gameId={game.id} refresh={refresh} onShow={() => setSheet("sets")} />}
       {view === "auction" && !room && game.is_admin && <AuctionAdmin state={state} gameId={game.id} gameName={game.name} refresh={refresh} />}
       {view === "auction" && !room && <Recap key={state.squads.map((s) => s.purse_lakh).join()} state={state} team={team} isAdmin={game.is_admin} />}
       {view === "auction" && room && (
         <>
           {game.is_admin && <HostBar state={state} applyResult={applyResult} refresh={refresh} />}
+          {game.is_admin && <NextStep state={state} refresh={refresh} />}
           <LiveAuction state={state} seconds={seconds} myId={myId} team={team} />
           {game.is_admin && <AuctionAdmin state={state} gameId={game.id} gameName={game.name} refresh={refresh} />}
         </>
       )}
 
-      {sheet === "sets" && <Sets room={room} news={`${state.sets}:${state.phase}:${lot?.id}:${lot?.status}`} team={team} live={strip && <div className={styles.strip}>{strip}</div>} onClose={() => setSheet(null)} />}
+      {sheet === "sets" && <Sets room={room} lot={lot} news={`${state.sets}:${state.phase}:${lot?.id}:${lot?.status}`} team={team} live={strip && <div className={styles.strip}>{strip}</div>} onClose={() => setSheet(null)} />}
       {sheet === "teams" && (
         <Sheet title="Teams" hint="Tap a team to see its squad" live={strip && <div className={styles.strip}>{strip}</div>} onClose={() => setSheet(null)}>
           <div className={styles.sheet}><Teams state={state} myId={myId} over={season} trading={!!trades?.open} onChat={(id) => { setSheet(null); setChat(id); }} /></div>

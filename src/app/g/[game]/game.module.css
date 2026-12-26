@@ -6,10 +6,18 @@
 .roomHead h2 { margin: 0; font-size: 20px; letter-spacing: -0.3px; }
 .roomHead > div { display: flex; gap: 8px; }
 .roomHead button { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #333; background: none; color: var(--text); font-size: 14px; font-weight: 600; }
+.setup { list-style: none; margin: 0; padding: 0; }
+.setup li { min-height: 60px; padding: 8px 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line-2); font-size: 15px; }
+.setup li:first-child { border-top: none; }
+.setup b { font-weight: 600; }
+.setup small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.4; color: var(--text-2); }
+.setup a { flex: none; min-height: 44px; padding-left: 10px; display: flex; align-items: center; color: var(--accent); font-size: 14px; font-weight: 600; text-decoration: none; }
+.setup select { flex: none; min-height: 46px; padding: 0 10px; border-radius: 12px; border: 1px solid #333; background: #0d0d0d; color: var(--text); font: inherit; font-size: 16px; }
+.setup .mainSets { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px 0; }
+.mainSets div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.step { margin: 0 18px 14px; display: flex; flex-direction: column; gap: 10px; }
+.step p { margin: 0; font-size: 14px; color: var(--text-2); }
 .adminBox h2 { margin: 0; font-size: 17px; letter-spacing: -0.2px; }
-.plan { display: grid; grid-template-columns: 2fr 3fr; gap: 10px; }
-.plan label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--text-2); }
-.plan select { width: 100%; min-height: 48px; padding: 0 12px; border-radius: 12px; border: 1px solid #333; background: #0d0d0d; color: var(--text); font: inherit; font-size: 16px; }
 .chats { position: relative; width: 44px; height: 44px; margin: -8px -10px -8px 4px; border: none; background: none; color: var(--text); display: flex; align-items: center; justify-content: center; }
 .chats b { position: absolute; top: 2px; left: 24px; min-width: 18px; padding: 2px 5px; border-radius: 999px; background: var(--live); color: #1c0505; font-size: 11px; font-weight: 700; line-height: 1.2; text-align: center; }
 

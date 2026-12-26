@@ -142,8 +142,20 @@
 .chatHead button { min-height: 44px; padding: 0 4px; border: none; background: none; color: var(--accent); font-size: 15px; font-weight: 600; }
 .messages { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 18px; display: flex; flex-direction: column; gap: 12px; }
 .messages > :first-child { margin-top: auto; }
-.sheet { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 18px 24px; }
+.sheet { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 18px 24px; }
 .sheet > section { padding: 0; }
+.setHead { position: sticky; top: 0; z-index: 1; margin: 0; padding: 14px 0 10px; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; background: var(--bg); border-bottom: 1px solid var(--line-2); font-size: 17px; letter-spacing: -0.2px; }
+.setHead small { font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--muted); }
+.setList { list-style: none; margin: 0 0 18px; padding: 0; }
+.setList li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 8px 0; border-bottom: 1px solid #1a1a1a; font-variant-numeric: tabular-nums; }
+.setList b { font-size: 15px; font-weight: 600; }
+.setList small { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: var(--muted); }
+.setList em { flex: none; font-style: normal; font-size: 14px; font-weight: 600; text-align: right; }
+.setList em i { display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 3px; }
+.setList li[data-off] b, .setList li[data-off] em { color: var(--muted); font-weight: 400; }
+.setList li[data-now] { margin: 6px 0; padding: 10px 12px; border: 1px solid var(--accent); border-radius: 12px; background: #17122a; }
+.setList li[data-now] em { color: var(--accent); }
+.setList li[data-now] small { color: var(--text-2); }
 .quiet { color: var(--muted); font-size: 14px; text-align: center; }
 .note { align-self: center; margin: 0; padding: 5px 12px; border: 1px solid var(--line-2); border-radius: 999px; font-size: 12px; color: var(--text-2); text-align: center; }
 .message { max-width: 82%; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }

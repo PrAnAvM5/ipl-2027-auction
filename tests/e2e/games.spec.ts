@@ -82,12 +82,12 @@ test("a marquee auction with RTM on three phones, then the main room, then the r
   await host.getByRole("button", { name: "Save the marquee list" }).click();
   await expect(host.getByRole("status")).toHaveText("The marquee list has 1 players.");
   await host.goto("/g/2");
-  await host.getByRole("button", { name: "Open the marquee auction" }).click();
-  await expect(host.getByRole("heading", { name: "Marquee auction" })).toBeVisible();
+  await host.getByRole("button", { name: "Start with the marquee set" }).click();
+  await expect(host.getByRole("heading", { name: "Marquee set" })).toBeVisible();
 
   const old = await openRoom(browser, "KKR", undefined, 2); // Pant's IPL team, holds the RTM
   const buyer = await openRoom(browser, "RR", undefined, 2);
-  await expect(old.getByRole("heading", { name: "Marquee auction" })).toBeVisible();
+  await expect(old.getByRole("heading", { name: "Marquee set" })).toBeVisible();
   await host.getByRole("button", { name: "Start Rishabh Pant" }).click();
   await expect(buyer.getByTestId("quick-bid")).toBeVisible();
   await buyer.waitForTimeout(400);
@@ -114,10 +114,8 @@ test("a marquee auction with RTM on three phones, then the main room, then the r
   await expect(old.getByRole("heading", { name: "Main auction" })).toBeVisible();
   await expect(old.getByTestId("squad")).toHaveText(/^Your squad: 0 of 25/);
 
-  // On to the main room, which makes its own sets.
-  await host.getByText("Auction options").click();
-  await host.getByRole("button", { name: "Close the marquee auction" }).click();
-  await host.getByRole("button", { name: "Open the main auction" }).click();
+  // Pant was the whole marquee set, so the main sets are next.
+  await host.getByRole("button", { name: "Start Set 1" }).click();
   await expect(buyer.getByRole("heading", { name: "Main auction" })).toBeVisible();
   await host.getByText("Auction options").click();
   const saved = host.waitForEvent("download");
@@ -176,7 +174,8 @@ test("an admin without a team can chat, and picks a team to bid", async ({ brows
   const errors = watchErrors(page);
   await signInAs(page, "CSK");
   await page.goto("/g/2");
-  await page.getByRole("button", { name: "Open the main auction" }).click();
+  await page.getByRole("button", { name: "Go straight to Set 1" }).click();
+  await page.getByRole("button", { name: /Tap again$/ }).click();
   await page.getByRole("button", { name: "Chats", exact: true }).click();
   await page.getByLabel("Message", { exact: true }).fill("starting now");
   await page.getByRole("button", { name: "Send" }).click();

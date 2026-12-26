@@ -196,7 +196,7 @@ describe("rooms and stages without setup", () => {
     await at("CSK", `select admin_open_room(null)`);
     expect(await phase()).toBe("setup"); // nothing sold
     await load({ GT: { players: [{ player_id: await P("Ben Stokes"), price_lakh: 100 }] } });
-    expect(await phase()).toBe("auction"); // the main room is still to come
+    expect(await phase()).toBe("season"); // held outside the app and loaded
     await at("CSK", `select admin_clear_auction('YES')`);
     await load({ GT: { players: [{ player_id: await P("Ben Stokes"), price_lakh: 100 }] } });
     expect(await phase()).toBe("season"); // held outside the app and loaded

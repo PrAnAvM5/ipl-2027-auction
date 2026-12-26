@@ -62,6 +62,10 @@ Short records of choices that shape the project. Newest last.
 | 56 | 2026-12-26 | Sets lock when the first player is up. Until then they follow retentions and the marquee list by themselves | Changing them later would move players some teams saved money for, and break undo | Changing sets that haven't started |
 | 57 | 2026-12-26 | Once an auction is over, wherever it was held, every player without a team counts as unsold | Game 1 was auctioned elsewhere and showed nobody as unsold | Only players who went unsold in the app |
 | 58 | 2026-12-26 | One review per account, 1 to 5 stars with a comment, read only by the platform owner and deleted with the account | Honest feedback without a public score | Reviews everyone can read |
+| 59 | 2026-12-26 | One auction: the marquee set first, then the main sets, planned on one page. Nothing moves on by itself; an admin starts Set 1, also with marquee players left, and can go back to them. The main sets can change until Set 1 starts. Replaces two separate rooms on screen; RTM still belongs to the marquee set | Owner's choice after testing: two auctions were hard to follow | Two rooms opened in any order |
+| 60 | 2026-12-26 | Every game has all its sets from the start, and a player with a team is never in one. The database takes him out whenever squads change, and the hourly check looks for mistakes | Retained players must not come up for sale | Checking when a room opens |
+| 61 | 2026-12-26 | The sets are one list in playing order that follows the auction until you scroll | Owner's choice: names say more than coloured blocks | One page per set |
+| 62 | 2026-12-26 | On staging, Game 2 is a practice game: all eight test teams, CSK and SRH as admins, random retentions. Made once, and it does nothing where the test logins don't exist | Trying an auction shouldn't need invites | Inviting each test team |
 
 ## Staying on free plans
 

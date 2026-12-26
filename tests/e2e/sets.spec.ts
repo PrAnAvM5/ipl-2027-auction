@@ -8,46 +8,73 @@ test.skip(!authEnabled(), "needs a local Supabase stack and STAGING_TEST_PASSWOR
 test.beforeEach(resetLeague);
 test.afterAll(resetLeague);
 
-test("the admin plans the sets, everyone sees them before and during the auction, and they are played as shown", async ({ browser }) => {
+test("one auction: planned on one page, seen by everyone in one list, marquee first and then on to Set 1", async ({ browser }) => {
   test.slow();
-  await serviceRest()!.patch("auction_state", "game_id=eq.1", { open_room: null });
+  const db = serviceRest()!;
+  await db.patch("auction_state", "game_id=eq.1", { open_room: null });
+  const two = await db.get("players", "is_marquee=eq.true&select=id,name&order=id&limit=2");
   const [admin, friend] = [await openRoom(browser, "CSK"), await openRoom(browser, "KKR")];
   const errors = watchErrors(friend);
+  await admin.goto("/g/1/admin/settings");
+  await admin.getByLabel("Marquee players").fill(two.map((p: { name: string }) => p.name).join("\n"));
+  await admin.getByRole("button", { name: "Save the marquee list" }).click();
+  await expect(admin.getByRole("status")).toHaveText("The marquee list has 2 players.");
+  await admin.goto("/g/1#auction");
+  const setup = admin.getByRole("region", { name: "Auction setup" });
+  await expect(setup).toContainText("2 players, with right to match");
+  await expect(setup).toContainText("247 players, dealt at random");
+  await expect(friend.getByRole("region", { name: "Auction setup" })).toHaveCount(0); // admins only
+
   await friend.getByRole("button", { name: "Sets" }).click();
   const sheet = friend.getByRole("dialog", { name: "Sets" });
-  await expect(sheet).toContainText("The main auction’s sets aren’t made yet.");
-  await expect(sheet.getByRole("listitem")).toHaveCount(31); // the marquee list
-  await expect(friend.getByRole("region", { name: "Main auction sets" })).toHaveCount(0); // admins only
-
-  const plan = admin.getByRole("region", { name: "Main auction sets" });
-  await plan.getByLabel("Sets").selectOption("4");
-  await plan.getByRole("button", { name: "Make the sets" }).click();
-  await expect(plan.getByRole("status")).toHaveText("4 sets are ready. Everyone can see them now.");
-  const tabs = sheet.getByRole("navigation", { name: "Sets" }).getByRole("button");
-  await expect(tabs).toHaveText(["Marquee", "Set 1", "Set 2", "Set 3", "Set 4"], { timeout: 5000 }); // without reopening
-  await tabs.nth(1).click();
-  await expect(sheet.getByRole("listitem")).toHaveCount(55);
-  const first = await sheet.getByRole("listitem").first().locator("b").first().innerText();
+  const jump = sheet.getByRole("navigation", { name: "Sets" }).getByRole("button");
+  await expect(jump).toHaveText(["Marquee", "Set 1", "Set 2", "Set 3", "Set 4", "Set 5"], { timeout: 5000 });
+  await expect(sheet.getByRole("listitem")).toHaveCount(249); // everyone, in one list
+  await setup.getByLabel("Number of main sets").selectOption("4");
+  await setup.getByRole("button", { name: "Make 4" }).click();
+  await expect(jump).toHaveCount(5, { timeout: 5000 }); // without reopening
+  await jump.last().click();
+  await expect(sheet.getByRole("region", { name: "Set 4" }).getByRole("listitem").first()).toBeInViewport();
+  const main = await sheet.getByRole("region", { name: "Set 1" }).getByRole("listitem").first().locator("b").innerText();
   await sheet.getByRole("button", { name: "Close" }).click();
 
-  await admin.getByRole("button", { name: "Open the main auction" }).click();
-  await admin.getByRole("button", { name: `Start ${first}` }).click();
-  await expect(plan).toHaveCount(0); // locked
-  await expect(friend.getByTestId("player")).toHaveText(first);
-  await friend.getByTestId("quick-bid").click();
-  await friend.getByRole("button", { name: "Sets" }).click();
-  await expect(sheet).toContainText("KKR (you) leads at"); // the live player stays on top
-  await expect(sheet.getByRole("listitem").first()).toContainText("On now");
-  await admin.getByRole("button", { name: "Sold", exact: true }).click();
-  await admin.getByRole("button", { name: "Confirm" }).click();
-  await expect(sheet.getByRole("listitem").first()).toContainText("KKR ₹", { timeout: 5000 });
-  await expect(sheet).toContainText("54 to come, 1 sold");
-  await sheet.getByRole("button", { name: "Close" }).click();
+  await admin.getByRole("button", { name: "Start with the marquee set" }).click();
+  const step = admin.getByRole("region", { name: "Next step" });
+  for (const last of [false, true]) {
+    await admin.getByRole("button", { name: /^Start / }).first().click();
+    const up = await friend.getByTestId("player").innerText();
+    await expect(friend.getByTestId("lot")).toHaveAttribute("data-status", "live");
+    if (!last) {
+      // The main sets can still change now.
+      await admin.getByText("Auction options").click();
+      await admin.getByRole("button", { name: "Shuffle" }).click();
+      await expect(admin.getByText("4 main sets are ready, freshly shuffled.")).toBeVisible();
+      await friend.getByTestId("quick-bid").click();
+      await friend.getByRole("button", { name: "Sets" }).click();
+      const row = sheet.getByRole("region", { name: "Marquee set" }).getByRole("listitem").filter({ hasText: up });
+      await expect(row).toContainText("On now");
+      await expect(row).toContainText("KKR ₹");
+      await expect(row).toBeInViewport();
+      await expect(sheet).toContainText("KKR (you) leads at"); // the live player stays on top too
+    }
+    await admin.getByRole("button", { name: last ? "Unsold" : "Sold", exact: true }).click();
+    await admin.getByRole("button", { name: "Confirm" }).click();
+    if (!last) {
+      await expect(sheet.getByRole("region", { name: "Marquee set" })).toContainText("1 to come, 1 sold", { timeout: 5000 });
+      await sheet.getByRole("button", { name: "Close" }).click();
+      await expect(step.getByRole("button", { name: "Done with the marquee set? Go to Set 1" })).toBeVisible();
+    }
+  }
+  await expect(step).toContainText("The marquee set is finished.");
+  await step.getByRole("button", { name: "Start Set 1" }).click();
+  await expect(friend.getByRole("heading", { name: "Main auction" })).toBeVisible();
+  await admin.getByRole("button", { name: /^Start / }).click();
+  await expect(friend.getByTestId("player")).not.toHaveText(""); // shuffled since, so not necessarily who was first before
+  expect(main).toBeTruthy();
+  await expect(admin.getByRole("button", { name: "Shuffle" })).toHaveCount(0); // locked
 
   await friend.getByRole("button", { name: "Teams" }).click();
   const teams = friend.getByRole("dialog", { name: "Teams" });
-  await teams.getByRole("button", { name: /^KKR/ }).click();
-  await expect(teams).toContainText(first);
   await expect(teams.getByRole("button", { name: /^KKR/ })).toContainText("1/25");
   expect(errors).toEqual([]);
 });

@@ -36,7 +36,7 @@ export function HostBar({ state, applyResult, refresh }: {
       {error && <p className={styles.problem} role="alert">{error}</p>}
       {!running && (
         <button type="button" className={styles.start} disabled={busy || !next.length} onClick={() => run("host_start_lot", { p_lot_id: next[0].lot_id })}>
-          {next.length ? `Start ${next[0].name}` : "No players left in the sets"}
+          {next.length ? `Start ${next[0].name}` : "Nobody left in this part"}
         </button>
       )}
       <div className={styles.hostRow}>

@@ -71,6 +71,7 @@ jobs:
           export TEST_PASSWORD=$(openssl rand -hex 24)
           echo "::add-mask::$TEST_PASSWORD"
           scripts/test_teams.sh
+          psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f supabase/staging/game2_practice.sql
           echo "TEST_PASSWORD=$TEST_PASSWORD" >> "$GITHUB_ENV"
 
       # The live site stores match scores with a key that can do nothing else. New on every release; only its

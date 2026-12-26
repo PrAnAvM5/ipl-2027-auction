@@ -39,6 +39,8 @@ export class Game {
     // Tests fill Game 2 themselves. What a new game comes with is tested in simpler.test.ts.
     await game.q(`delete from participants where game_id in (1, 2)`);
     await game.q(`delete from marquee_players where game_id = 2`);
+    // Tests make the sets they need. The ones every game starts with are tested in sets.test.ts.
+    await game.q(`delete from auction_sets where game_id in (1, 2)`);
     for (const team of TEAMS) {
       const uid = randomUUID();
       await game.su.query(`insert into auth.users (id, email) values ($1, $2)`, [uid, `${team.toLowerCase()}@test`]);
