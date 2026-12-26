@@ -28,13 +28,13 @@
     "eslint": "9.39.5",
     "eslint-config-next": "16.5.3",
     "pg": "8.23.1",
-    "supabase": "3.7.0",
+    "supabase": "3.8.0",
     "typescript": "5.9.3",
     "vitest": "3.2.7"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
-    "@supabase/supabase-js": "2.120.1",
+    "@supabase/supabase-js": "2.121.0",
     "jose": "6.3.1",
     "next": "16.5.3",
     "react": "19.3.1",
