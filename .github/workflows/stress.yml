@@ -70,15 +70,25 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci --ignore-scripts
+      # One download a day at most: Cricsheet is a free site run by volunteers.
+      - id: day
+        run: echo "day=$(date +%F)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/cricsheet
+          key: cricsheet-ipl-${{ steps.day.outputs.day }}
       - name: Download every IPL match from Cricsheet
         run: |
-          mkdir -p "$RUNNER_TEMP/ipl"
-          for i in $(seq 1 12); do
-            curl -sSL --max-time 90 -o "$RUNNER_TEMP/ipl.zip" -w "try $i: %{http_code} %{content_type} %{size_download} bytes in %{time_total} s\n" https://cricsheet.org/downloads/ipl_json.zip || true
-            unzip -tq "$RUNNER_TEMP/ipl.zip" && break
-            sleep 20
+          mkdir -p "$RUNNER_TEMP/ipl" "$RUNNER_TEMP/cricsheet"
+          cd "$RUNNER_TEMP/cricsheet"
+          for i in 1 2; do
+            unzip -tq ipl.zip 2>/dev/null && break
+            curl -sSL --max-time 90 -o ipl.zip -w "try $i: %{http_code} %{content_type} %{size_download} bytes in %{time_total} s\n" https://cricsheet.org/downloads/ipl_json.zip || true
+            unzip -tq ipl.zip 2>/dev/null && break
+            echo "What the page says:"; python3 -c "import re,html;t=open('ipl.zip',encoding='utf8',errors='replace').read();t=re.sub(r'(?s)<(script|style).*?</\\1>','',t);print(re.sub(r'\s+',' ',html.unescape(re.sub(r'<[^>]+>',' ',t)))[:1200])"
+            sleep 30
           done
-          unzip -q "$RUNNER_TEMP/ipl.zip" -d "$RUNNER_TEMP/ipl"
+          unzip -q ipl.zip -d "$RUNNER_TEMP/ipl"
       - name: Work out every point twice, and see how fast Cricsheet was
         run: |
           python3 scripts/season/score_again.py "$RUNNER_TEMP/ipl" "$RUNNER_TEMP/second.json"

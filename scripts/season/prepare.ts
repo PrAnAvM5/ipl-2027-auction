@@ -17,7 +17,6 @@ const second = JSON.parse(readFileSync(secondFile, "utf8")) as Record<string, Re
 let players = 0, matches = 0;
 const wrong: string[] = [];
 const days = new Map<string, number[]>();
-const revised = new Map<string, number>();
 const now = [];
 for (const f of readdirSync(dir).filter((x) => x.endsWith(".json"))) {
   const id = f.slice(0, -5), m = JSON.parse(readFileSync(join(dir, f), "utf8")) as CricsheetMatch;
@@ -30,13 +29,12 @@ for (const f of readdirSync(dir).filter((x) => x.endsWith(".json"))) {
   }
   const s = String(m.info.season), d = (Date.parse(m.meta.created) - Date.parse(m.info.dates.at(-1)!)) / 864e5;
   days.set(s, [...(days.get(s) ?? []), d]);
-  if (m.meta.revision > 1) revised.set(s, (revised.get(s) ?? 0) + 1);
   if (isIpl(m, season)) now.push(toImport(id, m, league));
 }
 console.log(`Points: ${players} player scores in ${matches} matches worked out twice, ${wrong.length} differ.`);
 wrong.slice(0, 20).forEach((w) => console.log("  " + w));
 console.log("Days between a match and the date in Cricsheet's file:");
-for (const [s, d] of [...days].sort().slice(-5)) { d.sort((a, b) => a - b); console.log(`  ${s}: ${d.length} matches, same day ${d.filter((x) => x === 0).length}, 1 day ${d.filter((x) => x === 1).length}, 2 days ${d.filter((x) => x === 2).length}, 3 or more ${d.filter((x) => x > 2).length}, longest ${d.at(-1)}; corrected later: ${revised.get(s) ?? 0}`); }
+for (const [s, d] of [...days].sort().slice(-5)) { d.sort((a, b) => a - b); console.log(`  ${s}: ${d.length} matches, same day ${d.filter((x) => x === 0).length}, 1 day ${d.filter((x) => x === 1).length}, 2 days ${d.filter((x) => x === 2).length}, 3 or more ${d.filter((x) => x > 2).length}, longest ${d.at(-1)}`); }
 now.sort((a, b) => a.date.localeCompare(b.date) || (a.match_no ?? 999) - (b.match_no ?? 999));
 const linked = new Set(now.flatMap((m) => m.players.map((p) => p.player_id)));
 console.log(`IPL ${season}: ${now.length} matches, ${now.filter((m) => m.abandoned).length} without a result, ${linked.size} of our 249 players took part, ${new Set(now.flatMap((m) => m.unlinked.map((u) => u.id))).size} others did too.`);
