@@ -62,7 +62,7 @@ export class Phone {
     if (team) await new Promise<void>((ok, no) => {
       const t = setTimeout(() => no(new Error("no private connection in 15 s")), 15_000);
       client.channel(`team:${team}`, { config: { private: true } }).on("broadcast", { event: "chat" }, () => phone.room.push(performance.now()))
-        .subscribe((s: string) => { if (s === "SUBSCRIBED") { clearTimeout(t); ok(); } });
+        .subscribe((s: string, e?: Error) => { console.log("private channel:", s, e?.message ?? ""); if (s === "SUBSCRIBED") { clearTimeout(t); ok(); } });
     });
     return phone;
   }
