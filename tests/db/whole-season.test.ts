@@ -4,12 +4,32 @@ import type { ImportMatch } from "../../src/lib/scoring/import";
 import { Game, TEAMS, type Team } from "./harness";
 
 // A real season with real scores, moved so that its middle is today. Made by scripts/season/prepare.ts; see the workflow
-// "Season rehearsal". Skipped everywhere else, because Cricsheet's files aren't in this repository.
+// "Stress test", season. Everywhere else a made-up season is played, because Cricsheet's files aren't in this repository.
 const FILE = process.env.SEASON_FILE ?? "";
 const DAY = 864e5;
+type Source = { league: [number, string, string | null][]; matches: ImportMatch[]; second: Record<string, Record<string, number>> };
 
-it.skipIf(!FILE || !existsSync(FILE))("a real IPL season, day by day, gives every team exactly the points it should have", async () => {
-  const src = JSON.parse(readFileSync(FILE, "utf8")) as { league: [number, string, string | null][]; matches: ImportMatch[]; second: Record<string, Record<string, number>> };
+/** Without that file: a made-up season of the same shape, 70 league matches and 4 playoffs, always the same one. */
+function madeUp(): Source {
+  const csv = (f: string) => readFileSync(f, "utf8").trim().split(/\r?\n/).slice(1).map((l) => l.split(","));
+  const ids = new Map(csv("data/cricsheet_ids.csv").map((r) => [r[0], r[1]]));
+  const players = csv("data/players_2027.csv").map((r, i) => ({ id: i + 1, name: r[0], team: r[1], c: ids.get(r[0]) || null }));
+  let seed = 2027; const rand = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+  const src: Source = { league: players.map((p) => [p.id, p.name, p.c]), matches: [], second: {} };
+  for (let i = 0; i < 74; i++) {
+    const a = i % 10, b = (a + 1 + (Math.floor(i / 10) % 9)) % 10, teams: [string, string] = [TEAMS[a], TEAMS[b]];
+    const id = String(9000000 + i), date = new Date(Date.UTC(2026, 2, 28) + Math.floor(i * 0.86) * DAY).toISOString().slice(0, 10), abandoned = i === 20;
+    const on = teams.flatMap((t) => players.filter((p) => p.team === t && p.c).map((p) => ({ p, r: rand(1000) })).sort((x, y) => x.r - y.r).slice(0, 12));
+    const scored = abandoned ? [] : on.map(({ p }) => ({ player_id: p.id, points: rand(150) - 6, breakdown: {} }));
+    src.matches.push({ cricsheet_id: id, date, teams, abandoned, players: scored, unlinked: [], match_no: i < 70 ? i + 1 : null, stage: i < 70 ? null : ["Qualifier 1", "Eliminator", "Qualifier 2", "Final"][i - 70] } as unknown as ImportMatch);
+    src.second[id] = Object.fromEntries(scored.map((s) => [players[s.player_id - 1].c!, s.points]));
+  }
+  return src;
+}
+
+it("a whole IPL season, day by day, gives every team exactly the points it should have", async () => {
+  if (FILE && !existsSync(FILE)) throw new Error("The season file is missing.");
+  const src = FILE ? (JSON.parse(readFileSync(FILE, "utf8")) as Source) : madeUp();
   const g = await Game.create();
   try {
     const names = new Map((await g.q(`select id, name from players`)).map((p) => [p.name as string, p.id as number]));

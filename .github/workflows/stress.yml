@@ -95,7 +95,7 @@ jobs:
           node --experimental-strip-types scripts/season/prepare.ts "$RUNNER_TEMP/ipl" "$RUNNER_TEMP/second.json" "$SEASON" "$RUNNER_TEMP/season.json"
       - name: Play the season in a bot league on a throwaway database
         if: success() || failure()
-        run: npx vitest run -c vitest.db.config.ts tests/db/real-season.test.ts
+        run: npx vitest run -c vitest.db.config.ts tests/db/whole-season.test.ts
         env:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
           SEASON_FILE: ${{ runner.temp }}/season.json

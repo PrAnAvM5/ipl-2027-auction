@@ -1,5 +1,5 @@
 // Compares our points with the second calculation for every IPL match Cricsheet has, reports how fast Cricsheet was in
-// a season, and writes that season for tests/db/real-season.test.ts.
+// a season, and writes that season for tests/db/whole-season.test.ts.
 // Usage: node --experimental-strip-types scripts/season/prepare.ts <folder> <second.json> <season> <out.json>
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
