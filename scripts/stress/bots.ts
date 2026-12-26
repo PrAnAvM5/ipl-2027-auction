@@ -48,8 +48,8 @@ export class Phone {
   room: number[] = []; // when it was told that something else in the game changed
   constructor(readonly client: SupabaseClient) {}
   static async open(bot: Bot, game: number, hear?: (l: Lot) => void, team?: string): Promise<Phone> {
-    const client = createClient(url!, key!, { auth: { persistSession: false, autoRefreshToken: false } });
-    await client.realtime.setAuth(bot.token);
+    const client = createClient(url!, key!, { accessToken: async () => bot.token });
+    await client.realtime.setAuth();
     const phone = new Phone(client);
     await new Promise<void>((ok, no) => {
       const t = setTimeout(() => no(new Error("no live connection in 15 s")), 15_000);
@@ -62,7 +62,7 @@ export class Phone {
     if (team) await new Promise<void>((ok, no) => {
       const t = setTimeout(() => no(new Error("no private connection in 15 s")), 15_000);
       client.channel(`team:${team}`, { config: { private: true } }).on("broadcast", { event: "chat" }, () => phone.room.push(performance.now()))
-        .subscribe((s: string, e?: Error) => { console.log("private channel:", s, e?.message ?? ""); if (s === "SUBSCRIBED") { clearTimeout(t); ok(); } });
+        .subscribe((s: string, e?: Error) => { if (s === "SUBSCRIBED") { clearTimeout(t); ok(); } else if (s === "CHANNEL_ERROR") { clearTimeout(t); no(e ?? new Error(s)); } });
     });
     return phone;
   }
