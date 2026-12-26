@@ -81,6 +81,7 @@ describe("the wall between games", () => {
     await g.as("CSK", `select admin_load_fixtures($1)`, [JSON.stringify([{ match_no: 1, home: "RCB", away: "SRH", starts_at: "2027-03-27T19:30:00+05:30" }])]);
     await in2("RR", `select declare_power(1, 'surge')`);
     await in2("KKR", `select declare_power(1, 'kill', $1)`, [kohli]);
+    await g.q(`update auction_state set open_room = null where game_id = 1`); // Game 1's season is on too
     expect(await g.err("KKR", `select declare_power(1, 'kill', $1)`, [kohli], 1)).toBeNull(); // free in Game 1, by the same person
     await g.q(`delete from power_cards where kind = 'kill' and game_id = 1`);
     await g.q(`select _import_matches($1)`, [JSON.stringify([{ cricsheet_id: "c", date: "2027-03-27", teams: ["RCB", "SRH"], abandoned: false, players: [{ player_id: kohli, points: 100 }] }])]);
@@ -274,16 +275,12 @@ describe("marquee and main rooms", () => {
     expect(await g.lot(again)).toMatchObject({ status: "sold", sold_via: "auction", rtm_holder_id: null });
   });
 
-  it("won't rebuild a room that has started, or change the marquee list once a marquee player has been up", async () => {
+  it("won't rebuild a room that has started, or change the marquee list once anyone has been up", async () => {
     await build();
     await in2("CSK", `select admin_open_room('main')`);
     await in2("CSK", `select host_start_lot()`);
     expect(await err2("CSK", `select admin_build_sets(50)`)).toBe("auction_already_started");
     await in2("CSK", `select admin_build_sets(1, 's', 'marquee')`); // the other room is still untouched
-    await in2("CSK", `select admin_set_marquee($1)`, [[await g.playerId("Rishabh Pant")]]);
-    await in2("CSK", `select host_hammer()`);
-    await in2("CSK", `select admin_open_room('marquee')`);
-    await in2("CSK", `select host_start_lot()`);
     expect(await err2("CSK", `select admin_set_marquee('{}')`)).toBe("marquee_started");
   });
 });

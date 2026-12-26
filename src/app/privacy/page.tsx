@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Copyright } from "@/components/Copyright";
 import styles from "./privacy.module.css";
 
+export const dynamic = "force-dynamic"; // each visit gets its own security nonce
 export const metadata: Metadata = { title: "Privacy, IPL 2027 Auction" };
 
 /** Plain words about what the app keeps. Linked from sign-in, and required by Google. Keep it true when the app changes. */

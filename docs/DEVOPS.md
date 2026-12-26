@@ -141,3 +141,10 @@ later corrections arrive by themselves. Entering another season, such as 2026, i
 - A player Cricsheet knows but the app doesn't is listed in the run and under the match (admins only), to be linked there.
 
 Match data: [Cricsheet](https://cricsheet.org), Open Data Commons Attribution License.
+
+## Stress test
+
+Actions > Stress test > Run workflow. Ten bots sign in to staging, bid in the same instant, react to each other for a
+minute, watch with up to 190 live connections, open the app together, and play one whole game with retentions, RTM and
+trades. The result is on the run's summary page. It refuses the live project, removes its logins, and leaves one
+"Finished bot game" to look at. Not more than a few times a month: it uses live messages from the free plan.

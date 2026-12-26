@@ -114,13 +114,13 @@ describe("auction sets", () => {
     expect((await view()).sets[0].players.filter((p: any) => p.status === "queued")).toHaveLength(30);
   });
 
-  it("never hold a player who has a team, also when he is retained halfway", async () => {
+  it("never hold a player who has a team, also when squads are loaded halfway", async () => {
     await open("marquee");
     await g.as("CSK", `select host_start_lot()`);
     await g.as("CSK", `select host_hammer()`);
     const waiting = (await g.q(`select l.player_id id, p.ipl_team team, x.room from lots l join auction_sets x on x.id = l.set_id join players p on p.id = l.player_id where l.status = 'queued' and p.ipl_team = 'GT' and p.is_capped`));
     const picks = [waiting.find((w) => w.room === "marquee"), waiting.find((w) => w.room === "main")].filter(Boolean).map((w) => w!.id);
-    await g.as("CSK", `select admin_record_retentions($1, $2)`, [g.pid("GT"), picks]);
+    await load({ GT: { players: picks.map((player_id) => ({ player_id, price_lakh: 100 })) } });
     expect(await g.q(`select 1 from lots where status = 'queued' and player_id = any ($1)`, [picks])).toEqual([]);
     expect((await g.q(`select health_check() h`))[0].h.owned_in_sets).toBe(0);
   });

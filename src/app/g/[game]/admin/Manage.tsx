@@ -121,7 +121,7 @@ function Teams({ g, run, busy, players }: Part & { players: ListedPlayer[] }) {
             <button type="button" className={own.small} aria-expanded={open === t.participant_id} aria-label={`Change ${t.code}`} onClick={() => setOpen(open === t.participant_id ? null : t.participant_id)}>{open === t.participant_id ? "Close" : "Change"}</button>
             {open === t.participant_id && (
               <div>
-                <Retentions key={players.filter((p) => p.owner_id === t.participant_id && p.via === "retained").map((p) => `${p.id}:${p.price_lakh}`).join()} t={t} run={run} busy={busy} players={players} />
+                {g.phase === "setup" ? <Retentions key={players.filter((p) => p.owner_id === t.participant_id && p.via === "retained").map((p) => `${p.id}:${p.price_lakh}`).join()} t={t} run={run} busy={busy} players={players} /> : <p>The auction has started, so {t.code}’s retentions are settled.</p>}
                 {g.is_owner && t.taken && <Twice busy={busy} label={t.is_admin ? "Stop being admin" : "Make admin"} onSure={() => run("owner_set_admin", { p_participant: t.participant_id, p_admin: !t.is_admin })} />}
                 {t.taken && <Twice busy={busy} label={`Take ${t.display_name} off this team`} onSure={() => run("admin_free_team", { p_participant: t.participant_id }, `${t.code} is free again.`)} />}
               </div>

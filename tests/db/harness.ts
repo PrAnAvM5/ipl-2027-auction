@@ -24,7 +24,7 @@ export class Game {
   }
 
   /** Fresh copy of the template database with 10 participants; CSK is the admin/host. */
-  static async create(): Promise<Game> {
+  static async create(retired = true): Promise<Game> {
     const name = `ipl_t_${randomUUID().replaceAll("-", "").slice(0, 12)}`;
     const admin = new pg.Client({ connectionString: ADMIN_URL });
     await admin.connect();
@@ -41,6 +41,9 @@ export class Game {
     await game.q(`delete from marquee_players where game_id = 2`);
     // Tests make the sets they need. The ones every game starts with are tested in sets.test.ts.
     await game.q(`delete from auction_sets where game_id in (1, 2)`);
+    // Handy for setting up a situation. The app's users may not call these; security.test.ts checks that.
+    for (const f of ["admin_set_phase", "admin_adjust_purse", "admin_assign_player", "admin_release_player", "admin_add_team", "admin_remove_team", "admin_set_rtm_cards", "admin_upsert_participant"])
+      if (retired) await game.q(`grant execute on function ${f} to authenticated`);
     for (const team of TEAMS) {
       const uid = randomUUID();
       await game.su.query(`insert into auth.users (id, email) values ($1, $2)`, [uid, `${team.toLowerCase()}@test`]);
