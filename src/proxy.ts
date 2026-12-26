@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { contentSecurityPolicy } from "@/lib/csp";
 import { supabasePublicConfig } from "@/lib/env";
 import { safeNext } from "@/lib/game";
 
@@ -12,7 +13,14 @@ const PROTECTED = ["/g", "/join", "/settings"];
  */
 export async function proxy(request: NextRequest) {
   const cfg = supabasePublicConfig();
-  let response = NextResponse.next({ request });
+  const csp = contentSecurityPolicy(crypto.randomUUID().replaceAll("-", ""), cfg?.url, request.nextUrl.protocol === "https:");
+  request.headers.set("Content-Security-Policy", csp); // Next.js reads the nonce from here and puts it on its scripts
+  const pass = () => {
+    const r = NextResponse.next({ request });
+    r.headers.set("Content-Security-Policy", csp);
+    return r;
+  };
+  let response = pass();
   if (!cfg) return response;
 
   const supabase = createServerClient(cfg.url, cfg.anonKey, {
@@ -20,7 +28,7 @@ export async function proxy(request: NextRequest) {
       getAll: () => request.cookies.getAll(),
       setAll: (list) => {
         for (const { name, value } of list) request.cookies.set(name, value);
-        response = NextResponse.next({ request });
+        response = pass();
         for (const { name, value, options } of list) response.cookies.set(name, value, options);
       },
     },

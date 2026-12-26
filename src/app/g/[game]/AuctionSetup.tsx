@@ -35,8 +35,8 @@ export function AuctionSetup({ state, gameId, refresh, onShow }: Props) {
       <h2>Auction setup</h2>
       {note && <p className={note.ok ? admin.done : admin.error} role="status">{note.text}</p>}
       <ul className={styles.setup}>
-        <li><span><b>Retentions</b><small>{x.data.retained ? `${players(x.data.retained)}, left out of every set` : "None yet"}</small></span><a href={`/g/${gameId}/admin`}>Change</a></li>
-        <li><span><b>Marquee set</b><small>{begun.marquee ? (marquee ? `${marquee} still to come` : "Finished") : `${players(marquee)}, with right to match`}</small></span>{!begun.marquee && <a href={`/g/${gameId}/admin/settings#marquee`}>Edit list</a>}</li>
+        <li><span><b>Retentions</b><small>{x.data.retained ? `${players(x.data.retained)}, left out of every set` : "None yet"}</small></span>{!x.data.begun && <a href={`/g/${gameId}/admin`}>Change</a>}</li>
+        <li><span><b>Marquee set</b><small>{begun.marquee ? (marquee ? `${marquee} still to come` : "Finished") : `${players(marquee)}, with right to match`}</small></span>{!x.data.begun && <a href={`/g/${gameId}/admin/settings#marquee`}>Edit list</a>}</li>
         <MainSets x={x} />
         <li><label htmlFor="seconds"><b>Time per player</b></label><Seconds state={state} x={x} /></li>
       </ul>
@@ -45,8 +45,17 @@ export function AuctionSetup({ state, gameId, refresh, onShow }: Props) {
       {main > 0 && (marquee > 0
         ? <Twice busy={busy} label={begun.main ? "Continue the main sets" : "Go straight to Set 1"} sure={`Leave ${players(marquee)} for later? Tap again`} onSure={() => open("main")} />
         : <button type="button" className={own.yes} disabled={busy} onClick={() => open("main")}>{begun.main ? "Continue the main sets" : "Start Set 1"}</button>)}
+      {x.data.begun && <Finish x={x} />}
     </section>
   );
+}
+
+/** Ends the auction and opens the trades. Players still waiting count as unsold. */
+function Finish({ x, plain }: { x: Setup; plain?: boolean }) {
+  const left = x.marquee + x.main;
+  const go = () => void x.run("admin_finish_auction", {}, "The auction is finished. Trades are open.");
+  if (plain && !left) return <button type="button" className={own.yes} disabled={x.busy} onClick={go}>Finish the auction</button>;
+  return <Twice busy={x.busy} label="Finish the auction" sure={left ? `${players(left)} go unsold. Tap again` : "Tap again to finish"} onSure={go} />;
 }
 
 /** While the auction runs: on to the main sets when the marquee set is done, and back if some were left. */
@@ -60,6 +69,7 @@ export function NextStep({ state, refresh }: Pick<Props, "state" | "refresh">) {
     if (!marquee) return <section className={styles.step} aria-label="Next step">{problem}<p>The marquee set is finished.</p><button type="button" className={own.yes} disabled={busy} onClick={() => open("main")}>{begun.main ? "Continue the main sets" : "Start Set 1"}</button></section>;
     return begun.marquee && <section className={styles.step} aria-label="Next step">{problem}<Twice busy={busy} label="Done with the marquee set? Go to Set 1" sure={`Leave ${players(marquee)} for later? Tap again`} onSure={() => open("main")} /></section>;
   }
+  if (!marquee && !main) return <section className={styles.step} aria-label="Next step">{problem}<p>Everyone has been up. Unsold players can come back first, under Auction options. Finishing opens the trades.</p><Finish x={x} plain /></section>;
   if (state.open_room === "main" && marquee > 0) return <section className={styles.step} aria-label="Next step">{problem}<Twice busy={busy} label={`Back to the marquee set, ${marquee} to come`} onSure={() => open("marquee")} /></section>;
   return null;
 }

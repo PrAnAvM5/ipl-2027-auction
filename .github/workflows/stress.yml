@@ -1,0 +1,31 @@
+name: Stress test
+
+# Ten bots on staging: simultaneous bids, live delay, many people at once, and one whole game. By hand only, because it
+# uses up part of the free plan's monthly messages.
+on:
+  workflow_dispatch:
+
+concurrency: stress
+
+permissions:
+  contents: read
+
+jobs:
+  stress:
+    name: Bots on staging
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: staging
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --omit=dev --ignore-scripts
+      - run: node --experimental-transform-types scripts/stress/run.ts
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SITE_URL: ${{ vars.PROD_APP_URL }}

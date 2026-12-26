@@ -72,7 +72,7 @@ const ERRORS: Record<string, string> = {
   own_player: "You can’t use it on your own player.",
   not_in_this_match: "He isn’t in this match.",
   nobody_owns_him: "Nobody owns him.",
-  season_not_started: "This opens once the auction result is loaded.",
+  season_not_started: "This opens once the auction is finished.",
   no_backup: "There’s nothing to go back to yet.",
   has_power_cards: "One of these matches already has a Power Surge or Kill Switch on it, so its teams can’t change.",
   already_linked: "He’s already linked to another name.",

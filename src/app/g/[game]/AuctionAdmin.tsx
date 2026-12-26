@@ -30,6 +30,7 @@ export function AuctionAdmin({ state, gameId, gameName, refresh }: { state: Room
     <>
       <div className={own.row}>
         {room && !up && <button type="button" className={own.small} disabled={busy} onClick={() => run("admin_open_room", { p_room: null })}>Stop for now</button>}
+        {room && !up && <Twice busy={busy} label="Finish the auction" sure="Players still waiting go unsold. Tap again" onSure={() => void run("admin_finish_auction", {}, "The auction is finished. Trades are open.")} />}
         {room && !up && <button type="button" className={own.small} disabled={busy} onClick={() => run("admin_add_unsold_set", {}, "Unsold players are at the end of the queue.")}>Bring back unsold players</button>}
         <button type="button" className={own.small} onClick={async () => { const e = await saveSquads(gameName); setNote(e ? { ok: false, text: e } : { ok: true, text: "Saved to your downloads. Load squads can read this file." }); }}>Save squads to a file</button>
         {!clearing && <button type="button" className={own.small} onClick={() => { setClearing(true); setNote(null); }}>Clear the auction</button>}

@@ -108,6 +108,8 @@ export interface AuctionSet {
 export interface SetsView {
   /** Whether an admin can still make new sets for the main auction. */
   can_plan: boolean;
+  /** Somebody has been up, so retentions and the marquee list are settled. */
+  begun: boolean;
   /** Players the main auction would have now. */
   pool: number;
   /** Players the teams kept. They are never in a set. */

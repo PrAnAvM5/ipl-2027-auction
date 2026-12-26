@@ -66,6 +66,11 @@ Short records of choices that shape the project. Newest last.
 | 60 | 2026-12-26 | Every game has all its sets from the start, and a player with a team is never in one. The database takes him out whenever squads change, and the hourly check looks for mistakes | Retained players must not come up for sale | Checking when a room opens |
 | 61 | 2026-12-26 | The sets are one list in playing order that follows the auction until you scroll | Owner's choice: names say more than coloured blocks | One page per set |
 | 62 | 2026-12-26 | On staging, Game 2 is a practice game: all eight test teams, CSK and SRH as admins, random retentions. Made once, and it does nothing where the test logins don't exist | Trying an auction shouldn't need invites | Inviting each test team |
+| 63 | 2026-12-26 | The steps have one order: retentions, marquee set, main sets, finished, trades. Retentions and the marquee list lock when the first player is up; trades, replacements and power cards wait until the auction is finished; an admin can finish it with players left, and open it again | Owner's workflow; each step rests on the one before | Trusting admins to remember the order |
+| 64 | 2026-12-26 | RTM is only offered to a team that somebody plays | Everyone waited 20 seconds for DC and MI | Letting an admin answer for them |
+| 65 | 2026-12-26 | Pages carry a content security policy with a new nonce per visit, and HTTPS is enforced for two years | Text that gets into a page can never run as code | Headers without a policy |
+| 66 | 2026-12-26 | Admin calls the app no longer uses are closed for everyone | A co-admin could change his own purse with them from outside the app | Leaving them open |
+| 67 | 2026-12-26 | The stress test runs by hand on staging, with its own bots and games, and never on the live site | It measures the real free plan, and must not disturb a league | Testing on a local copy only |
 
 ## Staying on free plans
 

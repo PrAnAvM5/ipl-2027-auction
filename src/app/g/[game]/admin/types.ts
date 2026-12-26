@@ -15,6 +15,7 @@ export interface AdminGame {
   id: number;
   name: string;
   colour: Colour;
+  phase: string;
   invite_code: string | null;
   is_owner: boolean;
   marquee: number[];
