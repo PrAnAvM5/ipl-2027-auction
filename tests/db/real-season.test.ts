@@ -78,7 +78,7 @@ it.skipIf(!FILE || !existsSync(FILE))("a real IPL season, day by day, gives ever
     const beforeToday = await table();
 
     // Today: trades (they count from Monday), an injury (counts at once), and cards for coming matches.
-    const [{ monday }] = await g.q(`select extract(epoch from _next_monday()) * 1000 monday`);
+    const [{ monday }] = await g.q(`select extract(epoch from _next_monday()) * 1000 as monday`);
     const swap = (a: Team, b: Team, x: number, y: number) => { for (const [id, to] of [[x, b], [y, a]] as const) { const o = owned.find((w) => w.id === id && w.to === Infinity)!; o.to = Number(monday); owned.push({ id, t: to, from: Number(monday), to: Infinity }); } };
     for (const [a, b] of [["RR", "GT"], ["KKR", "SRH"], ["RCB", "PBKS"]] as [Team, Team][]) {
       const kind = (id: number) => abroad.has(id);
@@ -90,7 +90,7 @@ it.skipIf(!FILE || !existsSync(FILE))("a real IPL season, day by day, gives ever
     }
     const hurt = squads.get("LSG")!.find((p) => !abroad.has(p))!, sub = free.find((p) => !abroad.has(p))!;
     await g.as("CSK", `select admin_decide_replacement($1, true)`, [await g.as("LSG", `select replacement_ask($1, $2)`, [hurt, sub])]);
-    const [{ at }] = await g.q(`select extract(epoch from valid_from) * 1000 at from ownerships where player_id = $1 and valid_to is null`, [sub]);
+    const [{ at }] = await g.q(`select extract(epoch from valid_from) * 1000 as at from ownerships where player_id = $1 and valid_to is null`, [sub]);
     owned.find((o) => o.id === hurt)!.to = Number(at); owned.push({ id: sub, t: "LSG", from: Number(at), to: Infinity });
     expect(await table(), "nothing already earned moves").toEqual(beforeToday);
 

@@ -29,10 +29,11 @@ try {
     await c.query("reset role");
     console.log(`Storing ${n} matches, ${what}: ${ms - trip} ms. The limit for this door is ${limit}.`);
   }
+  const { rows: [{ last }] } = await c.query("select max(id) as last from matches");
   const { rows: [who] } = await c.query("select user_id, game_id from participants where user_id is not null order by game_id limit 1");
   await c.query("select set_config('request.jwt.claim.sub', $1, true), set_config('request.headers', $2, true)", [who.user_id, JSON.stringify({ "x-game": String(who.game_id) })]);
   await c.query("set local role authenticated");
-  for (const f of ["leaderboard()", "match_list()", `match_detail((select max(id) from matches))`, "home()"]) {
+  for (const f of ["leaderboard()", "match_list()", `match_detail(${last})`, "home()"]) {
     const a = []; for (let i = 0; i < 5; i++) a.push((await time(`select ${f}`)) - trip);
     console.log(`${f.split("(")[0]} with a full season: ${a.sort((x, y) => x - y)[2]} ms`);
   }
