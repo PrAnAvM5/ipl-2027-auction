@@ -63,8 +63,7 @@ test("a match from fixture to table: Power Surge, Kill Switch, scores, a correct
   await gt.getByRole("button", { name: "Use" }).last().click();
   await gt.getByRole("button", { name: "Tap to confirm" }).click();
   await expect(gt.getByText("GT Kill Switch on Ishan Kishan")).toBeVisible();
-  await gt.getByRole("link", { name: /^More/ }).click();
-  await gt.getByRole("button", { name: /^Main chat/ }).click();
+  await gt.getByRole("button", { name: /^Chats/ }).click();
   await expect(gt.getByText("Power Surge for RCB v SRH")).toBeVisible();
 
   await play(day);
@@ -155,6 +154,7 @@ async function friendSees(browser: Browser, team: string) {
   const body = await (await answer).text();
   expect(body).toContain("PBKS");
   await page.goto("/g/1/admin/season");
-  await expect(page.getByRole("heading", { name: "Manage Game 1" })).toBeVisible(); // an admin, but not the platform owner
+  await expect(page).toHaveURL(/\/g\/1\/admin$/); // an admin, but not the platform owner
+  await expect(page.getByRole("navigation", { name: "Manage" }).getByRole("link")).toHaveText(["Teams", "Squads", "Settings"]);
   return body;
 }

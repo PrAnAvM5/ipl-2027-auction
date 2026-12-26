@@ -1,6 +1,7 @@
-.title { margin: 0 0 4px; font-size: 20px; letter-spacing: -0.4px; }
-.title ~ section h3 { margin: 24px 0 10px; font-size: 15px; }
-.main { width: 100%; min-height: 52px; margin-top: 14px; border: none; border-radius: 14px; background: var(--accent); color: var(--on-accent); font-size: 16px; font-weight: 700; }
+.list > .form:first-child { margin-top: 0; }
+.start { display: grid; grid-template-columns: 2fr 3fr; gap: 8px; }
+.start a { min-height: 52px; padding: 0 10px; display: flex; align-items: center; justify-content: center; border-radius: 14px; border: 1px solid var(--accent); color: var(--accent); font-size: 15px; font-weight: 600; line-height: 1.2; text-align: center; text-decoration: none; }
+.start a:first-child { background: var(--accent); color: var(--on-accent); }
 .note { margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; border: 1px solid #5a2323; background: #1c0c0c; color: #ffb4b4; font-size: 14px; line-height: 1.45; }
 .note[data-ok="true"] { border-color: #1f4d33; background: #0b1a12; color: #a5e8c1; }
 
@@ -22,9 +23,15 @@
 .form { margin-top: 14px; padding: 16px; border: 1px solid var(--accent); border-radius: 16px; display: flex; flex-direction: column; gap: 18px; }
 .form label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--text-2); }
 .form select, .form input { width: 100%; min-height: 48px; padding: 0 12px; border-radius: 12px; border: 1px solid #333; background: #0d0d0d; color: var(--text); font: inherit; font-size: 16px; }
+.form > p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-2); }
+.find { display: flex; flex-direction: column; }
+.find button { min-height: 52px; padding: 8px 2px; border: none; border-bottom: 1px solid var(--line-2); background: none; color: var(--text); text-align: left; font-size: 16px; }
+.find small { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); }
+.find > p { margin: 10px 0 0; font-size: 14px; color: var(--text-2); }
 .half { margin: 0; padding: 0; border: none; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 .half legend { padding: 0; margin-bottom: 10px; font-size: 16px; font-weight: 600; }
 .half p, .sum { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-2); }
 .sum b { color: var(--text); }
 .picked { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .picked li { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 16px; font-weight: 600; }
+.list > section > h3 { margin: 24px 0 10px; font-size: 15px; }

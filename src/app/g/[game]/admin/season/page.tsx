@@ -18,7 +18,6 @@ export default async function SeasonAdminPage({ params }: { params: Promise<{ ga
   if (!room.data || !fixtures.data) throw new Error("Couldn't load the game.");
   return (
     <main className={styles.screen}>
-      <a href={`/g/${game.id}/admin/settings`}>Back to game settings</a>
       <LoadFixtures initial={fixtures.data as SavedFixtures} />
       <LoadForecast teams={(room.data as RoomState).squads.map((s) => s.franchise_code)} initial={forecast.data as Forecast | null} />
     </main>

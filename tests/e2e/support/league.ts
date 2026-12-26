@@ -36,6 +36,9 @@ export class ApiTeam {
 /** Empties every game, opens Game 1's main room and gives every team a full purse, so each test starts the same way. */
 export async function resetLeague() {
   const db = serviceRest()!;
+  await db.remove("replacements", "id=gt.0");
+  await db.remove("team_messages", "id=gt.0");
+  await db.remove("team_reads", "read_to=gte.0");
   await db.remove("trades", "id=gt.0"); // their players and log go with them
   await db.remove("fixture_backups", "id=gt.0");
   await db.remove("power_cards", "id=gt.0");

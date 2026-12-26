@@ -11,7 +11,7 @@ const ROLES = ["Batter", "Wicketkeeper", "All-rounder", "Bowler"] as const;
 const PLURAL: Record<string, string> = { Batter: "Batters", Wicketkeeper: "Wicketkeepers", "All-rounder": "All-rounders", Bowler: "Bowlers" };
 
 /** Every team's purse and squad size, live. Tapping a team opens its players. */
-export function Teams({ state, myId, over }: { state: RoomState; myId: string | null; over: boolean }) {
+export function Teams({ state, myId, over, trading, onChat }: { state: RoomState; myId: string | null; over: boolean; trading: boolean; onChat: (id: string) => void }) {
   const [open, setOpen] = useState<string | null>(null);
   const { limits } = state;
   const squads = [...state.squads].sort((a, b) => Number(b.participant_id === myId) - Number(a.participant_id === myId) || a.franchise_code.localeCompare(b.franchise_code));
@@ -36,7 +36,14 @@ export function Teams({ state, myId, over }: { state: RoomState; myId: string | 
                 </span>
                 <strong>₹{crore(s.purse_lakh)}</strong>
               </button>
-              {isOpen && <SquadList squad={s} min={limits.min_squad} changeKey={state.trades} />}
+              {isOpen && myId && (s.participant_id === myId ? trading : state.taken.includes(s.participant_id)) && (
+                <div className={styles.teamDo}>
+                  {s.participant_id === myId
+                    ? <a href="#trades/injury">Replace an injured player</a>
+                    : <><button type="button" onClick={() => onChat(s.participant_id)}>Chat with {s.franchise_code}</button>{trading && <a href={`#trades/${s.franchise_code}`}>Offer a trade</a>}</>}
+                </div>
+              )}
+              {isOpen && <SquadList squad={s} min={limits.min_squad} changeKey={`${state.trades}:${state.replacements}`} />}
             </li>
           );
         })}
@@ -59,7 +66,7 @@ interface Owned {
   acquired_via: string;
 }
 
-function SquadList({ squad, min, changeKey }: { squad: Squad; min: number; changeKey: number }) {
+function SquadList({ squad, min, changeKey }: { squad: Squad; min: number; changeKey: string }) {
   const [players, setPlayers] = useState<Owned[] | null>(null);
   const [failed, setFailed] = useState(false);
   // Read again whenever this team buys or loses someone.

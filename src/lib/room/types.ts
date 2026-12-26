@@ -74,6 +74,12 @@ export interface RoomState {
   last_chat: Record<ChatRoom, number>;
   /** Goes up when a trade this person may see changes. */
   trades: number;
+  /** Newest message in this team's private chats. */
+  chats: number;
+  /** Changes when an injury replacement this person may see changes. */
+  replacements: number;
+  /** Teams with a person behind them. */
+  taken: string[];
   steps: BidStep[];
   default_timer: number;
   /** The step Undo would take back, or null when there is nothing to undo. */

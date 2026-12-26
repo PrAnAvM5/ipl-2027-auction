@@ -19,7 +19,7 @@ test.beforeEach(async () => {
 const chat = (page: Page) => page.getByRole("dialog", { name: "Auction chat" });
 const log = (page: Page) => page.getByRole("log", { name: "Messages" });
 async function openChat(page: Page) {
-  await page.getByRole("button", { name: /^Auction chat/ }).click();
+  await page.getByRole("button", { name: /^Chats/ }).click();
   await expect(chat(page)).toBeVisible();
 }
 async function say(page: Page, text: string) {
@@ -31,16 +31,16 @@ test("messages arrive on the other phone within a second, with an unread count u
   const [a, b] = await Promise.all([openRoom(browser, "RR"), openRoom(browser, "GT")]);
   await openChat(a);
   await say(a, "Rinku is mine");
-  await expect(b.getByRole("button", { name: "Auction chat, 1 new" })).toBeVisible({ timeout: 1000 });
+  await expect(b.getByRole("button", { name: "Chats, 1 new" })).toBeVisible({ timeout: 1000 });
   await say(a, "don't even try");
-  await expect(b.getByRole("button", { name: "Auction chat, 2 new" })).toBeVisible({ timeout: 1000 });
+  await expect(b.getByRole("button", { name: "Chats, 2 new" })).toBeVisible({ timeout: 1000 });
   await openChat(b);
   await expect(log(b)).toContainText("Rinku is mine");
   await expect(log(a).getByText("Rinku is mine")).toHaveCount(1); // the sender sees it once
   await chat(b).getByRole("button", { name: "Close" }).click();
-  await expect(b.getByRole("button", { name: "Auction chat", exact: true })).toBeVisible();
+  await expect(b.getByRole("button", { name: "Chats", exact: true })).toBeVisible();
   await b.reload();
-  await expect(b.getByRole("button", { name: "Auction chat", exact: true })).toBeVisible(); // still read after a refresh
+  await expect(b.getByRole("button", { name: "Chats", exact: true })).toBeVisible(); // still read after a refresh
 });
 
 test("sales show up in the chat, and an undone sale disappears", async ({ browser }) => {
@@ -108,6 +108,8 @@ test("teams: purses update live, a squad opens, and bidding still works from the
   await kkr.bid(lot.id, 700);
   await expect(page.getByTestId("quick-bid")).toContainText("₹7.5 Cr"); // the bid button is here too
   await csk.rpc("host_hammer");
+  await expect(teams.getByRole("button", { name: "Chat with KKR" })).toBeVisible();
+  await expect(teams.getByRole("link", { name: "Offer a trade" })).toHaveCount(0); // not during an auction
   await expect(row).toContainText("₹113");
   await expect(row).toContainText("1/25");
   await expect(teams.getByRole("listitem").filter({ hasText: "₹7" }).last()).toBeVisible();
@@ -118,8 +120,8 @@ test("teams: purses update live, a squad opens, and bidding still works from the
 
 test("players: search and filters, and the list follows the auction", async ({ browser }) => {
   const page = await openRoom(browser, "RR");
-  await page.getByRole("link", { name: "More" }).click();
-  await page.getByRole("link", { name: /^Players/ }).click();
+  await page.getByRole("link", { name: "Squad" }).click();
+  await page.getByRole("link", { name: "Players", exact: true }).click();
   await expect(page.getByText("249 players")).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);

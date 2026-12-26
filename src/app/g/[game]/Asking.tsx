@@ -7,10 +7,15 @@ import type { AdminGame } from "./admin/types";
 import styles from "./game.module.css";
 
 /** One line at the top of every page of the game for each thing that waits for an answer. */
-export function Asking({ gameId, isAdmin, isOwner, offers }: { gameId: number; isAdmin: boolean; isOwner: boolean; offers: string[] }) {
+export function Asking({ gameId, isAdmin, isOwner, offers, injuries }: { gameId: number; isAdmin: boolean; isOwner: boolean; offers: string[]; injuries: string[] }) {
+  const [o, i] = [offers.length, injuries.length];
+  const text = o && i ? `${o + i} trades and injuries wait for your answer`
+    : o ? (o === 1 ? `${offers[0]} offers you a trade` : `You have ${o} trade offers`)
+    : i ? (i === 1 ? `${injuries[0]} has an injured player to replace` : `${i} teams have an injured player to replace`)
+    : null;
   return (
     <div role="status" className={styles.asks}>
-      {offers.length > 0 && <Line href="#trades" text={offers.length === 1 ? `${offers[0]} offers you a trade` : `You have ${offers.length} trade offers`} go="Look" />}
+      {text && <Line href="#trades" text={text} go="Look" />}
       {isAdmin && <People gameId={gameId} />}
       {isOwner && <OldForecast gameId={gameId} />}
     </div>

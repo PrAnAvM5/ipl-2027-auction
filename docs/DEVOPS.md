@@ -132,8 +132,11 @@ release, and the production app has the buttons switched off.
 Each run downloads Cricsheet's IPL file and stores every finished 2027 match again, so repeating it is harmless and
 later corrections arrive by themselves. Entering another season, such as 2026, is a practice run that stores nothing.
 
-- It writes to staging only for now. Production needs its own environment without an approval step, otherwise every
-  run would wait for someone.
+- Staging gets them straight into its database. The live site gets them through its own `/api/scores`, with no secret
+  to set up: GitHub signs a token saying which job is calling, the site accepts only `scores.yml` on `main`, and passes
+  the scores on with a key that can do nothing else. Every deploy makes a new key; the database keeps fingerprints of
+  the last five, so going back to an earlier deployment still works.
+- After a release, run it once by hand with season 2026: the live job then reads the player list and stores nothing.
 - GitHub switches off scheduled workflows in a public repo after 60 days without a commit. Check Actions in early March.
 - A player Cricsheet knows but the app doesn't is listed in the run and under the match (admins only), to be linked there.
 

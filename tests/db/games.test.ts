@@ -24,7 +24,7 @@ const err2 = (t: Team, sql: string, args: unknown[] = []) => g.err(t, sql, args,
 
 describe("the wall between games", () => {
   it("lets nobody into a game they aren't in, whatever game they ask for", async () => {
-    const reads = ["room_state()", "chat_feed()", "player_list()", "leaderboard()", "match_list()", "forecast_view()", "auction_recap()", "rulebook()", "admin_game()", "trades_view()"];
+    const reads = ["room_state()", "chat_feed()", "player_list()", "leaderboard()", "match_list()", "forecast_view()", "auction_recap()", "rulebook()", "admin_game()", "trades_view()", "replacements_view()", "team_chats()"];
     for (const f of reads) expect(await err2("DC", `select ${f}`), f).toBe("not_a_participant");
     for (const f of ["send_chat('hi')", "host_start_lot()", "admin_open_room('main')", "admin_set_phase('season')", "admin_new_invite(true)"])
       expect(await err2("DC", `select ${f}`), f).toBe("not_a_participant");
@@ -107,8 +107,8 @@ describe("the wall between games", () => {
   it("runs every rule behind the wall unless it is on the short list that must see all games", async () => {
     const outside = await g.q(`select proname from pg_proc p where pronamespace = 'public'::regnamespace and prosecdef
       and prorettype <> 'trigger'::regtype and pg_get_userbyid(proowner) <> 'game_rules' order by 1`);
-    expect(outside.map((r) => r.proname)).toEqual(["_game", "_is_owner", "_may_listen", "_uid", "admin_fixtures", "admin_link_player", "admin_load_fixtures", "admin_set_abandoned", "admin_undo_fixtures",
-      "admin_upsert_participant", "ask_to_join", "delete_my_account", "game_header", "health_check", "home", "invite_info", "is_participant", "owner_create_game"]);
+    expect(outside.map((r) => r.proname)).toEqual(["_add_score_key", "_game", "_is_owner", "_may_listen", "_require_score_key", "_uid", "admin_fixtures", "admin_link_player", "admin_load_fixtures", "admin_set_abandoned", "admin_undo_fixtures",
+      "admin_upsert_participant", "ask_to_join", "delete_my_account", "game_header", "health_check", "home", "invite_info", "is_participant", "owner_create_game", "scores_import", "scores_players"]);
     const open = await g.q(`select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity`);
     expect(open).toEqual([]);
     const [r] = await g.q(`select rolbypassrls, rolsuper, rolcanlogin from pg_roles where rolname = 'game_rules'`);

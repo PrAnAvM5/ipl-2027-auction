@@ -23,6 +23,17 @@ export const gives = (t: Trade, side: "from" | "to") => ({
   lakh: side === "from" ? t.from_lakh : t.to_lakh,
 });
 
+export interface Replacement {
+  id: number;
+  participant_id: string;
+  status: "open" | "approved" | "declined" | "withdrawn" | "reversed";
+  out: string;
+  in: string;
+  created_at: string;
+  decided_at: string | null;
+  reversed_at: string | null;
+}
+
 export interface Side {
   code: string;
   purse: number;
@@ -60,6 +71,11 @@ const ERRORS: Record<string, string> = {
   too_many_offers: "You have 20 open offers. Take one back first.",
   already_changed: "This offer isn’t open any more.",
   no_such_trade: "This offer isn’t open any more.",
+  own_team: "That’s your own team.",
+  too_fast: "That’s a lot of messages. Wait a minute.",
+  player_taken: "This player already has a team.",
+  already_asked: "You already asked to replace this player.",
+  asked_first: "Another team asked for this player first.",
   no_team: "You need a team in this game to trade.",
   admin_only: "Only admins can do this.",
 };

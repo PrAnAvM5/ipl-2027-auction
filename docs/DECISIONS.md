@@ -53,6 +53,10 @@ Short records of choices that shape the project. Newest last.
 | 47 | 2026-12-26 | Every offer, answer and reversal is a row in trade_log with the person and the time. An admin's reversal restores squads and money, never points already earned | A trade must be checkable afterwards; loading squads can't undo one | Fixing it with a squad file |
 | 48 | 2026-12-26 | Before the first match the leaderboard shows the forecast on top | Owner's choice; everyone is level on 0 | One combined list |
 | 49 | 2026-12-26 | The live site is monitored through its own health page, which needs no key | Fewer settings to keep | A copy of the public key in the repository variables |
+| 50 | 2026-12-26 | Chats between two teams live in their own table. In the app only those two can read them, admins included; the live signal carries no words; deleted after 30 days, or when one of the two leaves | A trade talk is private, and the next owner of a team must not find it | One chat table with a filter in the app |
+| 51 | 2026-12-26 | A team asks for an injury replacement and an admin confirms the injury. Same price, so no money moves. The first request for a player blocks others until it is answered. He scores from the moment of approval | The rulebook's rule, with someone checking "officially out" | Teams swapping by themselves |
+| 52 | 2026-12-26 | The live site takes scores from the Scores job over /api/scores. GitHub signs who is calling, and the site holds a key, new on every release, that can only store scores | No secret to copy by hand, and no approval every four hours | The database password in a second GitHub environment |
+| 53 | 2026-12-26 | One chat button on every page holds all chats; Teams, Players and Trades are tabs under Squad; admin pages are tabs of each other; the account has one page | Fewer taps, each thing in one place | A list of everything under More |
 
 ## Staying on free plans
 

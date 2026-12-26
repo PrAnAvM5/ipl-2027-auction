@@ -1,4 +1,6 @@
-.screen { max-width: 560px; margin: 0 auto; padding: 20px 18px 40px; display: flex; flex-direction: column; gap: 16px; }
+.top { max-width: 560px; margin: 0 auto; padding-top: 6px; }
+.top > a { min-height: 48px; padding: 0 18px; display: inline-flex; align-items: center; font-size: 15px; }
+.screen { max-width: 560px; margin: 0 auto; padding: 6px 18px 40px; display: flex; flex-direction: column; gap: 16px; }
 .screen h1 { margin: 0; font-size: 26px; letter-spacing: -0.5px; }
 .screen h2 { margin: 0 0 8px; font-size: 16px; }
 .screen p { margin: 0; color: var(--text-2); font-size: 15px; line-height: 1.5; }

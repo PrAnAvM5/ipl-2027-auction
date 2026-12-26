@@ -6,32 +6,67 @@ import { shortTime } from "@/lib/when";
 import styles from "./room.module.css";
 
 type Team = { code: string; colour: string } | null;
+export interface ChatTab { id: string; label: string; colour?: string; unread: number }
 
-/** Chat over the whole screen, with the live player still visible on top. */
-export function Chat({ title, hint, feed, myId, canSend, team, live, onClose, onSend }: {
+/** All chats in one window over the whole screen, with the live player still visible on top. */
+export function ChatWindow({ title, hint, tabs, open, live, action, onOpen, onClose, children }: {
   title: string;
-  /** Shown under the title and while there are no messages. */
   hint: string;
+  tabs: ChatTab[];
+  open: string;
+  live: ReactNode;
+  /** Something to do from here, such as offering a trade. */
+  action?: ReactNode;
+  onOpen: (id: string) => void;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = dialog.current!;
+    d.showModal();
+    return () => d.close();
+  }, []);
+  return (
+    <dialog ref={dialog} className={styles.chat} aria-label={title} onCancel={(e) => (e.preventDefault(), onClose())}>
+      {live}
+      <div className={styles.chatHead}>
+        <h2>{title}<small>{hint}</small></h2>
+        <div>
+          {action}
+          <button type="button" onClick={onClose}>Close</button>
+        </div>
+      </div>
+      {tabs.length > 1 && (
+        <nav className={styles.chatTabs} aria-label="Chats">
+          {tabs.map((t) => (
+            <button key={t.id} type="button" aria-pressed={t.id === open} aria-label={t.unread ? `${t.label}, ${t.unread} new` : t.label} onClick={() => onOpen(t.id)}>
+              {t.colour && <i style={{ background: t.colour }} aria-hidden="true" />}
+              {t.label}
+              {t.unread > 0 && <b>{t.unread > 99 ? "99+" : t.unread}</b>}
+            </button>
+          ))}
+        </nav>
+      )}
+      {children}
+    </dialog>
+  );
+}
+
+/** One chat: its messages and the box to write in. */
+export function Thread({ feed, myId, canSend, team, onSend }: {
   feed: FeedItem[];
   myId: string | null;
   canSend: boolean;
   team: (id: string | null) => Team;
-  live: ReactNode;
-  onClose: () => void;
   onSend: (body: string) => Promise<string | null>;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const atEnd = useRef(true);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
-  useEffect(() => {
-    const d = dialog.current!;
-    d.showModal();
-    return () => d.close();
-  }, []);
   // Follow new messages, unless the player has scrolled up to read older ones.
   useEffect(() => {
     if (atEnd.current) list.current!.scrollTop = list.current!.scrollHeight;
@@ -51,12 +86,7 @@ export function Chat({ title, hint, feed, myId, canSend, team, live, onClose, on
   };
 
   return (
-    <dialog ref={dialog} className={styles.chat} aria-label={title} onCancel={(e) => (e.preventDefault(), onClose())}>
-      {live}
-      <div className={styles.chatHead}>
-        <h2>{title}<small>{hint}</small></h2>
-        <button type="button" onClick={onClose}>Close</button>
-      </div>
+    <>
       <div
         ref={list}
         className={styles.messages}
@@ -100,6 +130,6 @@ export function Chat({ title, hint, feed, myId, canSend, team, live, onClose, on
         <input value={text} onChange={(e) => setText(e.target.value)} maxLength={500} placeholder="Message" aria-label="Message" autoComplete="off" enterKeyHint="send" />
         <button type="submit" disabled={sending}>Send</button>
       </form>}
-    </dialog>
+    </>
   );
 }

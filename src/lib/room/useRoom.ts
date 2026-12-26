@@ -13,9 +13,11 @@ export type Connection = "connecting" | "live" | "reconnecting";
 const POLL_LIVE_MS = 15_000;
 const POLL_DOWN_MS = 2_000;
 
-export function useRoom(initial: RoomState, gameId: number) {
+export function useRoom(initial: RoomState, gameId: number, myId: string | null) {
   const [state, setState] = useState(initial);
   const [connection, setConnection] = useState<Connection>("connecting");
+  /** Counts signals that one of this team's private chats has something new. */
+  const [ring, setRing] = useState(0);
   const [seconds, setSeconds] = useState<number | null>(null);
 
   const clock = useRef(new ServerClock());
@@ -71,8 +73,14 @@ export function useRoom(initial: RoomState, gameId: number) {
       .on("broadcast", { event: "chat" }, ({ payload }: { payload: ChatMessage }) => chat.current.forEach((fn) => fn(payload)))
       .on("broadcast", { event: "squad" }, ({ payload }: { payload: Squad }) => update(applySquad(latest.current, payload)));
 
+    // Private chats only ring here. The words are read separately, by the two teams alone.
+    const own = myId
+      ? supabase.channel(`team:${myId}`, { config: { private: true } }).on("broadcast", { event: "chat" }, () => setRing((n) => n + 1))
+      : null;
+
     void supabase.realtime.setAuth().then(() => {
       if (stopped) return;
+      own?.subscribe();
       channel.subscribe((status: string) => {
         if (stopped) return;
         setConnection(status === "SUBSCRIBED" ? "live" : "reconnecting");
@@ -89,8 +97,9 @@ export function useRoom(initial: RoomState, gameId: number) {
       document.removeEventListener("visibilitychange", wake);
       window.removeEventListener("online", wake);
       void supabase.removeChannel(channel);
+      if (own) void supabase.removeChannel(own);
     };
-  }, [refresh, update, gameId]);
+  }, [refresh, update, gameId, myId]);
 
   // Safety net, faster while live updates are down.
   useEffect(() => {
@@ -115,5 +124,5 @@ export function useRoom(initial: RoomState, gameId: number) {
     return () => clearInterval(t);
   }, [refresh]);
 
-  return { state, connection, seconds, refresh, applyResult, listenToChat };
+  return { state, connection, seconds, ring, refresh, applyResult, listenToChat };
 }

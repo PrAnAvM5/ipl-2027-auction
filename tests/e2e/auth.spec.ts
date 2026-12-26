@@ -35,7 +35,7 @@ test("a player who isn't an admin can't manage the game, even by typing the addr
   await signInAs(page, "KKR");
   await page.getByRole("link", { name: /Game 1/ }).click();
   await page.getByRole("link", { name: "More" }).click();
-  await expect(page.getByRole("button", { name: "Main chat" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Rulebook/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /Manage/ })).toHaveCount(0);
   for (const p of ["admin", "admin/squads", "admin/settings", "admin/season"]) {
     await page.goto(`/g/1/${p}`);
@@ -47,7 +47,9 @@ test("a player who isn't an admin can't manage the game, even by typing the addr
 
 test("signing out ends the session and protects the game again", async ({ page }) => {
   await signInAs(page, "RR");
-  await page.getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("link", { name: /Game 1/ }).click();
+  await page.getByRole("link", { name: "More" }).click();
+  await page.getByRole("link", { name: /^Your account/ }).click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login$/);
   await page.goto("/g/1");
