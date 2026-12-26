@@ -16,7 +16,7 @@ insert into auth.identities (provider_id, user_id, provider, identity_data, last
 select id::text, id, 'email', jsonb_build_object('sub', id::text, 'email', email, 'email_verified', true), now(), now(), now()
 from auth.users where email like '%@bots.ipl2027.test';
 select set_config('request.jwt.claim.sub', (select id::text from auth.users where email = 'csk@ipl2027.test'), true) as owner \gset
-select public.owner_create_game('Stress test', 'red') as stress, public.owner_create_game('Bot game', 'green') as bots \gset
+select public.owner_create_game('Stress test', 'violet') as stress, public.owner_create_game('Bot game', 'green') as bots \gset
 update public.participants p set user_id = u.id, display_name = 'Bot ' || p.franchise_code, is_admin = p.franchise_code = 'CSK'
 from auth.users u where p.game_id in (:stress, :bots) and u.email = lower(p.franchise_code) || '@bots.ipl2027.test';
 commit;
