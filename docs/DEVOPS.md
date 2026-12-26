@@ -148,3 +148,15 @@ Actions > Stress test > Run workflow. Ten bots sign in to staging, bid in the sa
 minute, watch with up to 190 live connections, open the app together, and play one whole game with retentions, RTM and
 trades. The result is on the run's summary page. It refuses the live project, removes its logins, and leaves one
 "Finished bot game" to look at. Not more than a few times a month: it uses live messages from the free plan.
+
+Result on 26 December 2026, from a GitHub machine in the US (a plain call to Mumbai takes 254 ms from there):
+
+| | Typical | Slowest 5% | Worst |
+| --- | --- | --- | --- |
+| 10 bids in the same instant, answer to the bidder | 288 ms | 1047 ms | 4311 ms |
+| New price on every phone | 251 ms | 413 ms | 1330 ms |
+| New price with 190 people watching | 253 ms | 263 ms | |
+| Auction page, 10 people opening it in the same second | 1434 ms | 1490 ms | 1490 ms |
+| Auction page, 100 people in the same second | 6469 ms | 7442 ms | 7515 ms |
+
+One winner in 25 of 25 rounds, no price missed on any phone, no errors, and a whole game of 212 lots added up.
