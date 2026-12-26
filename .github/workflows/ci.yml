@@ -105,7 +105,7 @@ jobs:
       - run: npm run test:e2e
       - name: Put the backup from the browser test back, the way a real restore does
         run: BACKUP_CODE=$(cat test-results-backup/code.txt) node --experimental-strip-types scripts/backup/restore.ts test-results-backup/backup.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-report
