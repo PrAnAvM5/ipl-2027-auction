@@ -1,0 +1,42 @@
+name: Restore a backup
+
+# For a disaster only: replaces everything on the live site with a backup. Start it from the newest release tag, because
+# production accepts nothing else, and approve it like a release. Before that, add your backup code as the secret
+# BACKUP_CODE in the "production" environment, and remove it afterwards.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Number of the Backup run to go back to (the last part of its address)"
+        required: true
+      word:
+        description: "Type RESTORE. Everything since that backup is lost."
+        required: true
+
+concurrency: restore
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  restore:
+    name: Restore the live site
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: production
+    if: inputs.word == 'RESTORE'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@v4
+        with:
+          name: backup
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - run: node --experimental-strip-types scripts/backup/restore.ts backup.json
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_CODE: ${{ secrets.BACKUP_CODE }}

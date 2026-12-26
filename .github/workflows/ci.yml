@@ -76,6 +76,7 @@ jobs:
       # Throwaway password for the local stack's test accounts; not a real secret.
       STAGING_TEST_PASSWORD: ci-only-test-password-0001
       SCORES_KEY: ci-only-scores-key-000000000000000001
+      BACKUP_KEY: ci-only-backup-key-000000000000000001
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -97,9 +98,13 @@ jobs:
           echo "SUPABASE_SERVICE_ROLE_KEY=${SECRET_KEY:-$SERVICE_ROLE_KEY}" >> "$GITHUB_ENV"
       - name: Create the test teams, the same way staging does (twice, to prove it is repeatable)
         run: TEST_PASSWORD=$STAGING_TEST_PASSWORD scripts/test_teams.sh && TEST_PASSWORD=$STAGING_TEST_PASSWORD scripts/test_teams.sh
+      - name: Give the database the test backup key
+        run: psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -c "select public._add_backup_key('$BACKUP_KEY')"
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - name: Put the backup from the browser test back, the way a real restore does
+        run: BACKUP_CODE=$(cat test-results-backup/code.txt) node --experimental-strip-types scripts/backup/restore.ts test-results-backup/backup.json
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

@@ -31,3 +31,13 @@
 .reviews li { padding: 12px 0; border-top: 1px solid var(--line-2); display: flex; flex-direction: column; gap: 4px; font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
 .reviews b { color: var(--accent); letter-spacing: 2px; }
 .reviews small { font-size: 13px; color: var(--muted); }
+.review button:disabled { opacity: 0.45; }
+.review button[data-quiet="true"] { border: 1px solid #333; background: none; color: var(--text); }
+.review details { width: 100%; }
+.review summary { min-height: 48px; display: flex; align-items: center; font-size: 15px; font-weight: 600; cursor: pointer; }
+.review details > * + * { margin-top: 12px; }
+.review details label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--text-2); }
+.review details input { position: static; width: 100%; height: auto; min-height: 48px; padding: 10px 12px; opacity: 1; border-radius: 12px; border: 1px solid #333; background: #0d0d0d; color: var(--text); font: inherit; font-size: 16px; cursor: auto; }
+.review .code { width: 100%; padding: 16px; border-radius: 12px; border: 1px solid var(--accent); font: 600 19px/1.6 ui-monospace, monospace; letter-spacing: 1px; overflow-wrap: anywhere; user-select: all; }
+.review .tick { flex-direction: row; align-items: center; min-height: 48px; font-size: 16px; color: var(--text); }
+.review .tick input { position: static; width: 24px; height: 24px; opacity: 1; accent-color: var(--accent); }

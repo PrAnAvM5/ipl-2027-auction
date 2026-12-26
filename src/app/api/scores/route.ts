@@ -1,7 +1,7 @@
 import { createRemoteJWKSet } from "jose";
 import { NextResponse } from "next/server";
 import { supabasePublicConfig } from "@/lib/env";
-import { GITHUB_KEYS, isScoresJob } from "@/lib/scoring/caller";
+import { GITHUB_KEYS, isOurJob } from "@/lib/github-job";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +12,7 @@ async function pass(request: Request, fn: string, args: object) {
   const cfg = supabasePublicConfig();
   const key = process.env.SCORES_KEY;
   if (!cfg || !key) return new NextResponse(null, { status: 404 });
-  if (!(await isScoresJob(request.headers.get("authorization"), new URL(request.url).origin, keys))) return new NextResponse(null, { status: 401 });
+  if (!(await isOurJob("scores", request.headers.get("authorization"), new URL(request.url).origin, keys))) return new NextResponse(null, { status: 401 });
   const res = await fetch(`${cfg.url}/rest/v1/rpc/${fn}`, {
     method: "POST",
     headers: { apikey: cfg.anonKey, Authorization: `Bearer ${cfg.anonKey}`, "Content-Type": "application/json" },

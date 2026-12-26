@@ -7,6 +7,7 @@ import type { HomeState } from "@/lib/game";
 import { getUser } from "@/lib/me";
 import { supabaseServer } from "@/lib/supabase/server";
 import { DeleteAccount } from "./DeleteAccount";
+import { Backups } from "./Backups";
 import { Review } from "./Review";
 import styles from "./settings.module.css";
 
@@ -31,6 +32,12 @@ export default async function Settings() {
         <h2>{(data as HomeState).is_owner ? "Reviews" : "Rate the app"}</h2>
         <Review isOwner={(data as HomeState).is_owner} />
       </section>
+      {(data as HomeState).is_owner && (
+        <section className={styles.part} aria-label="Backups">
+          <h2>Backups</h2>
+          <Backups />
+        </section>
+      )}
       <section className={styles.part} aria-label="Privacy">
         <h2>Privacy</h2>
         <Link href="/privacy" prefetch={false} className={styles.link}>What the app keeps about you</Link>
