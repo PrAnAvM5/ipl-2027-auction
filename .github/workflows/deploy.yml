@@ -73,6 +73,18 @@ jobs:
           scripts/test_teams.sh
           echo "TEST_PASSWORD=$TEST_PASSWORD" >> "$GITHUB_ENV"
 
+      # The live site stores match scores with a key that can do nothing else. New on every release; only its
+      # fingerprint is kept in the database.
+      - name: Make a new key for match scores
+        if: steps.cfg.outputs.ready == 'true'
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          SCORES_KEY=$(openssl rand -hex 32)
+          echo "::add-mask::$SCORES_KEY"
+          echo "select public._add_score_key(:'key');" | psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -v key="$SCORES_KEY" > /dev/null
+          echo "SCORES_KEY=$SCORES_KEY" >> "$GITHUB_ENV"
+
       - name: Build and deploy web app
         if: steps.cfg.outputs.ready == 'true' && hashFiles('next.config.*') != ''
         env:
@@ -100,9 +112,9 @@ jobs:
           node scripts/check_public_config.mjs
           if [ "$IS_PROD" = "true" ]; then
             npx vercel@69.5.0 build --prod --token=$VERCEL_TOKEN
-            npx vercel@69.5.0 deploy --prebuilt --prod --token=$VERCEL_TOKEN
+            npx vercel@69.5.0 deploy --prebuilt --prod --env SCORES_KEY="$SCORES_KEY" --token=$VERCEL_TOKEN
           else
             npx vercel@69.5.0 build --token=$VERCEL_TOKEN
-            URL=$(npx vercel@69.5.0 deploy --prebuilt --env STAGING_TEST_PASSWORD="$TEST_PASSWORD" --token=$VERCEL_TOKEN)
+            URL=$(npx vercel@69.5.0 deploy --prebuilt --env STAGING_TEST_PASSWORD="$TEST_PASSWORD" --env SCORES_KEY="$SCORES_KEY" --token=$VERCEL_TOKEN)
             npx vercel@69.5.0 alias set "$URL" "${{ vars.STAGING_DOMAIN }}" --token=$VERCEL_TOKEN
           fi

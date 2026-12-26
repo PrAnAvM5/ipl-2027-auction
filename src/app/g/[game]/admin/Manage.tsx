@@ -3,37 +3,23 @@ import { type ReactNode, useState } from "react";
 import { formatCr, parseCrInput } from "@/lib/money";
 import type { ListedPlayer } from "@/lib/room/players";
 import { retentionPrices } from "@/lib/squads";
-import { saveSquads } from "./saveSquads";
 import { Twice } from "./Twice";
 import type { AdminGame, AdminTeam } from "./types";
 import { type Run, useAdminGame } from "./useAdmin";
 import styles from "./admin.module.css";
 import own from "./manage.module.css";
 
-/** People and squads. Auctions are run on the Auction page; everything rarely needed is under Game settings. */
+/** Who plays, as which team. Auctions are run on the Auction page. */
 export function Manage({ initial, players }: { initial: AdminGame; players: ListedPlayer[] }) {
-  const { g, list, run, busy, note, setNote } = useAdminGame(initial, players);
+  const { g, list, run, busy, note } = useAdminGame(initial, players);
   return (
     <main className={styles.screen}>
-      <a href={`/g/${g.id}`}>Back to {g.name}</a>
-      <h1>Manage {g.name}</h1>
+      <h1>Teams</h1>
       {note && <p className={note.ok ? styles.done : styles.error} role="status">{note.text}</p>}
       <Requests g={g} run={run} busy={busy} />
       <Leaving g={g} run={run} busy={busy} />
       <Invite g={g} run={run} busy={busy} />
-      <Section title="Squads">
-        <p>Load retentions, whole squads or an auction result from one file. Save them again at any time.</p>
-        <a className={own.button} href={`/g/${g.id}/admin/squads`}>Load squads</a>
-        <div className={own.row}>
-          <button type="button" className={own.small} onClick={async () => { const e = await saveSquads(g.name); if (e) setNote({ ok: false, text: e }); }}>Save squads to a file</button>
-          {g.backup && <Twice busy={busy} label={g.backup.reason === "clear" ? "Undo the last clear" : "Undo the last load"} onSure={() => run("admin_restore_squads", {}, "The earlier squads are back.")} />}
-        </div>
-      </Section>
       <Teams g={g} run={run} busy={busy} players={list} />
-      <Section title="Game settings">
-        <p>Rulebook, name, colour and the marquee list{g.is_owner ? ", plus fixtures and forecast" : ""}. You can leave all of it as it is.</p>
-        <a className={own.button} href={`/g/${g.id}/admin/settings`}>Open game settings</a>
-      </Section>
     </main>
   );
 }
@@ -123,7 +109,7 @@ function Invite({ g, run, busy }: Part) {
 function Teams({ g, run, busy, players }: Part & { players: ListedPlayer[] }) {
   const [open, setOpen] = useState<string | null>(null);
   return (
-    <Section title="Teams">
+    <Section title="All teams">
       <p>All ten are ready. Teams nobody takes stay hidden from the game.</p>
       <ul className={own.list}>
         {g.teams.map((t) => (

@@ -1,4 +1,4 @@
-import type { View } from "@/lib/room/useView";
+import type { View } from "@/lib/room/view";
 import styles from "./game.module.css";
 
 const ITEMS: { view: View; label: string; icon: string }[] = [
@@ -8,19 +8,19 @@ const ITEMS: { view: View; label: string; icon: string }[] = [
   { view: "squad", label: "Squad", icon: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M3.5 19c.4-3 2.5-4.8 5.500-4.800s5.100 1.800 5.500 4.800M16 5.200a3 3 0 0 1 0 5.600M17.500 14.600c1.800.7 2.800 2.200 3 4.400" },
   { view: "more", label: "More", icon: "M6 12h.01M12 12h.01M18 12h.01" },
 ];
-const UNDER_MORE = new Set<View>(["players", "rulebook", "trades"]);
+const PARENT: Partial<Record<View, View>> = { players: "squad", trades: "squad", rulebook: "more" };
 
-export function BottomBar({ view, live, unread }: { view: View; live: boolean; unread: number }) {
-  const here = UNDER_MORE.has(view) ? "more" : view;
+export function BottomBar({ view, live, waiting }: { view: View; live: boolean; waiting: number }) {
+  const here = PARENT[view] ?? view;
   return (
     <nav className={styles.bar} aria-label="Game">
       {ITEMS.map((x) => {
-        const news = x.view === "more" && unread > 0;
+        const news = x.view === "squad" && waiting > 0;
         return (
-          <a key={x.view} href={`#${x.view}`} aria-current={here === x.view ? "page" : undefined} aria-label={news ? `More, ${unread} new messages` : x.view === "auction" && live ? "Auction, open now" : undefined}>
+          <a key={x.view} href={`#${x.view}`} aria-current={here === x.view ? "page" : undefined} aria-label={news ? `Squad, ${waiting} waiting for you` : x.view === "auction" && live ? "Auction, open now" : undefined}>
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={x.view === "more" ? 3 : 1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={x.icon} /></svg>
             {x.label}
-            {(news || (x.view === "auction" && live)) && <i data-live={x.view === "auction"} aria-hidden="true">{news ? (unread > 99 ? "99+" : unread) : null}</i>}
+            {(news || (x.view === "auction" && live)) && <i data-live={x.view === "auction"} aria-hidden="true">{news ? waiting : null}</i>}
           </a>
         );
       })}

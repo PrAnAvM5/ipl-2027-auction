@@ -1,9 +1,9 @@
 "use client";
 import { useState } from "react";
 import { parseCrInput } from "@/lib/money";
-import type { ListedPlayer } from "@/lib/room/players";
+import { filterPlayers, type ListedPlayer } from "@/lib/room/players";
 import type { RoomState } from "@/lib/room/types";
-import { explainTrade, gives, type Side, type Trade, tradeProblem, type TradesView } from "@/lib/season/trades";
+import { explainTrade, gives, type Replacement, type Side, type Trade, tradeProblem, type TradesView } from "@/lib/season/trades";
 import { useRpc } from "@/lib/season/useRpc";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { fullTime } from "@/lib/when";
@@ -12,9 +12,11 @@ import room from "./room.module.css";
 import type { TeamOf } from "./Table";
 import styles from "./trades.module.css";
 
-/** Offers between two teams, and every trade that was agreed. */
-export function Trades({ view, state, myId, isAdmin, team, reload }: { view: TradesView | null; state: RoomState; myId: string | null; isAdmin: boolean; team: TeamOf; reload: () => void }) {
-  const [writing, setWriting] = useState(false);
+/** Back to the plain page. Replacing the address keeps the phone's back button from opening a sent form again. */
+const closeForm = () => window.location.replace("#trades");
+
+/** Offers between two teams, injury replacements, and everything that was agreed. `part` is the open form: "new", a team, or "injury". */
+export function Trades({ view, swaps, part, state, myId, isAdmin, team, reload }: { view: TradesView | null; swaps: Replacement[]; part: string; state: RoomState; myId: string | null; isAdmin: boolean; team: TeamOf; reload: () => void }) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const run = async (fn: string, args: Record<string, unknown>, done: string) => {
@@ -32,16 +34,42 @@ export function Trades({ view, state, myId, isAdmin, team, reload }: { view: Tra
   const forMe = view.trades.filter((t) => t.status === "open" && t.to_id === myId);
   const mine = view.trades.filter((t) => t.status === "open" && t.from_id === myId);
   const done = view.trades.filter((t) => t.status === "accepted" || t.status === "reversed");
+  const asked = swaps.filter((r) => r.status === "open");
+  const swapped = swaps.filter((r) => r.status === "approved" || r.status === "reversed");
+  const refused = swaps.filter((r) => r.participant_id === myId && r.status === "declined");
   const closed = view.trades.filter((t) => ["ignored", "withdrawn", "ended"].includes(t.status));
   return (
-    <section className={room.panel} aria-label="Trades">
-      <h2 className={styles.title}>Trades</h2>
-      <p className={room.hint}>Both teams must agree. Matches up to Sunday still count for the old team, and the new team scores from Monday.</p>
+    <section className={`${room.panel} ${styles.list}`} aria-label="Trades">
       {note && <p className={styles.note} data-ok={note.ok} role={note.ok ? "status" : "alert"}>{note.text}</p>}
       {!view.open && <p className={room.hint}>Trades open once the auction is over.</p>}
-      {view.open && myId && !writing && <button type="button" className={styles.main} onClick={() => { setWriting(true); setNote(null); }}>New trade</button>}
-      {view.open && myId && writing && (
-        <NewTrade state={state} myId={myId} busy={busy} onClose={() => setWriting(false)} onSend={async (args, to) => { if (await run("trade_offer", args, `Offer sent to ${to}. Only the two of you can see it.`)) setWriting(false); }} />
+      {view.open && myId && !part && (
+        <div className={styles.start}>
+          <a href="#trades/new">New trade</a>
+          <a href="#trades/injury">Replace an injured player</a>
+        </div>
+      )}
+      {view.open && myId && part === "injury" && (
+        <Replace state={state} myId={myId} busy={busy} onSend={async (args) => { if (await run("replacement_ask", args, "Request sent. An admin checks the injury and answers.")) closeForm(); }} />
+      )}
+      {view.open && myId && part && part !== "injury" && (
+        <NewTrade key={part} start={state.squads.find((s) => s.franchise_code === part && s.participant_id !== myId)?.participant_id ?? ""} state={state} myId={myId} busy={busy} onSend={async (args, to) => { if (await run("trade_offer", args, `Offer sent to ${to}. Only the two of you can see it.`)) closeForm(); }} />
+      )}
+
+      {asked.length > 0 && (
+        <section aria-label="Injury requests">
+          <h3>Injury requests</h3>
+          {asked.map((r) => (
+            <Swap key={r.id} r={r} team={team}>
+              {isAdmin && <p>Say yes only if {r.out} is officially out for the whole IPL season.</p>}
+              {r.participant_id === myId && !isAdmin && <p>Waiting for an admin.</p>}
+              <div className={styles.answer}>
+                {isAdmin && <Accept busy={busy} label="Approve" sure="Tap again to approve" onSure={() => void run("admin_decide_replacement", { p_id: r.id, p_approve: true }, `Done. ${r.in} plays for ${code(r.participant_id)} from the next match.`)} />}
+                {isAdmin && r.participant_id !== myId && <button type="button" className={own.small} disabled={busy} onClick={() => void run("admin_decide_replacement", { p_id: r.id, p_approve: false }, "Request refused. Nothing changed.")}>No</button>}
+                {r.participant_id === myId && <button type="button" className={own.small} disabled={busy} onClick={() => void run("replacement_withdraw", { p_id: r.id }, "You took the request back.")}>Take it back</button>}
+              </div>
+            </Swap>
+          ))}
+        </section>
       )}
 
       {forMe.length > 0 && (
@@ -80,6 +108,18 @@ export function Trades({ view, state, myId, isAdmin, team, reload }: { view: Tra
           </Deal>
         ))}
       </section>
+      {swapped.length + refused.length > 0 && (
+        <section aria-label="Injury replacements">
+          <h3>Injury replacements</h3>
+          {[...refused, ...swapped].map((r) => (
+            <Swap key={r.id} r={r} team={team} off={r.status !== "approved"}>
+              <p data-ok={r.status === "approved"}>{r.status === "declined" ? "An admin said no on" : "Approved on"} <time dateTime={r.decided_at!}>{fullTime(r.decided_at!)}</time></p>
+              {r.reversed_at && <p>Reversed by an admin on <time dateTime={r.reversed_at}>{fullTime(r.reversed_at)}</time></p>}
+              {isAdmin && r.status === "approved" && <Reverse busy={busy} label="Reverse this replacement" text={`${r.out} comes back and ${r.in} is free again. Points already earned stay where they are.`} onSure={() => void run("admin_reverse_replacement", { p_id: r.id }, `Reversed. ${r.out} is back.`)} />}
+            </Swap>
+          ))}
+        </section>
+      )}
       {closed.length > 0 && (
         <details className={styles.closed}>
           <summary>Your closed offers ({closed.length})</summary>
@@ -120,17 +160,31 @@ function Deal({ t, team, off, children }: { t: Trade; team: TeamOf; off?: boolea
   );
 }
 
-function Accept({ busy, onSure }: { busy: boolean; onSure: () => void }) {
-  const [armed, setArmed] = useState(false);
-  return <button type="button" className={own.yes} disabled={busy} onClick={() => (armed ? (setArmed(false), onSure()) : setArmed(true))} onBlur={() => setArmed(false)}>{armed ? "Tap again to accept" : "Accept"}</button>;
+/** Who goes out and who comes in. */
+function Swap({ r, team, off, children }: { r: Replacement; team: TeamOf; off?: boolean; children: React.ReactNode }) {
+  const t = team(r.participant_id);
+  return (
+    <article className={styles.deal} data-off={off}>
+      <div className={styles.sides}>
+        <div style={{ borderColor: t?.colour }}><h4>{t?.code}, injured</h4><ul><li>{r.out}</li></ul></div>
+        <div style={{ borderColor: t?.colour }}><h4>{t?.code}, instead</h4><ul><li>{r.in}</li></ul></div>
+      </div>
+      {children}
+    </article>
+  );
 }
 
-function Reverse({ busy, onSure }: { busy: boolean; onSure: () => void }) {
+function Accept({ busy, label = "Accept", sure = "Tap again to accept", onSure }: { busy: boolean; label?: string; sure?: string; onSure: () => void }) {
+  const [armed, setArmed] = useState(false);
+  return <button type="button" className={own.yes} disabled={busy} onClick={() => (armed ? (setArmed(false), onSure()) : setArmed(true))} onBlur={() => setArmed(false)}>{armed ? sure : label}</button>;
+}
+
+function Reverse({ busy, label = "Reverse this trade", text = "The players and any money go back. Points already earned stay where they are.", onSure }: { busy: boolean; label?: string; text?: string; onSure: () => void }) {
   const [asking, setAsking] = useState(false);
-  if (!asking) return <button type="button" className={own.small} onClick={() => setAsking(true)}>Reverse this trade</button>;
+  if (!asking) return <button type="button" className={own.small} onClick={() => setAsking(true)}>{label}</button>;
   return (
-    <div className={styles.sure} role="group" aria-label="Reverse this trade">
-      <p>Reverse this trade? The players and any money go back. Points already earned stay where they are.</p>
+    <div className={styles.sure} role="group" aria-label={label}>
+      <p>{label}? {text}</p>
       <div className={styles.answer}>
         <button type="button" className={styles.danger} disabled={busy} onClick={() => { setAsking(false); onSure(); }}>Yes, reverse it</button>
         <button type="button" className={own.small} onClick={() => setAsking(false)}>Keep it</button>
@@ -139,9 +193,50 @@ function Reverse({ busy, onSure }: { busy: boolean; onSure: () => void }) {
   );
 }
 
-function NewTrade({ state, myId, busy, onClose, onSend }: { state: RoomState; myId: string; busy: boolean; onClose: () => void; onSend: (args: Record<string, unknown>, to: string) => void }) {
-  const { data: list } = useRpc<ListedPlayer[]>("player_list", {}, state.trades);
-  const [other, setOther] = useState("");
+/** The new player costs what the injured one did, so the form only asks who. */
+function Replace({ state, myId, busy, onSend }: { state: RoomState; myId: string; busy: boolean; onSend: (args: Record<string, unknown>) => void }) {
+  const { data: list } = useRpc<ListedPlayer[]>("player_list", {}, `${state.trades}:${state.replacements}`);
+  const [out, setOut] = useState("");
+  const [text, setText] = useState("");
+  const [into, setInto] = useState<ListedPlayer | null>(null);
+  const hurt = list?.find((p) => p.id === Number(out));
+  const found = text.trim().length < 2 ? [] : filterPlayers(list ?? [], { text, role: "", status: "all" }).filter((p) => !p.owner_id);
+  return (
+    <form className={styles.form} aria-label="Replace an injured player" onSubmit={(e) => { e.preventDefault(); if (hurt && into) onSend({ p_out: hurt.id, p_in: into.id }); }}>
+      <p>Only for a player who is officially out for the whole IPL season. An admin has to agree.</p>
+      <label>Injured player
+        <select value={out} onChange={(e) => setOut(e.target.value)}>
+          <option value="">Choose a player</option>
+          {(list ?? []).filter((p) => p.owner_id === myId).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+        </select>
+      </label>
+      {hurt && !into && (
+        <div className={styles.find}>
+          <label>New player, anyone without a team
+            <input type="search" value={text} placeholder="Type a name" onChange={(e) => setText(e.target.value)} />
+          </label>
+          {found.slice(0, 6).map((p) => <button key={p.id} type="button" onClick={() => setInto(p)}><b>{p.name}</b><small>{[p.role, p.is_overseas && "overseas", p.ipl_team].filter(Boolean).join(", ")}</small></button>)}
+          {text.trim().length >= 2 && !found.length && <p>No free player with that name.</p>}
+          {found.length > 6 && <p>{found.length - 6} more. Keep typing.</p>}
+        </div>
+      )}
+      {hurt && into && (
+        <>
+          <ul className={styles.picked}><li>{into.name}<button type="button" className={own.small} onClick={() => setInto(null)}>Change</button></li></ul>
+          <p className={styles.sum}><b>{into.name}</b> replaces <b>{hurt.name}</b> at the same price, ₹{(hurt.price_lakh ?? 0) / 100} Cr. Your money doesn’t change.</p>
+        </>
+      )}
+      <div className={styles.answer}>
+        {hurt && into && <button type="submit" className={own.yes} disabled={busy}>{busy ? "Sending…" : "Ask an admin"}</button>}
+        <button type="button" className={own.small} onClick={closeForm}>Close</button>
+      </div>
+    </form>
+  );
+}
+
+function NewTrade({ start, state, myId, busy, onSend }: { start: string; state: RoomState; myId: string; busy: boolean; onSend: (args: Record<string, unknown>, to: string) => void }) {
+  const { data: list } = useRpc<ListedPlayer[]>("player_list", {}, `${state.trades}:${state.replacements}`);
+  const [other, setOther] = useState(start);
   const [picked, setPicked] = useState<number[]>([]);
   const [money, setMoney] = useState({ me: "", them: "" });
   const [problem, setProblem] = useState<string | null>(null);
@@ -183,10 +278,11 @@ function NewTrade({ state, myId, busy, onClose, onSend }: { state: RoomState; my
   );
   return (
     <form className={styles.form} aria-label="New trade" onSubmit={(e) => { e.preventDefault(); send(); }}>
+      <p>Both teams must agree. The old teams keep the points up to Sunday, and the new ones score from Monday.</p>
       <label>Trade with
         <select value={other} onChange={(e) => { clear(); setPicked(picked.filter((x) => out(myId).some((p) => p.id === x))); setMoney({ ...money, them: "" }); setOther(e.target.value); }}>
           <option value="">Choose a team</option>
-          {state.squads.filter((s) => s.participant_id !== myId).map((s) => <option key={s.participant_id} value={s.participant_id}>{s.franchise_code}, {s.display_name}</option>)}
+          {state.squads.filter((s) => s.participant_id !== myId && state.taken.includes(s.participant_id)).map((s) => <option key={s.participant_id} value={s.participant_id}>{s.franchise_code}, {s.display_name}</option>)}
         </select>
       </label>
       {them && (
@@ -199,7 +295,7 @@ function NewTrade({ state, myId, busy, onClose, onSend }: { state: RoomState; my
       {problem && <p className={styles.note} data-ok={false} role="alert">{problem}</p>}
       <div className={styles.answer}>
         {them && <button type="submit" className={own.yes} disabled={busy}>{busy ? "Sending…" : "Send the offer"}</button>}
-        <button type="button" className={own.small} onClick={onClose}>Close</button>
+        <button type="button" className={own.small} onClick={closeForm}>Close</button>
       </div>
     </form>
   );

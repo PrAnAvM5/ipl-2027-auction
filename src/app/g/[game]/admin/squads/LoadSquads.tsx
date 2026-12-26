@@ -5,11 +5,16 @@ import { crore } from "@/lib/money";
 import { AI_INSTRUCTIONS, checkTeams, readSquads, type SquadPlayer, toLoad } from "@/lib/squads";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { explainAdmin } from "../errors";
+import { saveSquads } from "../saveSquads";
+import { Twice } from "../Twice";
+import { useRun } from "../useAdmin";
+import own from "../manage.module.css";
 import styles from "../admin.module.css";
 
 /** One box for retentions, whole squads or an auction result, as JSON or spreadsheet rows. */
-export function LoadSquads({ gameId, players, teams }: { gameId: number; players: SquadPlayer[]; teams: { code: string; players: number }[] }) {
+export function LoadSquads({ gameId, gameName, backup, players, teams }: { gameId: number; gameName: string; backup: string | null; players: SquadPlayer[]; teams: { code: string; players: number }[] }) {
   const router = useRouter();
+  const { run, busy: undoing, note } = useRun(() => router.refresh());
   const [text, setText] = useState("");
   const [armed, setArmed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -47,8 +52,12 @@ export function LoadSquads({ gameId, players, teams }: { gameId: number; players
 
   return (
     <main className={styles.screen}>
-      <a href={`/g/${gameId}/admin`}>Back to managing the game</a>
-      <h1>Load squads</h1>
+      <h1>Squads</h1>
+      {note && <p className={note.ok ? styles.done : styles.error} role="status">{note.text}</p>}
+      <div className={own.row}>
+        <button type="button" className={own.small} onClick={async () => setError(await saveSquads(gameName))}>Save squads to a file</button>
+        {backup && <Twice busy={undoing} label={backup === "clear" ? "Undo the last clear" : "Undo the last load"} onSure={() => run("admin_restore_squads", {}, "The earlier squads are back.")} />}
+      </div>
       <p>Paste retentions or whole squads here, for one team or all of them. JSON works, and so do rows copied from a spreadsheet.</p>
       <label className={styles.file}>
         Choose a file
@@ -94,7 +103,7 @@ export function LoadSquads({ gameId, players, teams }: { gameId: number; players
       {error && <p className={styles.error} role="alert">{error}</p>}
       {ready && (
         <>
-          <p>{replaced.length ? `This replaces the players ${replaced.join(", ")} ${replaced.length === 1 ? "has" : "have"} now. ` : ""}Teams that aren’t in the file stay as they are. You can undo this on the Manage page.</p>
+          <p>{replaced.length ? `This replaces the players ${replaced.join(", ")} ${replaced.length === 1 ? "has" : "have"} now. ` : ""}Teams that aren’t in the file stay as they are. You can undo this at the top of this page.</p>
           <button type="button" onClick={save} disabled={busy} data-armed={armed}>{busy ? "Saving…" : armed ? "Tap again to save" : "Save squads"}</button>
         </>
       )}

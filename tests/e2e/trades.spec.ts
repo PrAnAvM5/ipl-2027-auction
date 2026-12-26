@@ -21,7 +21,7 @@ async function squads() {
     { player_id: id["Rajat Patidar"], team: "GT", price_lakh: 1400 }, { player_id: id["Rohit Sharma"], team: "LSG", price_lakh: 900 },
   ] });
 }
-const trades = async (p: Page) => { await p.goto("/g/1#trades"); await expect(p.getByRole("heading", { name: "Trades", exact: true })).toBeVisible(); };
+const trades = async (p: Page) => { await p.goto("/g/1#trades"); await expect(p.getByRole("region", { name: "Trades", exact: true })).toBeVisible(); };
 
 test("two players for one plus money: offered, seen by nobody else, accepted, everywhere at once, then reversed", async ({ browser }) => {
   test.slow();
@@ -31,9 +31,9 @@ test("two players for one plus money: offered, seen by nobody else, accepted, ev
   const kkr = await openRoom(browser, "KKR");
   const errors = watchErrors(rr);
 
-  await rr.getByRole("navigation", { name: "Game" }).getByRole("link", { name: "More" }).click();
-  await rr.getByRole("link", { name: /^Trades/ }).click();
-  await rr.getByRole("button", { name: "New trade" }).click();
+  await rr.getByRole("navigation", { name: "Game" }).getByRole("link", { name: "Squad" }).click();
+  await rr.getByRole("link", { name: "Trades", exact: true }).click();
+  await rr.getByRole("link", { name: "New trade" }).click();
   await rr.getByLabel("Trade with").selectOption(pid.GT);
   await expect(rr.getByText("RR has no money left, so only players.")).toBeVisible();
   await rr.getByLabel("Add a player you give").selectOption({ label: "Virat Kohli" });
@@ -107,4 +107,80 @@ test("one player offered to two teams: the first yes wins; an offer can be ignor
   await expect(rr.getByText("You took the offer back.")).toBeVisible();
   await rr.getByText(/^Your closed offers/).click();
   await expect(rr.getByText("LSG ignored this.")).toBeVisible();
+});
+
+test("two teams chat in private and go from there to a trade", async ({ browser }) => {
+  await squads();
+  const [rr, gt, admin] = await Promise.all(["RR", "GT", "CSK"].map((t) => openRoom(browser, t)));
+  await rr.getByRole("link", { name: "Squad", exact: true }).click();
+  await rr.getByRole("button", { name: /^GT/ }).click();
+  await rr.getByRole("button", { name: "Chat with GT" }).click();
+  const box = (p: Page) => p.getByLabel("Message", { exact: true });
+  await box(rr).fill("Kohli for Patidar?");
+  await rr.getByRole("button", { name: "Send" }).click();
+  await expect(rr.getByRole("log")).toContainText("Kohli for Patidar?");
+
+  await gt.getByRole("button", { name: "Chats, 1 new" }).click({ timeout: 4000 });
+  await expect(gt.getByRole("dialog", { name: /^RR, / }).getByRole("log")).toContainText("Kohli for Patidar?");
+  await box(gt).fill("Send it");
+  await gt.getByRole("button", { name: "Send" }).click();
+  await expect(rr.getByRole("log")).toContainText("Send it", { timeout: 4000 });
+  await gt.getByRole("button", { name: "Close" }).click();
+  await expect(gt.getByRole("button", { name: "Chats", exact: true })).toBeVisible(); // read
+  await expect(admin.getByRole("button", { name: "Chats", exact: true })).toBeVisible();
+  await admin.getByRole("button", { name: "Chats", exact: true }).click();
+  for (const code of ["RR", "GT"]) {
+    await admin.getByRole("navigation", { name: "Chats" }).getByRole("button", { name: code, exact: true }).click();
+    await expect(admin.getByText("No messages yet.")).toBeVisible();
+  }
+
+  await rr.getByRole("link", { name: "Offer a trade" }).click();
+  await expect(rr.getByRole("dialog")).toHaveCount(0);
+  await expect(rr.getByLabel("Trade with")).toHaveValue(pid.GT);
+  await rr.getByLabel("Add a player you give").selectOption({ label: "Virat Kohli" });
+  await rr.getByLabel("Add a player from GT").selectOption({ label: "Rajat Patidar" });
+  await rr.getByRole("button", { name: "Send the offer" }).click();
+  await expect(rr).toHaveURL(/#trades$/);
+  await expect(rr.getByRole("region", { name: "Your offers" })).toContainText("Waiting for GT");
+  await gt.getByRole("button", { name: /^Chats/ }).click();
+  await gt.getByRole("navigation", { name: "Chats" }).getByRole("button", { name: /^RR/ }).click();
+  await gt.getByRole("link", { name: "See their offer" }).click({ timeout: 5000 });
+  await expect(gt.getByRole("region", { name: "Offers for you" })).toContainText("Virat Kohli");
+});
+
+test("an injured player is replaced at the same price once an admin agrees", async ({ browser }) => {
+  await squads();
+  const [rr, kkr, admin] = await Promise.all(["RR", "KKR", "SRH"].map((t) => openRoom(browser, t)));
+  await rr.getByRole("link", { name: "Squad", exact: true }).click();
+  await rr.getByRole("button", { name: /^RR/ }).click();
+  await rr.getByRole("link", { name: "Replace an injured player" }).click();
+  await rr.getByRole("combobox", { name: /^Injured player/ }).selectOption({ label: "Virat Kohli" });
+  await rr.getByLabel(/^New player/).fill("patidar");
+  await expect(rr.getByText("No free player with that name.")).toBeVisible();
+  await rr.getByLabel(/^New player/).fill("kishan");
+  await rr.getByRole("button", { name: /^Ishan Kishan/ }).click();
+  await expect(rr.getByText("at the same price, ₹60 Cr")).toBeVisible();
+  await rr.getByRole("button", { name: "Ask an admin" }).click();
+  await expect(rr.getByRole("region", { name: "Injury requests" })).toContainText("Waiting for an admin");
+
+  await admin.getByRole("link", { name: /RR has an injured player to replace/ }).click({ timeout: 5000 });
+  await trades(kkr);
+  await expect(kkr.getByText("Ishan Kishan")).toHaveCount(0);
+  await admin.getByRole("button", { name: "Approve" }).click();
+  await admin.getByRole("button", { name: "Tap again to approve" }).click();
+  for (const p of [rr, kkr, admin]) await expect(p.getByRole("region", { name: "Injury replacements" })).toContainText(/Approved on \w{3} \d+/, { timeout: 5000 });
+  await kkr.getByRole("link", { name: "Teams", exact: true }).click();
+  await kkr.getByRole("button", { name: /^RR/ }).click();
+  await expect(kkr.getByRole("region", { name: "Teams" })).toContainText("Replacement");
+
+  await admin.getByRole("button", { name: "Reverse this replacement" }).click();
+  await admin.getByRole("button", { name: "Yes, reverse it" }).click();
+  await expect(admin.getByText(/^Reversed by an admin on/)).toBeVisible();
+});
+
+test("match scores can't be sent to the site by anyone but the scores job", async ({ request }) => {
+  for (const headers of [{}, { Authorization: "Bearer made-up" }] as Record<string, string>[]) {
+    expect((await request.get("/api/scores", { headers })).status()).toBe(401);
+    expect((await request.post("/api/scores", { headers, data: [] })).status()).toBe(401);
+  }
 });

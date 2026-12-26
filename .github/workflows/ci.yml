@@ -75,6 +75,7 @@ jobs:
       E2E_EXPECT_DB: "1"
       # Throwaway password for the local stack's test accounts; not a real secret.
       STAGING_TEST_PASSWORD: ci-only-test-password-0001
+      SCORES_KEY: ci-only-scores-key-000000000000000001
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

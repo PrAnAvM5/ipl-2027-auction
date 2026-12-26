@@ -27,6 +27,17 @@ export function lastId(feed: FeedItem[]): number {
   return feed.reduce((max, x) => (isMessage(x) ? Math.max(max, x.id) : max), 0);
 }
 
+export interface TeamChat {
+  with_id: string;
+  last_at: string;
+  unread: number;
+}
+/** Teams you can write to: the latest chats first, then the rest by name. */
+export function chatOrder<T extends { participant_id: string; franchise_code: string }>(teams: T[], chats: TeamChat[]): T[] {
+  const at = (t: T) => chats.find((c) => c.with_id === t.participant_id)?.last_at ?? "";
+  return [...teams].sort((a, b) => at(b).localeCompare(at(a)) || a.franchise_code.localeCompare(b.franchise_code));
+}
+
 /** Messages from other people that arrived after the last one this player has read. */
 export function unread(feed: FeedItem[], readUpTo: number, myId: string | null): number {
   return feed.filter((x) => isMessage(x) && x.id > readUpTo && x.participant_id !== myId).length;

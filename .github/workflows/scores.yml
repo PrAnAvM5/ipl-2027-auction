@@ -17,8 +17,11 @@ concurrency: scores
 permissions:
   contents: read
 
+env:
+  SEASON: ${{ inputs.season || '2027' }}
+
 jobs:
-  import:
+  staging:
     name: Import scores (staging)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -31,7 +34,28 @@ jobs:
       - name: Import
         env:
           DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-          SEASON: ${{ inputs.season || '2027' }}
+        run: |
+          DRY=$([ "$SEASON" = "2027" ] || echo --dry-run)
+          node --experimental-strip-types scripts/import_scores.ts "$SEASON" $DRY
+
+  # No `environment:` on purpose: production's approval step is for releases. This job holds no secret.
+  # GitHub signs a token that says which job this is, and the site only accepts this workflow on main.
+  production:
+    name: Import scores (live site)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    if: vars.PROD_APP_URL != '' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Import
+        env:
+          SITE_URL: ${{ vars.PROD_APP_URL }}
         run: |
           DRY=$([ "$SEASON" = "2027" ] || echo --dry-run)
           node --experimental-strip-types scripts/import_scores.ts "$SEASON" $DRY

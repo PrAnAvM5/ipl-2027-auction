@@ -63,8 +63,7 @@ test("a match from fixture to table: Power Surge, Kill Switch, scores, a correct
   await gt.getByRole("button", { name: "Use" }).last().click();
   await gt.getByRole("button", { name: "Tap to confirm" }).click();
   await expect(gt.getByText("GT Kill Switch on Ishan Kishan")).toBeVisible();
-  await gt.getByRole("link", { name: /^More/ }).click();
-  await gt.getByRole("button", { name: /^Main chat/ }).click();
+  await gt.getByRole("button", { name: /^Chats/ }).click();
   await expect(gt.getByText("Power Surge for RCB v SRH")).toBeVisible();
 
   await play(day);

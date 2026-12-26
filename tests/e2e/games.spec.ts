@@ -132,16 +132,17 @@ test("a marquee auction with RTM on three phones, then the main room, then the r
   await form.getByLabel("Type YES to confirm").fill("yes");
   await form.getByRole("button", { name: "Clear the auction" }).click();
   await expect(buyer.getByText("Nothing has been auctioned yet.")).toBeVisible();
-  await host.goto("/g/2/admin");
+  await host.goto("/g/2/admin/squads");
   await twice(host, "Undo the last clear");
   await expect(host.getByRole("status")).toHaveText("The earlier squads are back.");
+  await host.getByRole("navigation", { name: "Manage" }).getByRole("link", { name: "Teams" }).click();
   await expect(host.getByRole("listitem").filter({ hasText: pant.ipl_team }).first()).toContainText("1 player");
 
   // The saved file can be loaded again as it is.
-  await host.getByRole("link", { name: "Load squads" }).click();
+  await host.getByRole("navigation", { name: "Manage" }).getByRole("link", { name: "Squads" }).click();
   await host.getByLabel("Squad file").setInputFiles(file);
   await expect(host.getByRole("row", { name: new RegExp(`^${pant.ipl_team}`) })).toContainText("₹112.5");
-  await host.getByRole("button", { name: "Save squads" }).click();
+  await host.getByRole("button", { name: "Save squads", exact: true }).click();
   await host.getByRole("button", { name: "Tap again to save" }).click();
   await expect(host).toHaveURL(/#squad$/);
 });
@@ -155,7 +156,7 @@ test("retentions from an AI's answer, then changed by hand", async ({ browser })
   await expect(page.getByRole("region", { name: "Problems" })).toContainText("CSK, Nobody Atall: not in the IPL 2027 list");
   await box.fill('```json\n{"teams":{"CSK":{"players":[{"name":"Sanju Samson","type":"retained"},{"name":"Shivam Dube","type":"retained","price":12.5}]}}}\n```');
   await expect(page.getByRole("row", { name: /^CSK/ })).toContainText("₹89.5");
-  await page.getByRole("button", { name: "Save squads" }).click();
+  await page.getByRole("button", { name: "Save squads", exact: true }).click();
   await page.getByRole("button", { name: "Tap again to save" }).click();
   await expect(page.getByRole("region", { name: "Teams" }).getByRole("button", { name: /^CSK/ })).toContainText("2/25");
 
@@ -176,7 +177,7 @@ test("an admin without a team can chat, and picks a team to bid", async ({ brows
   await signInAs(page, "CSK");
   await page.goto("/g/2");
   await page.getByRole("button", { name: "Open the main auction" }).click();
-  await page.getByRole("button", { name: "Auction chat", exact: true }).click();
+  await page.getByRole("button", { name: "Chats", exact: true }).click();
   await page.getByLabel("Message", { exact: true }).fill("starting now");
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByRole("log")).toContainText("starting now");
@@ -193,19 +194,16 @@ test("an admin without a team can chat, and picks a team to bid", async ({ brows
 
 test("the two chats are separate, per game", async ({ browser }) => {
   const [a, b] = await Promise.all([openRoom(browser, "RR"), openRoom(browser, "GT")]);
-  await inBar(a, "More").click();
-  await a.getByRole("button", { name: "Main chat" }).click();
+  await a.getByRole("button", { name: "Chats", exact: true }).click(); // the auction is on, so that chat comes first
+  await a.getByRole("navigation", { name: "Chats" }).getByRole("button", { name: "Everyone" }).click();
   const chat = a.getByRole("dialog", { name: "Main chat" });
   await chat.getByLabel("Message", { exact: true }).fill("see you all on Saturday");
   await chat.getByRole("button", { name: "Send" }).click();
-  await expect(inBar(b, "More, 1 new messages")).toBeVisible({ timeout: 3000 });
-  await b.getByRole("button", { name: "Auction chat", exact: true }).click(); // not here
+  await b.getByRole("button", { name: "Chats, 1 new" }).click({ timeout: 3000 }); // opens where the news is
+  await expect(b.getByRole("dialog", { name: "Main chat" }).getByRole("log")).toContainText("see you all on Saturday");
+  await b.getByRole("navigation", { name: "Chats" }).getByRole("button", { name: "Auction" }).click(); // not here
   await expect(b.getByRole("dialog", { name: "Auction chat" })).toContainText("Messages disappear after 6 hours");
   await expect(b.getByRole("log")).not.toContainText("Saturday");
-  await b.getByRole("button", { name: "Close" }).click();
-  await inBar(b, /^More/).click();
-  await b.getByRole("button", { name: "Main chat, 1 new" }).click();
-  await expect(b.getByRole("log")).toContainText("see you all on Saturday");
 });
 
 test("the rulebook opens, and an admin can change it", async ({ browser }) => {
@@ -229,7 +227,7 @@ test("the rulebook opens, and an admin can change it", async ({ browser }) => {
 
 test("no page of a game is wider than a phone", async ({ browser }) => {
   const page = await openRoom(browser, "CSK");
-  for (const path of ["/", "/settings", "/g/1#leaderboard", "/g/1#matches", "/g/1#auction", "/g/1#squad", "/g/1#more", "/g/1#rulebook", "/g/1#trades", "/privacy", "/g/1/admin", "/g/1/admin/season", "/g/2/admin", "/g/2/admin/squads", "/g/2/admin/settings", "/g/2#auction", "/g/2#squad"]) {
+  for (const path of ["/", "/settings", "/g/1#leaderboard", "/g/1#matches", "/g/1#auction", "/g/1#squad", "/g/1#more", "/g/1#rulebook", "/g/1#trades", "/g/1#players", "/privacy", "/g/1/admin", "/g/1/admin/season", "/g/2/admin", "/g/2/admin/squads", "/g/2/admin/settings", "/g/2#auction", "/g/2#squad"]) {
     await page.goto(path);
     await page.waitForTimeout(300);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), path).toBeLessThanOrEqual(0);

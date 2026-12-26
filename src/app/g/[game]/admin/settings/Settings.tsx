@@ -18,7 +18,6 @@ export function Settings({ initial, rulebook, players }: { initial: AdminGame; r
   const [rules, setRules] = useState(rulebook);
   return (
     <main className={styles.screen}>
-      <a href={`/g/${g.id}/admin`}>Back to managing the game</a>
       <h1>Game settings</h1>
       {note && <p className={note.ok ? styles.done : styles.error} role="status">{note.text}</p>}
       <Section title="Name and colour">
@@ -30,12 +29,6 @@ export function Settings({ initial, rulebook, players }: { initial: AdminGame; r
           if (await run("admin_update_game", { p_name: name, p_colour: colour })) window.location.reload();
         }}>Save</button>
       </Section>
-      {g.is_owner && (
-        <Section title="Fixtures and forecast">
-          <p>Fixtures are shared by every game, so they only need loading once.</p>
-          <a className={own.button} href={`/g/${g.id}/admin/season`}>Load fixtures or forecast</a>
-        </Section>
-      )}
       <Marquee key={g.marquee.length} g={g} run={run} busy={busy} players={list} />
       <Section title="Rulebook">
         <p>Start a line with ## for a heading, or with a dash for a list.</p>
