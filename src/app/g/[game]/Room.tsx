@@ -75,7 +75,7 @@ export function Room({ initial, game }: { initial: RoomState; game: GameHeader }
       <strong>{lot.status === "paused" ? "Paused" : seconds === null ? "–" : `${seconds}s`}</strong>
     </>
   );
-  const { data: trades, reload: reloadTrades } = useRpc<TradesView>("trades_view", {}, state.trades);
+  const { data: trades, reload: reloadTrades } = useRpc<TradesView>("trades_view", {}, `${state.trades}:${state.phase}`); // trades open when the auction ends
   const offers = (trades?.trades ?? []).filter((t) => t.status === "open" && t.to_id === myId).map((t) => team(t.from_id)?.code ?? "A team");
   const { data: swaps, reload: reloadSwaps } = useRpc<Replacement[]>("replacements_view", {}, state.replacements);
   const injuries = game.is_admin ? (swaps ?? []).filter((r) => r.status === "open").map((r) => team(r.participant_id)?.code ?? "A team") : [];

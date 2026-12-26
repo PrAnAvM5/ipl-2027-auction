@@ -134,9 +134,8 @@ test("a typed bid: too low is explained, a normal one works, a huge jump asks fi
 
 test("no bid button for overseas players once a team has 8, but Indian players are fine", async ({ browser }) => {
   const db = serviceRest()!;
-  const [dc] = await db.get("participants", "game_id=eq.1&franchise_code=eq.RR&select=id");
   const overseas = await db.get("players", "is_overseas=eq.true&is_marquee=eq.false&select=id&order=id.desc&limit=8");
-  for (const p of overseas) await csk.rpc("admin_assign_player", { p_player: p.id, p_participant: dc.id, p_price_lakh: 0 });
+  await csk.rpc("admin_load_squads", { p: { teams: { RR: { players: overseas.map((p: { id: number }) => ({ player_id: p.id, price_lakh: 0, via: "marquee" })) } } } });
   await startPlayer("is_overseas=eq.true&order=id");
   const page = await openRoom(browser, "RR");
   await expect(reason(page)).toContainText("Overseas full (8/8)");
@@ -149,7 +148,7 @@ test("no bid button for overseas players once a team has 8, but Indian players a
 test("no bid button when the price passes the purse", async ({ browser }) => {
   const db = serviceRest()!;
   const [dc] = await db.get("participants", "game_id=eq.1&franchise_code=eq.RR&select=id");
-  await csk.rpc("admin_adjust_purse", { p_participant: dc.id, p_delta_lakh: -11500, p_reason: "test" }); // 5 Cr left
+  await db.patch("participants", `id=eq.${dc.id}`, { purse_lakh: 500 }); // 5 Cr left
   const lot = await startPlayer("is_capped=eq.true&is_overseas=eq.false");
   const page = await openRoom(browser, "RR");
   await gt.bid(lot.id, 450);
