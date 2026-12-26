@@ -143,6 +143,7 @@ try {
   check(war.other === 0, `no errors (${war.other})`); say();
 
   // 3. More and more live connections.
+  await host.must(G, "admin_open_room", { p_room: "main" }); // the marquee players are nearly used up
   say("## People watching live at the same time"); say(); say("| People | Joined | Price reached them, typical | slowest 5% | Missed |"); say("|---|---|---|---|---|");
   for (const n of [25, 50, 100, 150, 190]) {
     while (phones.length < n) {
