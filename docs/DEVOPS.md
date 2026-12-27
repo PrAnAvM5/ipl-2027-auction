@@ -163,19 +163,27 @@ Result on 26 December 2026, from a GitHub machine in the US (a plain call to Mum
 
 One winner in 25 of 25 rounds, no price missed on any phone, no errors, and a whole game of 212 lots added up.
 
-**many**: several auctions at once, ten teams in each reacting to every price for 45 seconds. Results of 27 December 2026
-over four runs (typical, then slowest 5%):
+**many**: several auctions at once, ten teams in each reacting to every price for 45 seconds. 27 December 2026, one run,
+typical and slowest 5%:
 
-| Auctions at once | Answer to a bid | Price on the phones | |
-| --- | --- | --- | --- |
-| 1 | 0.3 s, 0.4 to 1.1 s | 0.3 s, 0.3 s | fine |
-| 4 | 0.3 s, 0.4 to 1.0 s | 0.3 s, 0.4 s | fine in every run |
-| 6 | 0.4 to 0.5 s, 0.6 to 3.4 s | 0.3 to 0.4 s, 0.5 to 1.3 s | slowed down badly in one run |
-| 8 | 0.5 to 2.1 s, 1.6 to over 20 s | 0.4 to 0.5 s, 0.7 to 4 s | froze in one run |
+| Auctions at once | Bids a second | Answer to a bid | Price on the phones | Errors |
+| --- | --- | --- | --- | --- |
+| 1 | 2.5 | 0.2 s, 0.9 s | 0.2 s, 0.3 s | 0 |
+| 4 | 10.6 | 0.2 s, 0.8 s | 0.2 s, 0.3 s | 0 |
+| 8 | 18.7 | 0.2 s, 0.4 s | 0.2 s, 0.3 s | 0 |
+| 8, phones reading the whole screen after every bid, as before 27 December | 6.0 | 0.7 s, 5.5 s | 0.4 s, 1.5 s | 20 |
 
-The database runs out of breath at about 11 bids a second in total. Every phone reads the whole screen again after each
-price, which is ten times as many questions as bids. Without that, 4 at once became faster, but 8 still had stalls of
-over 10 seconds. No price was lost in any run. Private messages, trade offers and injury requests always arrived.
+A bid now brings the new price itself, so a phone only reads the whole screen after a sale or a new player. No price was
+missed. An earlier run the same day had time-outs from two auctions on, while the GitHub machine also couldn't reach
+github.com. Private messages, trade offers and injury requests always arrived, within 1 to 2 seconds.
+
+**game**: ten bots with different characters play a game on staging up to the trades, with two people leaving, RTM without
+an answer, a wrong button and a private chat before every offer. "Game by bots" stays there to look at. About an hour.
+
+**game-season**: the same, then a whole IPL season week by week with power cards, injuries and trades, on a database of its
+own. Every purse is checked after a trade and every total after a week, against books kept outside the app. Season
+`made-up` plays six games side by side in 8 minutes: run it after every change to the rules. Season `2026` takes the real scores
+from Cricsheet, one download a day at most.
 
 **phone**: the staging site in Chrome, slowed down to a cheap phone on 4G and an old one on 3G. First opening 2 to 4
 seconds to see the price and 4 to 10 seconds until it is live, 265 KB; later prices appear in 0.3 s; memory stays at 5 MB

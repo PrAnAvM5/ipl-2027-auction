@@ -22,7 +22,9 @@ for (const f of readdirSync(dir).filter((x) => x.endsWith(".json"))) {
   const id = f.slice(0, -5), m = JSON.parse(readFileSync(join(dir, f), "utf8")) as CricsheetMatch;
   if (m.info.event?.name !== "Indian Premier League") continue;
   matches++;
-  for (const l of statLines(m)) {
+  const ours = statLines(m);
+  for (const c of Object.keys(second[id] ?? {})) if (!ours.some((l) => l.id === c)) wrong.push(`${id} ${c}: only in the second calculation, ${second[id][c]}`);
+  for (const l of ours) {
     players++;
     const a = score(l, role.get(l.id) ?? "Batter").points, b = second[id]?.[l.id];
     if (a !== b) wrong.push(`${id} ${l.name}: ${a} and ${b}`);

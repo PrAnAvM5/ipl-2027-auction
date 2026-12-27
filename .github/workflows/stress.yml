@@ -4,6 +4,8 @@ name: Stress test
 #   auction: simultaneous bids, live delay, many people at once, and one whole game
 #   many:    1, 2, 4 and 8 auctions at the same time, then chat, trades and injuries between two phones
 #   phone:   the staging site in a browser slowed down like an old phone on weak mobile data
+#   game:    the Game by bots on staging, up to the trades; the game stays there to look at
+#   game-season: the same, and then a whole IPL season, on a database of its own
 #   season:  a real IPL season from Cricsheet through our scoring and a bot league, every point worked out twice
 on:
   workflow_dispatch:
@@ -11,13 +13,14 @@ on:
       what:
         description: Which test
         type: choice
-        options: [auction, many, phone, season]
+        options: [auction, many, phone, season, game, game-season]
         default: auction
       season:
         description: "IPL season for the season test"
         default: "2026"
 
-concurrency: stress
+# One test at a time on staging; tests with a database of their own can run next to it.
+concurrency: ${{ inputs.what == 'game-season' && github.run_id || 'stress' }}
 
 permissions:
   contents: read
@@ -25,9 +28,9 @@ permissions:
 jobs:
   stress:
     name: Bots on staging
-    if: inputs.what != 'season'
+    if: inputs.what != 'season' && inputs.what != 'game-season'
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: ${{ inputs.what == 'game' && 100 || 45 }}
     environment: staging
     steps:
       - uses: actions/checkout@v7
@@ -46,6 +49,61 @@ jobs:
           DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           SITE_URL: ${{ vars.PROD_APP_URL }}
           APP_URL: ${{ vars.STAGING_DOMAIN && format('https://{0}', vars.STAGING_DOMAIN) }}
+
+  game-season:
+    name: Game by bots, with a season
+    if: inputs.what == 'game-season'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        game: ${{ fromJSON(inputs.season == 'made-up' && '[1, 2, 3, 4, 5, 6]' || '[1]') }}
+    env:
+      SEASON: ${{ inputs.season }}
+      TEST_PASSWORD: throwaway-password-0001
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.7.0
+      - run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,storage-api,mailpit,postgres-meta,supavisor
+      # One request, once a day at most. When Cricsheet wants a person instead, the season is a made-up one.
+      - id: day
+        run: echo "day=$(date +%F)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: had
+        with:
+          path: ${{ runner.temp }}/cricsheet
+          key: cricsheet-ipl-${{ steps.day.outputs.day }}
+      - name: The season
+        run: |
+          if [ "$SEASON" = made-up ]; then echo "FILE=made-up" >> "$GITHUB_ENV"; exit 0; fi
+          mkdir -p "$RUNNER_TEMP/ipl" "$RUNNER_TEMP/cricsheet"; cd "$RUNNER_TEMP/cricsheet"
+          unzip -tq ipl.zip 2>/dev/null || curl -sSL --max-time 90 -o ipl.zip -w "%{http_code} %{content_type} %{size_download} bytes\n" https://cricsheet.org/downloads/ipl_json.zip || true
+          cd "$GITHUB_WORKSPACE"
+          if unzip -q "$RUNNER_TEMP/cricsheet/ipl.zip" -d "$RUNNER_TEMP/ipl"; then
+            python3 scripts/season/score_again.py "$RUNNER_TEMP/ipl" "$RUNNER_TEMP/second.json"
+            node --experimental-strip-types scripts/season/prepare.ts "$RUNNER_TEMP/ipl" "$RUNNER_TEMP/second.json" "$SEASON" "$RUNNER_TEMP/season.json"
+            echo "FILE=$RUNNER_TEMP/season.json" >> "$GITHUB_ENV"
+          else
+            rm -f "$RUNNER_TEMP/cricsheet/ipl.zip"; echo "Cricsheet asked for a person, so this is a made-up season."; echo "FILE=made-up" >> "$GITHUB_ENV"
+          fi
+      - uses: actions/cache/save@v4
+        if: env.FILE != 'made-up' && steps.had.outputs.cache-hit != 'true'
+        with:
+          path: ${{ runner.temp }}/cricsheet
+          key: cricsheet-ipl-${{ steps.day.outputs.day }}
+      - run: |
+          eval "$(supabase status -o env)"
+          export DB_URL SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="${PUBLISHABLE_KEY:-$ANON_KEY}" SEASON="$FILE"
+          scripts/test_teams.sh
+          node --experimental-transform-types scripts/stress/game.ts
 
   season:
     name: A real season
