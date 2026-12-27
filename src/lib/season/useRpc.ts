@@ -2,8 +2,8 @@
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { gameIdFrom } from "@/lib/game";
 import { supabaseBrowser } from "@/lib/supabase/browser";
-import { type Answer, type Kept, newKept, needed, question } from "./kept";
-import { useFirst } from "./first";
+import { type Answer, type Kept, needed, newKept, outdate, question } from "./kept";
+import { useCame } from "./first";
 
 /** Answers are kept for as long as the page is open, so going back to a tab shows it at once while a new answer is on its way. */
 const store = new Map<string, Kept>();
@@ -34,10 +34,10 @@ function load(id: string, fn: string, params: string, key: string) {
  * Reads one database function and reads it again when `key` changes. Keeps showing the old answer meanwhile. Parts of the
  * page that ask the same thing share one question. `fresh`: for how long an earlier answer is good enough, in ms.
  */
-export function useRpc<T>(fn: string, args: Record<string, unknown>, key: unknown = null, fresh = 800) {
+export function useRpc<T>(fn: string, args: Record<string, unknown>, key: unknown = null, fresh = 1000) {
   const params = JSON.stringify(args), wanted = JSON.stringify(key);
   const id = `${typeof window === "undefined" ? "" : gameIdFrom(window.location.pathname)}|${fn}|${params}`;
-  const first = useFirst()[question(fn, args)] as T | undefined;
+  const came = useCame(), first = came.first[question(fn, args)] as T | undefined, { at } = came;
   const { data, state } = useSyncExternalStore(
     useCallback((l: () => void) => { const k = keptFor(id); k.listeners.add(l); return () => void k.listeners.delete(l); }, [id]),
     () => keptFor(id).answer,
@@ -45,16 +45,19 @@ export function useRpc<T>(fn: string, args: Record<string, unknown>, key: unknow
   );
   useEffect(() => {
     const k = keptFor(id);
-    if (first !== undefined && k.answer.data === null && k.turn === 0) { // it came with the page a moment ago
-      k.turn = 1; k.key = wanted; k.at = Date.now();
+    if (first !== undefined && k.answer.data === null && k.turn === 0) { // it came with the page
+      k.turn = 1; k.key = wanted; k.at = at;
       show(k, { data: first, state: "ready" });
-      return;
     }
     if (needed(k, wanted, Date.now(), fresh)) load(id, fn, params, wanted);
-  }, [id, fn, params, wanted, fresh, first]);
+  }, [id, fn, params, wanted, fresh, first, at]);
   return {
     data: (data ?? first ?? null) as T | null,
     state: data === null && first !== undefined ? "ready" as const : state,
-    reload: useCallback(() => load(id, fn, params, wanted), [id, fn, params, wanted]),
+    /** After an action on this phone. Whatever else is kept may have changed with it, so it is read again when next shown. */
+    reload: useCallback(() => {
+      store.forEach(outdate);
+      load(id, fn, params, wanted);
+    }, [id, fn, params, wanted]),
   };
 }

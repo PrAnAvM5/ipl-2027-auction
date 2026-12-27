@@ -18,5 +18,11 @@ export function needed(k: Kept, key: string, now: number, fresh: number): boolea
   return k.answer.state !== "ready" || (k.key !== key && key !== "null") || now - k.at > fresh;
 }
 
+/** Something changed that this answer, or the one on its way, may not know about. */
+export function outdate(k: Kept) {
+  k.at = 0;
+  k.asking = null;
+}
+
 /** The name of a question: the function, and what it was asked about. */
 export const question = (fn: string, args: Record<string, unknown>) => (Object.keys(args).length ? `${fn}${JSON.stringify(args)}` : fn);

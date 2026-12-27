@@ -11,7 +11,7 @@ import type { RoomState } from "@/lib/room/types";
 import { useChat } from "@/lib/room/useChat";
 import { type Connection, useRoom } from "@/lib/room/useRoom";
 import type { Replacement, TradesView } from "@/lib/season/trades";
-import { useFirst } from "@/lib/season/first";
+import { useCame } from "@/lib/season/first";
 import { useRpc } from "@/lib/season/useRpc";
 import { useOnline } from "@/lib/room/useOnline";
 import { useSounds } from "@/lib/room/useSounds";
@@ -55,7 +55,7 @@ export function Room({ initial, game }: { initial: RoomState; game: GameHeader }
   const { view, part } = useView(room || !season ? "auction" : "leaderboard");
   const [chat, setChat] = useState<string | null>(null); // "main", "auction" or the other team
   const [sheet, setSheet] = useState<"sets" | "teams" | null>(null);
-  const first = useFirst();
+  const { first } = useCame();
   const mainChat = useChat("main", game.id, state, myId, chat === "main", listenToChat, first.chat_main as FeedItem[] | undefined);
   const auctionChat = useChat("auction", game.id, state, myId, chat === "auction", listenToChat, first.chat_auction as FeedItem[] | undefined);
   const { muted, toggle } = useSounds(state, seconds, myId);
