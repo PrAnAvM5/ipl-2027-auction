@@ -131,7 +131,8 @@ jobs:
       # One download a day at most: Cricsheet is a free site run by volunteers.
       - id: day
         run: echo "day=$(date +%F)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
+        id: had
         with:
           path: ${{ runner.temp }}/cricsheet
           key: cricsheet-ipl-${{ steps.day.outputs.day }}
@@ -147,6 +148,13 @@ jobs:
             sleep 30
           done
           unzip -q ipl.zip -d "$RUNNER_TEMP/ipl"
+      - uses: actions/cache/save@v4
+        if: steps.had.outputs.cache-hit != 'true'
+        with:
+          path: ${{ runner.temp }}/cricsheet
+          key: cricsheet-ipl-${{ steps.day.outputs.day }}
+      - name: Compare IPL 2026 with the totals Dream11 publishes
+        run: node --experimental-strip-types scripts/season/compare_dream11.ts "$RUNNER_TEMP/ipl"
       - name: Work out every point twice, and see how fast Cricsheet was
         run: |
           python3 scripts/season/score_again.py "$RUNNER_TEMP/ipl" "$RUNNER_TEMP/second.json"

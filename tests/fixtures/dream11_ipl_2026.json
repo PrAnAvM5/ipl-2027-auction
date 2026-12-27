@@ -1,0 +1,32 @@
+{
+  "source": "https://www.dream11.com/cricket/fantasy/ipl-2026 (their page of 3 December 2026)",
+  "columns": ["player", "matches", "points", "batting", "bowling", "fielding"],
+  "season": [
+    ["Vaibhav Sooryavanshi", 16, 1704, 1624, 0, 16], ["Shubman Gill", 16, 1544, 1366, 0, 114], ["Sai Sudharsan", 17, 1442, 1330, 0, 44],
+    ["Virat Kohli", 16, 1395, 1259, 0, 72], ["Ishan Kishan", 15, 1316, 1156, 0, 100], ["Jos Buttler", 17, 1314, 998, 0, 248],
+    ["Heinrich Klaasen", 15, 1288, 1124, 0, 104], ["Abhishek Sharma", 15, 1281, 1131, 6, 84], ["Kagiso Rabada", 17, 1274, 81, 1069, 56],
+    ["Jofra Archer", 16, 1238, 114, 974, 86], ["KL Rahul", 14, 1203, 1113, 0, 34], ["Bhuvneshwar Kumar", 16, 1201, 52, 1071, 14],
+    ["Dhruv Jurel", 16, 1189, 941, 0, 184], ["Mitchell Marsh", 13, 1159, 1075, 0, 32], ["Rajat Patidar", 15, 1111, 971, 0, 80],
+    ["Prabhsimran Singh", 14, 1096, 966, 0, 74], ["Devdutt Padikkal", 16, 1078, 900, 0, 114], ["Shreyas Iyer", 14, 1052, 932, 0, 64],
+    ["Cooper Connolly", 14, 1051, 951, 0, 44], ["Sanju Samson", 14, 1037, 919, 0, 62], ["Krunal Pandya", 16, 1012, 414, 518, 16],
+    ["Ryan Rickelton", 12, 1008, 884, 0, 76], ["Nitish Kumar Reddy", 14, 996, 574, 278, 88], ["Rashid Khan", 17, 995, 82, 813, 32],
+    ["Anshul Kamboj", 14, 936, 98, 760, 22], ["Jamie Overton", 10, 797, 238, 511, 8], ["Jason Holder", 11, 873, 99, 662, 68],
+    ["Shahrukh Khan", 9, 129, 69, 0, 24], ["Nehal Wadhera", 8, 159, 111, 0, 16], ["Nishant Sindhu", 8, 165, 109, 0, 24],
+    ["Aniket Verma", 10, 223, 143, 0, 40], ["T Natarajan", 10, 227, 1, 170, 16], ["Jasprit Bumrah", 13, 318, 11, 235, 20],
+    ["Shimron Hetmyer", 8, 196, 114, 0, 50], ["Shubham Dubey", 7, 175, 147, 0, 0], ["Jitesh Sharma", 16, 402, 190, 0, 148],
+    ["Ramandeep Singh", 9, 231, 130, 25, 40], ["Rahul Tewatia", 16, 416, 336, 0, 16], ["Salil Arora", 14, 368, 288, 0, 24],
+    ["Digvesh Rathi", 10, 268, 2, 194, 32], ["Manish Pandey", 7, 188, 128, 0, 32], ["Himmat Singh", 7, 190, 154, 0, 8]
+  ],
+  "best": [
+    ["KL Rahul, 25 April", 296, { "runs": 152, "balls": 67, "fours": 16, "sixes": 9 }],
+    ["Abhishek Sharma, 21 April", 277, { "runs": 135, "balls": 68, "fours": 10, "sixes": 10, "catches": 2 }],
+    ["Ryan Rickelton, 29 April", 237, { "runs": 123, "balls": 55, "fours": 10, "sixes": 8 }],
+    ["Mitchell Marsh, 7 May", 227, { "runs": 111, "balls": 56, "fours": 9, "sixes": 9, "out": true }],
+    ["Sanju Samson, 11 April", 225, { "runs": 115, "balls": 56, "fours": 15, "sixes": 4 }],
+    ["Vaibhav Sooryavanshi, 25 April", 221, { "runs": 103, "balls": 37, "fours": 5, "sixes": 12, "out": true }],
+    ["Quinton de Kock, 16 April", 220, { "runs": 112, "balls": 60, "fours": 8, "sixes": 7, "catches": 1 }],
+    ["Sanju Samson, 23 April", 219, { "runs": 101, "balls": 54, "fours": 10, "sixes": 6, "catches": 2 }],
+    ["Vaibhav Sooryavanshi, 27 May", 219, { "runs": 97, "balls": 29, "fours": 5, "sixes": 12, "out": true, "catches": 1 }],
+    ["Shubman Gill, 29 May", 216, { "runs": 104, "balls": 53, "fours": 15, "sixes": 3, "out": true, "catches": 1 }]
+  ]
+}

@@ -101,3 +101,8 @@ describe("a real match: the IPL 2026 final", () => {
   it("lists a player it doesn't know instead of dropping him quietly", () =>
     expect(toImport("1", m, league.filter((l) => l.name !== "Virat Kohli")).unlinked).toEqual([{ id: "ba607b88", name: "V Kohli", team: "RCB" }]));
 });
+
+describe("against Dream11's own IPL 2026 page", () => {
+  const best = JSON.parse(readFileSync("tests/fixtures/dream11_ipl_2026.json", "utf8")).best as [string, number, Partial<Line>][];
+  it.each(best)("%s: %i points", (_, points, did) => expect(score({ ...zero, ...did }, "Batter").points).toBe(points));
+});
