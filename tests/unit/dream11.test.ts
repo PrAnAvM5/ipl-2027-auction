@@ -99,5 +99,12 @@ describe("a real match: the IPL 2026 final", () => {
     expect(out.players).toHaveLength(24);
   });
   it("lists a player it doesn't know instead of dropping him quietly", () =>
-    expect(toImport("1", m, league.filter((l) => l.name !== "Virat Kohli")).unlinked).toEqual([{ id: "ba607b88", name: "V Kohli", team: "RCB" }]));
+    expect(toImport("1", m, league.filter((l) => l.name !== "Virat Kohli")).unlinked).toEqual([{ id: "ba607b88", name: "V Kohli", team: "RCB", maybe: [] }]));
+  it("points at the player it could be, unless he is linked to someone else", () => {
+    const without = (id: string | null) => toImport("1", m, league.map((l) => ({ ...l, ipl_team: "RCB", ...(l.name === "Virat Kohli" ? { cricsheet_id: id } : {}) }))).unlinked;
+    const kohli = league.find((l) => l.name === "Virat Kohli")!.id;
+    expect(without(null)).toEqual([{ id: "ba607b88", name: "V Kohli", team: "RCB", maybe: [kohli] }]);
+    expect(without("somebody-else")[0].maybe).toEqual([]);
+    expect(out.headcount).toEqual({ RCB: 12, GT: 12 });
+  });
 });

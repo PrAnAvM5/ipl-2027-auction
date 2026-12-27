@@ -6,7 +6,7 @@ import type { Forecast } from "@/lib/season/forecast";
 import { ordinal } from "@/lib/game";
 import type { ListedPlayer } from "@/lib/room/players";
 import { textOn } from "@/lib/room/state";
-import { type Leaderboard, provisionalLine, rankOf, type TeamPlayer } from "@/lib/season/season";
+import { type Leaderboard, matchName, provisionalLine, rankOf, type TeamPlayer } from "@/lib/season/season";
 import { useRpc } from "@/lib/season/useRpc";
 import room from "./room.module.css";
 import styles from "./season.module.css";
@@ -25,19 +25,22 @@ export function Table({ myId, team }: { myId: string | null; team: TeamOf }) {
   const at = board.rows.findIndex((r) => r.participant_id === myId && !r.out);
   const rank = at < 0 ? 0 : rankOf(board.rows, at);
   const [first, second] = board.rows;
+  const gaps = board.gaps ?? [];
   const place = rank === 1 ? `You are in front${second && second.points < first.points ? `, by ${(first.points - second.points).toLocaleString("en-IN")} points` : ""}` : rank ? `You are ${ordinal(rank)}, ${(first.points - board.rows[at].points).toLocaleString("en-IN")} points behind ${team(first.participant_id)?.code}` : null;
   const row = (r: Leaderboard["rows"][number], i: number, up: boolean) => {
     const t = team(r.participant_id);
     const isOpen = open === r.participant_id;
     const mine = r.participant_id === myId;
+    const missing = gaps.filter((g) => g.participant_id === r.participant_id).length;
     return (
-      <li key={r.participant_id} data-mine={mine || undefined}>
+      <li key={r.participant_id} data-mine={mine || undefined} data-gap={missing > 0 || undefined} style={up && t ? { "--team": t.colour, "--on-team": textOn(t.colour) } as React.CSSProperties : undefined}>
         <button type="button" className={up ? styles.step : styles.row} aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : r.participant_id)}>
           {up && <Badge code={t?.code ?? "–"} size={i ? 62 : 74} />}
           <span className={styles.rank}>{started && !r.out ? rankOf(board.rows, i) : "–"}</span>
           {!up && <Badge code={t?.code ?? "–"} size={42} />}
           <span className={styles.name}>
             <b>{up ? (mine ? "You" : t?.code) : <>{t?.code}{mine ? " (you)" : ""}</>}</b>
+            {missing > 0 && <small data-out="true">Points missing for {missing} player{missing === 1 ? "" : "s"}</small>}
             {r.out ? <small data-out="true">Out of the game</small> : <small>{cards(r.surges_left, r.kills_left)}</small>}
           </span>
           {started && <span className={styles.latest}>{signed(r.last_day_points)}</span>}
@@ -59,6 +62,12 @@ export function Table({ myId, team }: { myId: string | null; team: TeamOf }) {
           {started ? `After ${board.matches_done} match${board.matches_done === 1 ? "" : "es"}. Latest points are from ${day(board.last_day!)}.` : "No matches played yet, so everyone starts on 0."}
         </p>
         {provisionalLine(board.provisional) && <p className={styles.provisional} role="note">{provisionalLine(board.provisional)}</p>}
+        {gaps.length > 0 && (
+          <div className={styles.incomplete} role="note">
+            <b>Not complete yet</b>
+            <ul>{gaps.map((g) => <li key={`${g.match_id}-${g.player_id}`}>{team(g.participant_id)?.code}: {g.player}’s points are missing in {matchName(g)}.</li>)}</ul>
+          </div>
+        )}
         {podium && <ol className={styles.podium}>{three.map((r, i) => row(r, i, true))}</ol>}
         <div className={styles.white}>
           {chosen && (

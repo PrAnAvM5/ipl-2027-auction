@@ -65,7 +65,7 @@ export function HomeView({ home, email }: { home: HomeState; email: string }) {
               {games.filter((g) => g.team).map((g) => <p key={g.id} className={styles.playing}><span>{g.name}</span><b>{g.playing_next.length ? `${g.playing_next.length} of yours play` : "None of yours play"}</b></p>)}
             </>
           ) : (
-            <p className={styles.when}>The IPL 2027 fixtures aren’t out yet.</p>
+            <p className={styles.when}>IPL 2027 is expected to start on 27 March. The match list isn’t out yet.</p>
           )}
         </section>
       )}
