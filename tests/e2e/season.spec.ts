@@ -177,10 +177,14 @@ test("friends see the team forecast; only CSK sees the players", async ({ browse
 /** Everything the server sends a team about the forecast, not just what the page shows. */
 async function friendSees(browser: Browser, team: string) {
   const page = await (await browser.newContext()).newPage();
-  const answer = page.waitForResponse((r) => r.url().includes("/rpc/forecast_view") && r.request().method() === "POST");
   await signInAs(page, team);
-  await page.getByRole("link", { name: /Game 1/ }).click();
-  const body = await (await answer).text();
+  const asked: string[] = [];
+  page.on("request", (r) => { if (r.url().includes("/rpc/") && r.method() === "POST") asked.push(r.url().split("/rpc/")[1]); });
+  const body = await (await page.goto("/g/1"))!.text(); // the forecast comes with the page
+  await expect(page.getByText("Pre-season forecast")).toBeVisible();
+  await expect(page.getByText("Live", { exact: true })).toBeAttached();
+  await page.waitForTimeout(1500);
+  expect(asked).toEqual([]); // everything came along: a phone has nothing left to ask
   expect(body).toContain("PBKS");
   await page.goto("/g/1/admin/season");
   await expect(page).toHaveURL(/\/g\/1\/admin$/); // an admin, but not the platform owner
