@@ -124,7 +124,9 @@ jobs:
           node-version-file: .nvmrc
       - run: |
           unzip -q "$RUNNER_TEMP/cricsheet/ipl.zip" -d "$RUNNER_TEMP/ipl"
-          node --experimental-strip-types scripts/season/page_rules.ts "$RUNNER_TEMP/ipl"
+          node --experimental-strip-types scripts/season/scorecard_check.ts "$RUNNER_TEMP/ipl"
+        env:
+          KEY: ${{ secrets.CRICKETDATA_KEY }}
 
   practice:
     name: A season for the Game by bots
