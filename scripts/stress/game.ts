@@ -152,6 +152,7 @@ try {
   const purse = (b: Bot) => Number(psql("-c", `select purse_lakh from participants where id = '${b.id[G]}'`));
   const active = () => [...here].filter((b) => psql("-c", `select out_at is null from participants where id = '${b.id[G]}'`) === "t");
   const trade = async (a: Bot, b: Bot, give: number[], get: number[], pay: number, ask: number) => {
+    if ((!give.length && !pay) || (!get.length && !ask)) return false; // an empty purse buys nobody
     const names = (l: number[], m: number) => [...l.map((i) => all.get(i)!.name), ...(m ? [cr(m)] : [])].join(" + ");
     const kind = !give.length || !get.length ? "money for a player" : give.length + get.length > 2 ? "one for several" : pay || ask ? "swap with extra money" : "swap";
     await act(a, "team_send", { p_to: b.id[G], p_body: `Would you do ${names(give, pay)} for ${names(get, ask)}?` });
