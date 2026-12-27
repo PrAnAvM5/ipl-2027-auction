@@ -31,6 +31,7 @@ export function Trades({ view, swaps, part, state, myId, isAdmin, team, reload }
   };
   if (!view) return <section className={room.panel}><p className={room.hint}>Loading…</p></section>;
   const code = (id: string) => team(id)?.code ?? "This team";
+  const canTrade = view.open && !!myId && !state.out.includes(myId);
   const forMe = view.trades.filter((t) => t.status === "open" && t.to_id === myId);
   const mine = view.trades.filter((t) => t.status === "open" && t.from_id === myId);
   const done = view.trades.filter((t) => t.status === "accepted" || t.status === "reversed");
@@ -42,16 +43,16 @@ export function Trades({ view, swaps, part, state, myId, isAdmin, team, reload }
     <section className={`${room.panel} ${styles.list}`} aria-label="Trades">
       {note && <p className={styles.note} data-ok={note.ok} role={note.ok ? "status" : "alert"}>{note.text}</p>}
       {!view.open && <p className={room.hint}>Trades open once the auction is over.</p>}
-      {view.open && myId && !part && (
+      {canTrade && !part && (
         <div className={styles.start}>
           <a href="#trades/new">New trade</a>
           <a href="#trades/injury">Replace an injured player</a>
         </div>
       )}
-      {view.open && myId && part === "injury" && (
+      {canTrade && part === "injury" && (
         <Replace state={state} myId={myId} busy={busy} onSend={async (args) => { if (await run("replacement_ask", args, "Request sent. An admin checks the injury and answers.")) closeForm(); }} />
       )}
-      {view.open && myId && part && part !== "injury" && (
+      {canTrade && part && part !== "injury" && (
         <NewTrade key={part} start={state.squads.find((s) => s.franchise_code === part && s.participant_id !== myId)?.participant_id ?? ""} state={state} myId={myId} busy={busy} onSend={async (args, to) => { if (await run("trade_offer", args, `Offer sent to ${to}. Only the two of you can see it.`)) closeForm(); }} />
       )}
 
@@ -270,7 +271,7 @@ function NewTrade({ start, state, myId, busy, onSend }: { start: string; state: 
         {of(s.participant_id).filter((p) => !picked.includes(p.id)).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
       </select>
       {s.purse_lakh > 0 ? (
-        <label>Money too, in crore ({s.franchise_code} has ₹{s.purse_lakh / 100} Cr)
+        <label>Money, in crore ({s.franchise_code} has ₹{s.purse_lakh / 100} Cr)
           <input inputMode="decimal" value={money[which]} placeholder="0" onChange={(e) => { clear(); setMoney({ ...money, [which]: e.target.value }); }} />
         </label>
       ) : <p>{s.franchise_code} has no money left, so only players.</p>}
@@ -278,11 +279,11 @@ function NewTrade({ start, state, myId, busy, onSend }: { start: string; state: 
   );
   return (
     <form className={styles.form} aria-label="New trade" onSubmit={(e) => { e.preventDefault(); send(); }}>
-      <p>Both teams must agree. The old teams keep the points up to Sunday, and the new ones score from Monday. Every team needs at least {state.limits.min_squad} players afterwards.</p>
+      <p>Players for players, or money for a player. Both teams must agree. The old teams keep the points up to Sunday, and the new ones score from Monday. Every team needs at least {state.limits.min_squad} players afterwards.</p>
       <label>Trade with
         <select value={other} onChange={(e) => { clear(); setPicked(picked.filter((x) => out(myId).some((p) => p.id === x))); setMoney({ ...money, them: "" }); setOther(e.target.value); }}>
           <option value="">Choose a team</option>
-          {state.squads.filter((s) => s.participant_id !== myId && state.taken.includes(s.participant_id)).map((s) => <option key={s.participant_id} value={s.participant_id}>{s.franchise_code}, {s.display_name}</option>)}
+          {state.squads.filter((s) => s.participant_id !== myId && state.taken.includes(s.participant_id) && !state.out.includes(s.participant_id)).map((s) => <option key={s.participant_id} value={s.participant_id}>{s.franchise_code}, {s.display_name}</option>)}
         </select>
       </label>
       {them && (

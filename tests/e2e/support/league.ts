@@ -55,8 +55,8 @@ export async function resetLeague() {
   await db.remove("games", "id=gt.2");
   await db.patch("games", "id=gt.0", { invite_code: null });
   await db.rpc("_default_teams", { p_game: 2 });
-  await db.patch("participants", "game_id=eq.1", { purse_lakh: 12000, rtm_cards: 0 });
-  await db.patch("game_settings", "game_id=eq.1", { phase: "auction", min_squad: 18 });
+  await db.patch("participants", "game_id=eq.1", { purse_lakh: 12000, rtm_cards: 0, out_at: null, out_squad: null });
+  await db.patch("game_settings", "game_id=eq.1", { phase: "auction", min_squad: 18, short_checked_at: null });
   await db.patch("game_settings", "game_id=eq.2", { phase: "setup" });
   await db.patch("auction_state", "game_id=gt.0", { default_timer_seconds: 30, current_lot_id: null, open_room: null });
   await db.patch("auction_state", "game_id=eq.1", { open_room: "main" });

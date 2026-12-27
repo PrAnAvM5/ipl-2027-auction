@@ -4,6 +4,8 @@ const ERRORS: Record<string, string> = {
   team_in_use: "This team has players or messages, so it can’t be removed.",
   already_in_game: "This person already has a team in this game.",
   already_changed: "Another admin already answered this.",
+  team_out: "This team is out of the game.",
+  player_taken: "This player already has a new team, so the old one can’t come back.",
   season_started: "Players have been traded since, so this can’t change any more.",
   lot_in_progress: "A player is up right now. Finish that sale first.",
   auction_already_started: "The first player is already up, so the sets can’t change any more. Clear the auction to start over.",

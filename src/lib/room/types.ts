@@ -80,6 +80,12 @@ export interface RoomState {
   replacements: number;
   /** Changes when the auction sets change. */
   sets: number;
+  /** Teams that are disqualified. */
+  out: string[];
+  /** When the first IPL match starts, once the fixtures are in. */
+  first_match: string | null;
+  /** That moment has come and squads under the minimum haven't been checked yet. */
+  check_due: boolean;
   /** Teams with a person behind them. */
   taken: string[];
   steps: BidStep[];

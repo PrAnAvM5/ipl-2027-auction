@@ -103,8 +103,9 @@ describe("what can't be offered", () => {
     expect(await refuse("RR", "GT", ["Virat Kohli"], ["Rajat Patidar"], 0, 99999)).toBe("not_enough_money"); // nor ask for what they lack
     expect(await refuse("RR", "GT", ["Rohit Sharma"], ["Rajat Patidar"])).toBe("player_moved_on"); // not mine
     expect(await refuse("RR", "GT", ["Virat Kohli"], ["Rohit Sharma"])).toBe("player_moved_on"); // not theirs
-    expect(await refuse("RR", "GT", [], ["Rajat Patidar"], 0)).toBe("players_both_sides"); // money or nothing for a player
-    expect(await refuse("RR", "GT", ["Virat Kohli"], [], 0, 100)).toBe("players_both_sides");
+    expect(await refuse("RR", "GT", [], ["Rajat Patidar"], 0)).toBe("one_side_empty"); // a present
+    expect(await refuse("RR", "GT", ["Virat Kohli"], [])).toBe("one_side_empty");
+    expect(await refuse("RR", "GT", [], [], 0, 100)).toBe("one_side_empty");
     expect(await refuse("RR", "GT", ["Virat Kohli"], ["Rajat Patidar"], 5, 5)).toBe("invalid_money");
     expect(await refuse("RR", "GT", ["Virat Kohli"], ["Rajat Patidar"], -5)).toBe("invalid_money");
     expect(await refuse("RR", "GT", ["Virat Kohli", "Virat Kohli"], ["Rajat Patidar"])).toBe("invalid_trade");

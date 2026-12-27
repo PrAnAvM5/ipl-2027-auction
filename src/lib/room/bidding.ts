@@ -17,6 +17,7 @@ export function bidOptions(state: RoomState, myId: string | null): BidOptions | 
   const me = state.squads.find((s) => s.participant_id === myId);
   if (!lot || !player || !me) return null;
   if (lot.status !== "live" && lot.status !== "paused") return null;
+  if (state.out.includes(me.participant_id)) return { can: false, reason: "Your team is out of the game." };
   if (me.squad_count >= limits.max_squad) return { can: false, reason: `Your squad is full (${me.squad_count}/${limits.max_squad}).` };
   if (player.is_overseas && me.overseas_count >= limits.max_overseas)
     return { can: false, reason: `Overseas full (${me.overseas_count}/${limits.max_overseas}). You can still bid on Indian players.` };
@@ -42,6 +43,7 @@ const ERRORS: Record<string, string> = {
   time_up: "Too late, time ran out.",
   lot_not_open: "Bidding isn't open right now.",
   squad_full: "Your squad is full.",
+  team_out: "Your team is out of the game.",
   overseas_full: "You already have the maximum overseas players.",
   insufficient_purse: "You don't have enough purse for that.",
   lot_in_progress: "A player is already up.",

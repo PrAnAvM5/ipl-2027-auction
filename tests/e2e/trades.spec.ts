@@ -39,13 +39,13 @@ test("two players for one plus money: offered, seen by nobody else, accepted, ev
   await expect(rr.getByText("RR has no money left, so only players.")).toBeVisible();
   await rr.getByLabel("Add a player you give").selectOption({ label: "Virat Kohli" });
   await rr.getByRole("button", { name: "Send the offer" }).click();
-  await expect(rr.locator("p[role=alert]")).toContainText("at least one player from each team");
+  await expect(rr.locator("p[role=alert]")).toContainText("GT gives nothing yet. Add a player or money.");
   await rr.getByLabel("Add a player you give").selectOption({ label: "Abhishek Sharma" });
   await rr.getByLabel("Add a player from GT").selectOption({ label: "Rajat Patidar" });
-  await rr.getByLabel(/^Money too/).fill("500");
+  await rr.getByLabel(/^Money, in crore/).fill("500");
   await rr.getByRole("button", { name: "Send the offer" }).click();
   await expect(rr.locator("p[role=alert]")).toContainText("GT has only ₹106 Cr left.");
-  await rr.getByLabel(/^Money too/).fill("2.5");
+  await rr.getByLabel(/^Money, in crore/).fill("2.5");
   await expect(rr.getByText(/^You give .+ and get/)).toHaveText("You give Abhishek Sharma + Virat Kohli and get Rajat Patidar + ₹2.5 Cr.");
   await rr.getByRole("button", { name: "Send the offer" }).click();
   await expect(rr.getByRole("region", { name: "Your offers" })).toContainText("Waiting for GT");
@@ -195,4 +195,35 @@ test("a trade that leaves a team with fewer than 18 players is stopped", async (
   await rr.getByLabel("Add a player from GT").selectOption({ label: "Rajat Patidar" });
   await rr.getByRole("button", { name: "Send the offer" }).click();
   await expect(rr.locator("p[role=alert]")).toContainText("Every team needs at least 18 after a trade.");
+});
+
+test("money alone buys a player, and a disqualified team's players are free at once", async ({ browser }) => {
+  test.slow();
+  await squads();
+  const lsg = await openRoom(browser, "LSG");
+  await trades(lsg);
+  await lsg.getByRole("link", { name: "New trade" }).click();
+  await lsg.getByLabel("Trade with").selectOption(pid.RR);
+  await lsg.getByLabel(/^Money, in crore/).first().fill("8");
+  await lsg.getByLabel("Add a player from RR").selectOption({ label: "Virat Kohli" });
+  await expect(lsg.getByText(/^You give .+ and get/)).toHaveText("You give ₹8 Cr and get Virat Kohli.");
+  await lsg.getByRole("button", { name: "Send the offer" }).click();
+  await expect(lsg.getByRole("region", { name: "Your offers" })).toContainText("₹8 Cr");
+  const [offer] = await serviceRest()!.get("trades", "select=id");
+  await (await ApiTeam.signIn("RR")).rpc("trade_answer", { p_id: offer.id, p_accept: true });
+  await expect(lsg.getByRole("region", { name: "Agreed trades" })).toContainText("₹8 Cr", { timeout: 5000 });
+
+  const admin = await openRoom(browser, "CSK");
+  await admin.goto("/g/1/admin");
+  await admin.getByRole("button", { name: "Change GT" }).click();
+  await admin.getByRole("button", { name: "Disqualify GT" }).click();
+  await admin.getByRole("button", { name: /^Tap again/ }).click();
+  await expect(admin.getByText("GT is out. Its players are unsold now.")).toBeVisible();
+  await lsg.getByRole("link", { name: "Squad", exact: true }).first().click();
+  await expect(lsg.getByRole("region", { name: "Teams" }).getByRole("button", { name: /^GT/ })).toContainText("Out of the game", { timeout: 5000 });
+  await lsg.getByRole("link", { name: "Leaderboard" }).click();
+  await expect(lsg.getByRole("region", { name: "Leaderboard" }).getByRole("button", { name: /GT/ })).toContainText("Out of the game");
+  await admin.getByRole("button", { name: "Bring GT back" }).click();
+  await admin.getByRole("button", { name: "Tap again to confirm" }).click();
+  await expect(admin.getByText("GT is back with its players.")).toBeVisible();
 });

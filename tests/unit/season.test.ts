@@ -39,7 +39,7 @@ describe("the forecast file", () => {
 });
 
 describe("the table", () => {
-  const row = (points: number) => ({ participant_id: String(points), points, last_day_points: 0, surges_left: 5, kills_left: 1 });
+  const row = (points: number) => ({ participant_id: String(points), points, last_day_points: 0, surges_left: 5, kills_left: 1, out: false });
   it("shares a rank when level", () => {
     const rows = [row(10), row(8), row(8), row(3)];
     expect(rows.map((_, i) => rankOf(rows, i))).toEqual([1, 2, 2, 4]);
