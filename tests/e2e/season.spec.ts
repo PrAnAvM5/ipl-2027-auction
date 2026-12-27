@@ -86,7 +86,7 @@ test("a match from fixture to table: Power Surge, Kill Switch, scores, a correct
   await admin.getByLabel("Dream11 points for Virat Kohli").fill("150");
   await admin.getByRole("button", { name: "Save" }).click();
   await expect(admin.getByText("Set by an admin to Dream11’s figure (was 151)")).toBeVisible();
-  await tab(admin, "Table");
+  await tab(admin, "Leaderboard");
   await expect(row(admin, "RR")).toContainText("300");
   expect(errors).toEqual([]);
 });
@@ -106,7 +106,7 @@ test("cards are closed in the last hour, and an abandoned match gives them back"
   await page.getByRole("button", { name: "Mark as officially abandoned" }).click();
   await page.getByRole("button", { name: "Tap again to confirm" }).click();
   await expect(page.getByText("Officially abandoned.")).toBeVisible();
-  await tab(page, "Table");
+  await tab(page, "Leaderboard");
   await expect(row(page, "RR")).toContainText("5 Power Surges");
 });
 

@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Sticker } from "@/components/Sticker";
+import { shortFigures } from "@/lib/room/figures";
 import { formatCr, parseCrInput } from "@/lib/money";
 import type { ListedPlayer } from "@/lib/room/players";
 import type { Squad } from "@/lib/room/types";
@@ -30,6 +31,12 @@ export function Retentions({ code, teamId, rtm, busy, players, fixedPrices, onSa
     if (wrong) return setProblem(`${wrong.p.name}: type a price in crore, like 14.3.`);
     onSave(chosen.map((x) => x.p.id), prices);
   };
+  const chooser = (label: string, first: string) => (
+    <select value="" onChange={(e) => setPicks([...picks, { id: Number(e.target.value), price: "" }])} aria-label={label}>
+      <option value="">{first}</option>
+      {pool.filter((p) => !picks.some((x) => x.id === p.id)).map((p) => { const f = fixedPrices && shortFigures(p.name, p.role); return <option key={p.id} value={p.id}>{p.name}{p.is_capped ? "" : " (uncapped)"}{f ? `, ${f}` : ""}</option>; })}
+    </select>
+  );
   return (
     <div className={own.keep} role="group" aria-label={`${code} retentions`}>
       <h3>Retained players</h3>
@@ -37,11 +44,16 @@ export function Retentions({ code, teamId, rtm, busy, players, fixedPrices, onSa
         <ol className={own.stickers}>
           {chosen.map(({ p }, i) => (
             <li key={p.id}>
-              <Sticker name={p.name} role={p.role} code={p.ipl_team} overseas={p.is_overseas} tone="ink" lines={[p.is_capped ? "Capped" : "Uncapped"]} foot={formatCr(p.price_lakh !== null && !changed ? p.price_lakh : fixed[i])} />
+              <Sticker name={p.name} role={p.role} code={p.ipl_team} overseas={p.is_overseas} tone="ink" lines={[p.is_capped ? "Capped" : "Uncapped", shortFigures(p.name, p.role)]} foot={formatCr(p.price_lakh !== null && !changed ? p.price_lakh : fixed[i])} />
               <button type="button" className={own.small} aria-label={`Remove ${p.name}`} onClick={() => setPicks(picks.filter((x) => x.id !== p.id))}>Remove</button>
             </li>
           ))}
-          {Array.from({ length: 6 - chosen.length }, (_, i) => <li key={`free${i}`} data-free="true" aria-hidden="true">{chosen.length + i + 1}</li>)}
+          {Array.from({ length: 6 - chosen.length }, (_, i) => (
+            <li key={`free${chosen.length + i}`} data-free="true">
+              <b aria-hidden="true">+</b><span aria-hidden="true">Tap to choose</span>
+              {chooser(i ? `Place ${chosen.length + i + 1} for ${code}` : `Add a retained player to ${code}`, "Choose a player")}
+            </li>
+          ))}
         </ol>
       )}
       {!fixedPrices && !!chosen.length && (
@@ -55,12 +67,7 @@ export function Retentions({ code, teamId, rtm, busy, players, fixedPrices, onSa
           ))}
         </ol>
       )}
-      {picks.length < 6 && (
-        <select value="" onChange={(e) => setPicks([...picks, { id: Number(e.target.value), price: "" }])} aria-label={`Add a retained player to ${code}`}>
-          <option value="">{picks.length ? "Add another player" : "Add a player"}</option>
-          {pool.filter((p) => !picks.some((x) => x.id === p.id)).map((p) => <option key={p.id} value={p.id}>{p.name}{p.is_capped ? "" : " (uncapped)"}</option>)}
-        </select>
-      )}
+      {!fixedPrices && picks.length < 6 && chooser(`Add a retained player to ${code}`, picks.length ? "Add another player" : "Add a player")}
       {problem && <p className={styles.error} role="alert">{problem}</p>}
       {changed && <button type="button" className={own.yes} disabled={busy} onClick={save}>Save retentions</button>}
       {!changed && !!chosen.length && <p>{chosen.length} retained for {formatCr(saved.reduce((n, p) => n + (p.price_lakh ?? 0), 0))}, {rtmLeft(rtm, saved)}.</p>}
@@ -77,7 +84,7 @@ export function OwnRetentions({ squad, refresh }: { squad: Squad; refresh: () =>
   return (
     <section className={game.adminBox} aria-label="Your retentions">
       <h2>Your retentions</h2>
-      <p>Keep up to 6 players from {squad.franchise_code}: at most 5 capped and 2 uncapped. You can change this until the first player is up in the auction.</p>
+      <p>Tap an empty place to choose a player. Keep up to 6 from {squad.franchise_code}: at most 5 capped and 2 uncapped. You can change this until the first player is up in the auction.</p>
       {note && <p className={note.ok ? styles.done : styles.error} role="status">{note.text}</p>}
       <Retentions key={mine.map((p) => `${p.id}:${p.price_lakh}`).join()} code={squad.franchise_code} teamId={squad.participant_id} rtm={squad.rtm_cards} busy={busy} players={players} fixedPrices onSave={(ids) => void run("keep_players", { p_players: ids }, "Your retentions are saved.")} />
     </section>

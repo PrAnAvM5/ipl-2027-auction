@@ -47,7 +47,7 @@ test("at every moment there is a button for whoever has to act, and every page o
   await host.rpc("host_start_lot", { p_lot_id: lot.id });
   await see("up", button(admin, "Pause"), button(admin, "Unsold"), buyer.getByTestId("quick-bid"));
   await host.rpc("host_pause");
-  await see("paused", button(admin, "Resume"), button(admin, "Finish the auction"));
+  await see("paused", button(admin, "Resume"), button(admin, "Auction options"));
   await host.rpc("host_resume");
   await rr.bid(lot.id, lot.base_lakh);
   await host.rpc("host_hammer");
@@ -55,7 +55,7 @@ test("at every moment there is a button for whoever has to act, and every page o
   await freeze();
   await see("RTM offered", button(holder, "Take him back"), button(holder, "Let him go"), button(admin, "Pause"));
   await host.rpc("host_pause");
-  await see("RTM paused", button(admin, "Resume"), button(admin, "Finish the auction"));
+  await see("RTM paused", button(admin, "Resume"), button(admin, "Auction options"));
   await host.rpc("host_resume");
   await gt.rpc("rtm_respond", { p_use: true });
   await freeze();
@@ -80,6 +80,7 @@ test("at every moment there is a button for whoever has to act, and every page o
   await button(admin, /^Start /).click();
   await see("opened again and somebody up", button(admin, "Pause"));
   await button(admin, "Pause").click();
+  await button(admin, "Auction options").click();
   await button(admin, "Finish the auction").click();
   await button(admin, /Tap again/).click();
   await buyer.goto("/g/1#trades");
@@ -128,7 +129,7 @@ for (const seed of (process.env.TAP_SEEDS ?? "1").split(",").map(Number)) test(`
     const next = async (name: string | RegExp) => { const b = admin.getByRole("button", { name }).first(); if (!(await b.isVisible().catch(() => false)) || !(await b.isEnabled())) return false; await b.click({ timeout: 2000 }).catch(() => null); return true; };
     await admin.waitForTimeout(800);
     if (phase === "setup" && !open_room) { await next(/^(Start with|Continue|Start Set)/); continue; }
-    const options = admin.getByText("Auction options"); if (await options.isVisible().catch(() => false)) await options.click();
+    const options = admin.getByRole("button", { name: "Auction options" }); if (await options.isVisible().catch(() => false)) await options.click();
     if (await next("Finish the auction")) { await next(/Tap again/); await admin.waitForTimeout(800); }
     if ((await (await ApiTeam.signIn("RR")).rpc("room_state")).phase === "setup") { // nobody had been up yet
       await next(/^(Start with|Start Set)/); await admin.waitForTimeout(500); await next(/^Start /); await admin.waitForTimeout(500); await next("Unsold"); await next("Confirm");

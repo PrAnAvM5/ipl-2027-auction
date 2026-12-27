@@ -1,7 +1,7 @@
 "use client";
 import { Badge, Face, Slots } from "@/components/Sticker";
 import { crore, formatCr } from "@/lib/money";
-import { type Figures, figuresOf } from "@/lib/room/figures";
+import { bowls as isBowler, type Figures, figuresOf, fullSeason } from "@/lib/room/figures";
 import { textOn } from "@/lib/room/state";
 import { isRtm, RTM_SECONDS } from "@/lib/room/rtm";
 import type { Lot, Player, RoomState, Squad } from "@/lib/room/types";
@@ -9,7 +9,7 @@ import type { TeamOf } from "./Table";
 import styles from "./room.module.css";
 
 /** The room itself: who is up, the price, the countdown, what everyone can still spend, and who comes next. */
-export function LiveAuction({ state, seconds, myId, team, next }: { state: RoomState; seconds: number | null; myId: string | null; team: TeamOf; next: number | null }) {
+export function LiveAuction({ state, seconds, myId, team, next, online }: { state: RoomState; seconds: number | null; myId: string | null; team: TeamOf; next: number | null; online: ReadonlySet<string> }) {
   const { lot, player } = state;
   const mine = state.squads.find((s) => s.participant_id === myId);
   const you = (id: string | null) => (id && id === myId ? " (you)" : "");
@@ -21,7 +21,7 @@ export function LiveAuction({ state, seconds, myId, team, next }: { state: RoomS
           <h2>{lot || state.next.length ? "Waiting for the host" : "This part is finished"}</h2>
           <p>{lot || state.next.length ? "The first player appears here the moment the host starts. Keep this page open." : "Everyone here has been up. The admin decides what comes next."}</p>
         </div>
-        <Money state={state} mine={mine} myId={myId} team={team} next={null} />
+        <Money state={state} mine={mine} myId={myId} team={team} next={null} online={online} />
       </div>
     );
   return (
@@ -54,7 +54,7 @@ export function LiveAuction({ state, seconds, myId, team, next }: { state: RoomS
           {isRtm(lot) && <RtmSteps lot={lot} team={team} />}
         </div>
       </section>
-      <div className={styles.table}><Money state={state} mine={mine} myId={myId} team={team} next={over ? null : next} /></div>
+      <div className={styles.table}><Money state={state} mine={mine} myId={myId} team={team} next={over ? null : next} online={online} /></div>
     </>
   );
 }
@@ -81,10 +81,10 @@ function Card({ player, lot, ordinal }: { player: Player; lot: Lot; ordinal: num
 }
 
 function LastSeason({ f, role }: { f: Figures; role: string }) {
-  const bowls = role === "Bowler" || (role === "All-rounder" && f.wickets >= f.runs / 20);
+  const bowls = isBowler(role, f);
   return (
     <div className={styles.figures}>
-      <small>IPL 2026</small>
+      <small>{fullSeason(f.season)}</small>
       <strong>{bowls ? `${f.wickets} wkts` : `${f.runs} runs`}</strong>
       <small>{f.matches} match{f.matches === 1 ? "" : "es"}</small>
       {bowls ? f.economy !== null && <small>Economy {f.economy}</small> : f.strike_rate !== null && <small>Strike rate {f.strike_rate}</small>}
@@ -126,14 +126,14 @@ function RtmSteps({ lot, team }: { lot: Lot; team: TeamOf }) {
 }
 
 /** What the others can still spend, your own squad, and who is next. */
-function Money({ state, mine, myId, team, next }: { state: RoomState; mine?: Squad; myId: string | null; team: TeamOf; next: number | null }) {
+function Money({ state, mine, myId, team, next, online }: { online: ReadonlySet<string>;  state: RoomState; mine?: Squad; myId: string | null; team: TeamOf; next: number | null }) {
   const others = state.squads.filter((s) => s.participant_id !== myId && !state.out.includes(s.participant_id)).sort((a, b) => b.purse_lakh - a.purse_lakh);
   const { max_squad: max } = state.limits;
   return (
     <>
       {others.length > 0 && (
         <ul className={styles.purses} aria-label="What the others have left, in crore" style={{ gridTemplateColumns: `repeat(${others.length > 7 ? 5 : others.length}, minmax(0, 1fr))` }}>
-          {others.map((s) => <li key={s.participant_id}><Badge code={team(s.participant_id)?.code ?? "–"} size={38} /><b>{crore(s.purse_lakh)}</b><small>{s.squad_count}/{max}</small></li>)}
+          {others.map((s) => <li key={s.participant_id}><Badge code={team(s.participant_id)?.code ?? "–"} size={38} online={online.has(s.participant_id)} /><b>{crore(s.purse_lakh)}</b><small>{s.squad_count}/{max}</small></li>)}
         </ul>
       )}
       {mine && (

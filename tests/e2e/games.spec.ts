@@ -117,7 +117,7 @@ test("a marquee auction with RTM on three phones, then the main room, then the r
   // Pant was the whole marquee set, so the main sets are next.
   await host.getByRole("button", { name: "Start Set 1" }).click();
   await expect(buyer.getByRole("heading", { name: "Main auction" })).toBeVisible();
-  await host.getByText("Auction options").click();
+  await host.getByRole("button", { name: "Auction options" }).click();
   const saved = host.waitForEvent("download");
   await host.getByRole("button", { name: "Save squads to a file" }).click();
   const file = await (await saved).path();
@@ -190,6 +190,8 @@ test("in a new game everyone keeps their own players, and its owner can delete i
   await expect(own).toContainText("2 retained for ₹32 Cr, 4 RTM cards, for at most 3 capped and 2 uncapped players.");
 
   await page.goto(`${home}/admin/settings`);
+  const colours = await page.getByRole("group", { name: "Colour" }).getByRole("button").evaluateAll((all) => all.map((b) => getComputedStyle(b).backgroundColor));
+  expect(new Set(colours).size).toBe(5); // each shows its own colour
   await page.getByRole("button", { name: "Delete Practice" }).click();
   const sure = page.getByRole("button", { name: "Delete for good" });
   await page.getByLabel("Type Practice to confirm").fill("Prac");

@@ -32,13 +32,14 @@ test("an admin pastes the auction result, fixes a mistake, saves, and everyone s
   await expect(page).toHaveURL(/\/g\/1#squad$/);
   for (const p of [page, other]) {
     if (p === other) await p.reload();
-    await p.getByRole("link", { name: "Table" }).click();
+    await p.getByRole("link", { name: "Leaderboard" }).click();
     await expect(p.getByRole("region", { name: "Leaderboard" })).toContainText("everyone starts on 0");
     await p.getByRole("link", { name: "Squad", exact: true }).click();
     const teams = p.getByRole("region", { name: "Teams" });
     await expect(teams.getByRole("button", { name: /^RR/ })).toContainText("18/25");
-    await expect(teams.getByRole("button", { name: /^RR/ })).not.toContainText("short of");
-    await expect(teams.getByRole("button", { name: /^CSK/ })).toContainText("16 short of 18")
+    await expect(teams.getByRole("button", { name: /^RR/ }).locator("[data-low]")).toHaveCount(0);
+    await expect(teams.getByRole("button", { name: /^CSK/ }).locator("[data-low]")).toHaveText("2"); // red: too few to play
+    await expect(p.getByText(/fewer than 18|You need 18/)).toHaveCount(0);
     await teams.getByRole("button", { name: /^CSK/ }).click();
     await expect(teams).toContainText("Suryakumar Yadav");
     await expect(teams).toContainText("Marquee set");
@@ -48,6 +49,8 @@ test("an admin pastes the auction result, fixes a mistake, saves, and everyone s
   await other.getByRole("link", { name: /^Auction/ }).click(); // the finished auction, as a recap
   const recap = other.getByRole("region", { name: "Auction", exact: true });
   await expect(recap.getByRole("listitem").filter({ hasText: "Suryakumar Yadav" }).first()).toContainText("₹14.5 Cr");
+  await expect(recap.getByLabel("Team")).toHaveCount(0); // the long list only opens on request
+  await recap.getByRole("button", { name: "See every sale (20)" }).click();
   await recap.getByLabel("Team").selectOption({ label: "Chennai Super Kings" });
   await expect(recap).toContainText("Marquee set");
   await other.goto("/g/1#players");

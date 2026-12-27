@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FRANCHISES } from "../../src/lib/franchises";
-import { figuresOf } from "../../src/lib/room/figures";
+import { figuresOf, fullSeason } from "../../src/lib/room/figures";
+import { NEXT_UP, SOLD, UNSOLD, WALK_OUT } from "../../src/lib/room/tune";
 import { lookOf, shortName, splitName } from "../../src/lib/sticker";
 
 const names = readFileSync("data/players_2027.csv", "utf8").trim().split("\n").slice(1).map((l) => l.split(",")[0]);
@@ -18,6 +19,9 @@ describe("stickers", () => {
   it("never puts a shirt on a background of the same colour", () => {
     for (const n of names) for (const f of FRANCHISES) expect(lookOf(n, null, f.code).backdrop.toLowerCase()).not.toBe(f.colour.toLowerCase());
   });
+  it("never hides a cap in the background either", () => {
+    for (const n of names) for (const f of FRANCHISES) { const l = lookOf(n, null, f.code); expect(l.backdrop.toLowerCase()).not.toBe(l.cap.toLowerCase()); }
+  });
   it("shows whole names, so two Sharmas can be told apart", () => {
     expect(splitName("Rohit Sharma")).toEqual({ first: "Rohit", last: "Sharma" });
     expect(splitName("Naveen")).toEqual({ first: "", last: "Naveen" });
@@ -27,10 +31,21 @@ describe("stickers", () => {
 });
 
 describe("last season's figures", () => {
-  it("reads a row, and says nothing about someone who didn't play", () => {
-    const rows = { "A Bowler": [14, 12, null, 19, 8.25] } as never;
-    expect(figuresOf("A Bowler", rows)).toEqual({ matches: 14, runs: 12, strike_rate: null, wickets: 19, economy: 8.25 });
+  it("reads a row with its season, and says nothing about someone without one", () => {
+    const rows = { "A Bowler": ["SMAT 2026", 14, 12, null, 19, 8.25] } as never;
+    expect(figuresOf("A Bowler", rows)).toEqual({ season: "SMAT 2026", matches: 14, runs: 12, strike_rate: null, wickets: 19, economy: 8.25 });
     expect(figuresOf("Nobody", rows)).toBeNull();
     expect(figuresOf("toString", rows)).toBeNull();
+    expect([fullSeason("SMAT 2026"), fullSeason("IPL 2024")]).toEqual(["Syed Mushtaq Ali Trophy 2026", "IPL 2024"]);
+  });
+});
+
+describe("tunes", () => {
+  it("are short, in order, and loud enough to hear on a phone speaker", () => {
+    for (const tune of [WALK_OUT, NEXT_UP, SOLD, UNSOLD]) {
+      expect(tune.map((n) => n[1])).toEqual(tune.map((n) => n[1]).sort((a, b) => a - b));
+      for (const [hz, , beats] of tune) { expect(hz).toBeGreaterThan(250); expect(beats).toBeGreaterThan(0); }
+    }
+    expect(Math.max(...WALK_OUT.map(([, at, beats]) => at + beats)) * 0.42).toBeLessThan(7);
   });
 });

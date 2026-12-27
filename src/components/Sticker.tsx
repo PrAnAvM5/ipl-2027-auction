@@ -54,10 +54,10 @@ export function Sticker({ name, role, code, overseas, lines = [], foot, tone = "
   );
 }
 
-/** A team as a round badge. */
-export function Badge({ code, size = 40 }: { code: string; size?: number }) {
+/** A team as a round badge, with a green dot when that team is online. */
+export function Badge({ code, size = 40, online }: { code: string; size?: number; online?: boolean }) {
   const c = franchise(code)?.colour ?? "#8b93b8";
-  return <span className={styles.badge} style={{ width: size, height: size, background: c, color: textOn(c), fontSize: size * (code.length > 3 ? 0.27 : 0.32) }}>{code}</span>;
+  return <span className={styles.badge} style={{ width: size, height: size, background: c, color: textOn(c), fontSize: size * (code.length > 3 ? 0.27 : 0.32) }}>{code}{online && <i title="Online now" data-online="true" />}</span>;
 }
 
 /** A squad as a row of boxes: Indian players, overseas players, and the one you are bidding for. */

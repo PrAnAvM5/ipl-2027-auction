@@ -86,7 +86,12 @@ Short records of choices that shape the project. Newest last.
 | 80 | 2026-12-27 | The auction can be finished at any moment, also with a player up or paused: his bids are dropped and he goes unsold | Game 1 on staging was opened again and looked stuck | Only between two players |
 | 81 | 2026-12-27 | The whole app looks like a sticker album: one bright colour per page, white cards, players as drawn stickers (replaces the black design) | Owner's choice out of seven designs. The drawings show a role and a team's colours, never a real face, so there are no image rights | Broadcast, match centre and squad builder looks; one calm colour everywhere |
 | 82 | 2026-12-27 | Rubik is served from our own site, with the rupee sign in a second small file | No other site sees who visits, and it fits the content policy | Google Fonts; system fonts |
-| 83 | 2026-12-27 | The auction shows a player's last IPL season from a file in the repo (`scripts/season/last_season.ts` makes it) | It never changes, so it needs no request during an auction | A database table |
+| 83 | 2026-12-27 | The auction shows a player's last IPL season from a file in the repo (`scripts/season/last_season.py` makes it): the IPL when he ever played there, otherwise his latest T20 league, always with its name | It never changes, so it needs no request during an auction | A database table |
+| 84 | 2026-12-28 | A green dot shows which teams are online, over a live topic of its own. Phones may send nothing else, and nothing is stored | Owner's wish. Apart from the auction topic, so a problem with it can't touch the bidding | A "last seen" time in the database |
+| 85 | 2026-12-28 | Pausing the auction shows no question. Finishing it is under the options icon next to Sets and Teams | Owner's choice: a pause is usually a pause | The finish button right after a pause |
+| 86 | 2026-12-28 | A squad below 18 shows its number in red, without a message on every page (replaces the reminder line) | Owner's choice: the message was always in the way | A line on top until the squad is complete |
+| 87 | 2026-12-28 | Players for a trade or an injury are chosen as stickers from the team's album; retentions by tapping an empty place | Owner's choice: names in a list looked plain | Drop-down lists |
+| 88 | 2026-12-28 | The walk-out tune and all sounds are our own notes, played by the phone (`src/lib/room/tune.ts`) | No rights to clear and nothing to download. Switching the sound on plays the tune, so you hear that it works | A licensed music file |
 
 ## Staying on free plans
 
