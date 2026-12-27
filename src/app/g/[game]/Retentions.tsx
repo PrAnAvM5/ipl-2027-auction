@@ -4,7 +4,7 @@ import { formatCr, parseCrInput } from "@/lib/money";
 import type { ListedPlayer } from "@/lib/room/players";
 import type { Squad } from "@/lib/room/types";
 import { useRpc } from "@/lib/season/useRpc";
-import { retentionPrices } from "@/lib/squads";
+import { retentionPrices, rtmLeft } from "@/lib/squads";
 import { useRun } from "./admin/useAdmin";
 import styles from "./admin/admin.module.css";
 import own from "./admin/manage.module.css";
@@ -51,7 +51,7 @@ export function Retentions({ code, teamId, rtm, busy, players, fixedPrices, onSa
       )}
       {problem && <p className={styles.error} role="alert">{problem}</p>}
       {changed && <button type="button" className={own.yes} disabled={busy} onClick={save}>Save retentions</button>}
-      {!changed && !!chosen.length && <p>{chosen.length} retained for {formatCr(saved.reduce((n, p) => n + (p.price_lakh ?? 0), 0))}, {rtm} RTM card{rtm === 1 ? "" : "s"}.</p>}
+      {!changed && !!chosen.length && <p>{chosen.length} retained for {formatCr(saved.reduce((n, p) => n + (p.price_lakh ?? 0), 0))}, {rtmLeft(rtm, saved)}.</p>}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FRANCHISES } from "../../src/lib/franchises.ts";
-import { AI_INSTRUCTIONS, checkTeams, readSquads, retentionPrices, toLoad } from "../../src/lib/squads.ts";
+import { AI_INSTRUCTIONS, checkTeams, readSquads, retentionPrices, rtmLeft, toLoad } from "../../src/lib/squads.ts";
 
 const players = readFileSync("data/players_2027.csv", "utf8").trim().split("\n").slice(1).map((l, i) => {
   const c = l.split(",");
@@ -67,4 +67,13 @@ describe("squad files", () => {
     const example = AI_INSTRUCTIONS.slice(AI_INSTRUCTIONS.indexOf("{"), AI_INSTRUCTIONS.indexOf("Rules:"));
     expect(read(example)).toMatchObject({ problems: [], teams: [{ code: "CSK", players: [{}, {}, {}] }] });
   });
+});
+
+it("says who RTM can still take back, within 6 in all, 5 capped and 2 uncapped", () => {
+  const kept = (c: number, u: number) => [...Array.from({ length: c }, () => ({ is_capped: true })), ...Array.from({ length: u }, () => ({ is_capped: false }))];
+  expect(rtmLeft(4, kept(0, 2))).toBe("4 RTM cards, for at most 4 capped and 0 uncapped players");
+  expect(rtmLeft(4, kept(1, 1))).toBe("4 RTM cards, for at most 4 capped and 1 uncapped player");
+  expect(rtmLeft(3, kept(3, 0))).toBe("3 RTM cards, for at most 2 capped and 2 uncapped players");
+  expect(rtmLeft(1, kept(5, 0))).toBe("1 RTM card, for at most 0 capped and 1 uncapped player");
+  expect(rtmLeft(0, kept(5, 1))).toBe("no RTM cards");
 });

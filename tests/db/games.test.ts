@@ -277,7 +277,7 @@ describe("marquee and main rooms", () => {
     expect(recap.map((r) => r.via).sort()).toEqual(["auction", "marquee"]);
   });
 
-  it("offers RTM in the marquee room only, even for the same player later in the main room", async () => {
+  it("offers RTM in the main room too, for a marquee player who came back unsold", async () => {
     await build();
     await in2("CSK", `select admin_set_rtm_cards($1, 2)`, [two.gt]);
     await g.q(`update participants set franchise_code = 'LSG' where id = $1`, [two.gt]);
@@ -296,7 +296,10 @@ describe("marquee and main rooms", () => {
     expect(again).not.toBe(lot);
     await in2("RR", `select place_bid($1, 200)`, [again]);
     await in2("CSK", `select host_hammer()`);
-    expect(await g.lot(again)).toMatchObject({ status: "sold", sold_via: "auction", rtm_holder_id: null });
+    expect(await g.lot(again)).toMatchObject({ status: "rtm_offer", rtm_holder_id: two.gt });
+    await in2("CSK", `select rtm_respond(true)`).catch(() => null); // not his team
+    await in2("KKR", `select rtm_respond(false)`);
+    expect(await g.lot(again)).toMatchObject({ status: "sold", sold_via: "auction" });
   });
 
   it("won't rebuild a room that has started, or change the marquee list once anyone has been up", async () => {

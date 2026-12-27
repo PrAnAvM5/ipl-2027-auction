@@ -58,11 +58,24 @@ it.each([1, 2, 3])("a whole game played by bots, from empty to the leaderboard (
       if (lot.status === "rtm_offer") {
         rtms++;
         const holder = teams.find((t) => pid[t] === lot.rtm_holder_id)!;
-        await g.expire(lot.id);
-        lot = await at(holder, `select tick($1)`, [lot.id]);
+        if (d(2)) { await g.expire(lot.id); lot = await at(holder, `select tick($1)`, [lot.id]); }
+        else {
+          const buyer = teams.find((t) => pid[t] === lot.leader_id)!;
+          await at(holder, `select rtm_respond(true)`);
+          lot = await at(buyer, `select rtm_raise()`);
+          if (lot.status === "rtm_decide") lot = await at(holder, `select rtm_decide(true)`);
+        }
+        const over = await g.q(`select 1 from ownerships o join players p on p.id = o.player_id where o.acquired_via in ('retained', 'rtm') and o.valid_to is null
+          group by o.participant_id having count(*) > 6 or count(*) filter (where p.is_capped) > 5 or count(*) filter (where not p.is_capped) > 2`);
+        expect(over).toEqual([]);
       }
       expect(["sold", "unsold"]).toContain(lot.status);
-      if (d(25) === 0) { await at("SRH", `select admin_undo_last()`); await at("SRH", `select host_resume()`).catch(() => null); await g.q(`update lots set deadline = clock_timestamp() - interval '1 ms' where id = $1 and status in ('live', 'rtm_offer')`, [lot.id]); await at("SRH", `select tick($1)`, [lot.id]); const [now] = await g.q(`select status from lots where id = $1`, [lot.id]); if (now.status === "rtm_offer") { await g.expire(lot.id); await at("SRH", `select tick($1)`, [lot.id]); } }
+      if (d(25) === 0) {
+        await at("SRH", `select admin_undo_last()`);
+        await at("SRH", `select host_resume()`).catch(() => null);
+        // Whatever step it went back to, time runs out until he is sold.
+        for (let i = 0; i < 4 && !["sold", "unsold"].includes((await g.lot(lot.id)).status); i++) { await g.expire(lot.id); await at("SRH", `select tick($1)`, [lot.id]); }
+      }
     }
     await sound(`after the ${room} part`);
   }

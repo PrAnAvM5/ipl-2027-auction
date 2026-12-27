@@ -72,7 +72,7 @@ function Marquee({ g, run, busy, players }: { g: AdminGame; run: Run; busy: bool
   const ids = [...new Set(found.flatMap((x) => ("player" in x.m ? [x.m.player.id] : [])))];
   return (
     <Section title="Marquee list" id="marquee">
-      <p>These {g.marquee.length} players are in the marquee set, which is played first and where RTM works. Everyone else is in the main sets. Retained players are left out by themselves.</p>
+      <p>These {g.marquee.length} players are in the marquee set, which is played first. Everyone else is in the main sets. Retained players are left out by themselves.</p>
       <textarea rows={6} value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} aria-label="Marquee players" />
       {bad.length > 0 && (
         <ul className={own.bad}>
