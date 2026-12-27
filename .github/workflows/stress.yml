@@ -4,6 +4,7 @@ name: Stress test
 #   auction: simultaneous bids, live delay, many people at once, and one whole game
 #   many:    1, 2, 4 and 8 auctions at the same time, then chat, trades and injuries between two phones
 #   phone:   the staging site in a browser slowed down like an old phone on weak mobile data
+#   pressure: many people open the real site in the same second
 #   pages:   what every page loads, and where the database spends its time
 #   game:    the Game by bots on staging, up to the trades; the game stays there to look at
 #   game-season: the same, and then a whole IPL season, on a database of its own
@@ -14,7 +15,7 @@ on:
       what:
         description: Which test
         type: choice
-        options: [auction, many, phone, pages, season, game, game-season]
+        options: [auction, many, phone, pages, pressure, season, game, game-season]
         default: auction
       season:
         description: "IPL season for the season test"
