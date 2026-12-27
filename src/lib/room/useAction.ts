@@ -30,7 +30,8 @@ export function useAction(applyResult: (lot: Lot) => void, refresh: () => Promis
       } else if (data && typeof data === "object" && "version" in data) {
         applyResult(data as Lot);
       }
-      await refresh();
+      // The answer to a bid holds everything a bid changes.
+      if (error || fn !== "place_bid") await refresh();
       setBusy(false);
       return !error;
     },

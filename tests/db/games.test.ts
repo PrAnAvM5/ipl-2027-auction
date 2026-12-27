@@ -321,7 +321,7 @@ describe("chats", () => {
     expect(await bodies("main")).toEqual(["old"]);
     expect(await bodies("auction")).toEqual(["new"]);
     expect(await g.q(`select 1 from chat_messages where body = 'old' and room = 'auction'`)).toHaveLength(0); // really gone
-    expect(await g.err("DC", `select send_chat('x', 'secret')`)).toMatch(/check constraint/);
+    expect(await g.err("DC", `select send_chat('x', 'secret')`)).toMatch(/invalid_room/);
   });
 
   it("has a rulebook per game that only its admins can change", async () => {

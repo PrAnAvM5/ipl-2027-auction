@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ServerClock } from "../../src/lib/room/clock.ts";
-import { applyLot, applySquad, isBehind, remainingMs, secondsLeft, textOn } from "../../src/lib/room/state.ts";
+import { applyLot, applySquad, closingDelay, isBehind, isPlainBid, remainingMs, secondsLeft, textOn } from "../../src/lib/room/state.ts";
 import type { Lot, RoomState } from "../../src/lib/room/types.ts";
 
 const lot = (over: Partial<Lot> = {}): Lot => ({
@@ -37,11 +37,28 @@ describe("server clock", () => {
 });
 
 describe("live lot messages", () => {
-  it("shows a new bid at once and adds it to the history", () => {
-    const s1 = applyLot(room(), lot({ version: 2, current_lakh: 200, leader_id: "a" }));
-    const s2 = applyLot(s1, lot({ version: 3, current_lakh: 250, leader_id: "b" }));
-    expect(s2.lot).toMatchObject({ current_lakh: 250, leader_id: "b" });
-    expect(s2.bids.map((b) => [b.participant_id, b.amount_lakh])).toEqual([["b", 250], ["a", 200]]);
+  const bid = (id: number, participant_id: string, amount_lakh: number) => ({ id, participant_id, amount_lakh });
+  it("shows a new bid at once, with the history and what Undo takes back", () => {
+    const s = applyLot(room(), { ...lot({ version: 3, current_lakh: 250, leader_id: "b" }), server_now: 5, bids: [bid(9, "b", 250), bid(8, "a", 200)], undo: { event_id: 7, kind: "bid" } });
+    expect(s.lot).toMatchObject({ current_lakh: 250, leader_id: "b" });
+    expect(s.bids.map((b) => [b.participant_id, b.amount_lakh])).toEqual([["b", 250], ["a", 200]]);
+    expect(s.undo).toEqual({ event_id: 7, kind: "bid" });
+    expect(s.lot).not.toHaveProperty("bids");
+  });
+  it("needs the whole room again for everything but a bid", () => {
+    const live = lot({ version: 2 }), bids = [bid(1, "a", 200)];
+    expect(isPlainBid(live, { ...lot({ version: 3, leader_id: "a" }), bids })).toBe(true);
+    expect(isPlainBid(live, { ...lot({ version: 9, leader_id: "a" }), bids })).toBe(true); // a few were missed: this one is complete
+    for (const other of [{ status: "paused" as const }, { status: "sold" as const }, { status: "rtm_offer" as const }, { id: 2 }]) expect(isPlainBid(live, { ...lot({ version: 3, ...other }), bids })).toBe(false);
+    expect(isPlainBid(lot({ status: "paused" }), { ...lot({ version: 3 }), bids })).toBe(false); // resumed
+    expect(isPlainBid(null, { ...lot(), bids })).toBe(false);
+    expect(isPlainBid(live, lot({ version: 3 }))).toBe(false); // an older server
+  });
+  it("lets one team after the other ask to close a lot", () => {
+    const s = room();
+    expect(closingDelay(s, "a", 0)).toBe(50);
+    expect(closingDelay(s, "b", 0)).toBe(200);
+    expect(closingDelay(s, null, 1)).toBe(1650);
   });
   it("ignores late and repeated messages", () => {
     const s = room({ lot: lot({ version: 5, current_lakh: 400 }) });
@@ -52,11 +69,6 @@ describe("live lot messages", () => {
     const s = room();
     expect(applyLot(s, lot({ id: 2, version: 9 }))).toBe(s);
     expect(applyLot(room({ lot: null }), lot()).lot).toBeNull();
-  });
-  it("does not add a bid when a lot is paused, undone or sold", () => {
-    const s = room({ lot: lot({ version: 2, current_lakh: 250, leader_id: "b" }), bids: [{ id: 1, participant_id: "b", amount_lakh: 250 }] });
-    expect(applyLot(s, lot({ version: 3, status: "paused", current_lakh: 200, leader_id: "a" })).bids).toHaveLength(1);
-    expect(applyLot(s, lot({ version: 3, status: "sold", current_lakh: 250, leader_id: "b" })).bids).toHaveLength(1);
   });
   it("spots an answer that was read before a message already on screen", () => {
     const shown = room({ lot: lot({ version: 5 }) });

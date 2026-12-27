@@ -53,17 +53,26 @@ try {
   say(`The plainest possible call takes ${stat(plain).mid} ms from GitHub's machine in the US; times include that. In every auction 10 teams react to every price for 45 seconds.`); say();
   say("| Auctions | Live phones | Bids a second | Messages to phones a second | Answer to a bid: typical, slowest 5%, worst | Price on the phones: typical, slowest 5%, worst | Reading the screen again: typical, slowest 5%, worst | Prices missed | Errors |"); say("|---|---|---|---|---|---|---|---|---|");
   const work: string[] = [];
-  for (const [n, rereads] of [[1, true], [2, true], [4, true], [6, true], [8, true], [8, false]] as const) {
+  for (const [n, rereads] of [[1, false], [2, false], [4, false], [6, false], [8, false], [8, true]] as const) {
     const now = games.slice(0, n), current = new Map<number, Lot>(), sent = new Map<string, number>();
     const at = new Map<Phone, number>(), ms: number[] = [], strange = new Map<string, number>();
     let bids = 0, on = true;
     const odd = (m: string) => strange.set(m, (strange.get(m) ?? 0) + 1);
     const looks: number[] = [];
-    // Like the app: a moment after every price, each phone reads the whole auction screen again.
-    const reader = (g: number, b: Bot) => { let soon: NodeJS.Timeout | undefined; return () => { clearTimeout(soon); soon = setTimeout(async () => { if (!on || !rereads) return; const r = await b.rpc(g, "room_state"); looks.push(r.ms); if (r.error) odd(`screen: ${r.error.message}`); }, 120); }; };
+    // Like the app: a bid's own message is enough. Anything else, like a sale, and the phone reads the whole screen again.
+    // `rereads` does what the app did until 27 December: read it again after every bid.
+    const reader = (g: number, b: Bot) => {
+      let soon: NodeJS.Timeout | undefined, shown: Lot | undefined;
+      return (l: Lot) => {
+        const plain = shown?.id === l.id && shown.status === "live" && l.status === "live"; shown = l;
+        if (plain && !rereads) return;
+        clearTimeout(soon);
+        soon = setTimeout(async () => { if (!on) return; const r = await b.rpc(g, "room_state"); looks.push(r.ms); if (r.error) odd(`screen: ${r.error.message}`); }, 120);
+      };
+    };
     const hear = (g: number) => (l: Lot) => { const c = current.get(g); if (!c || l.id !== c.id || l.version > c.version) current.set(g, l); };
     for (const g of now) {
-      const got = await Promise.all(bots.map((b) => { const read = reader(g, b), put = hear(g); return Phone.open(b, g, (l) => { put(l); read(); }); }));
+      const got = await Promise.all(bots.map((b) => { const read = reader(g, b), put = hear(g); return Phone.open(b, g, (l) => { put(l); read(l); }); }));
       got.forEach((p) => at.set(p, g)); phones.push(...got); await sleep(500);
       current.set(g, await host.must(g, "host_start_lot"));
     }
@@ -94,14 +103,14 @@ try {
     const delays: number[] = []; let missed = 0;
     for (const p of phones) for (const [k, t] of sent) { const [g, v] = k.split("/"); if (Number(g) !== at.get(p)) continue; const x = p.seen.get(v); if (x) delays.push(x - t); else missed++; }
     const heard = phones.reduce((a, p) => a + p.seen.size, 0) - heardBefore, errors = [...strange.values()].reduce((a, b) => a + b, 0);
-    say(`| ${n}${rereads ? "" : ", if phones used the price they were sent"} | ${phones.length} | ${(bids / secs).toFixed(1)} | ${Math.round(heard / secs)} | ${list(ms)} | ${list(delays)} | ${list(looks)} | ${missed} of ${missed + delays.length} | ${errors} |`);
-    for (const [k, f] of [["bid", "place_bid"], ["screen", "room_state"]] as const) { const x = before[k], y = dbTime(f); if (x && y && y.c > x.c) work.push(`${n}${rereads ? "" : " without re-reading"} at once, ${k}: ${((y.t - x.t) / (y.c - x.c)).toFixed(1)} ms inside the database, ${((y.c - x.c) / secs).toFixed(0)} a second`); }
+    say(`| ${n}${rereads ? ", if phones read the screen after every bid" : ""} | ${phones.length} | ${(bids / secs).toFixed(1)} | ${Math.round(heard / secs)} | ${list(ms)} | ${list(delays)} | ${list(looks)} | ${missed} of ${missed + delays.length} | ${errors} |`);
+    for (const [k, f] of [["bid", "place_bid"], ["screen", "room_state"]] as const) { const x = before[k], y = dbTime(f); if (x && y && y.c > x.c) work.push(`${n}${rereads ? " with re-reading" : ""} at once, ${k}: ${((y.t - x.t) / (y.c - x.c)).toFixed(1)} ms inside the database, ${((y.c - x.c) / secs).toFixed(0)} a second`); }
     if (errors) say(`<!-- -->\n${[...strange].map(([k, c]) => `${c}x ${k}`).join("; ")}\n`);
     if (n <= 4) check(errors === 0 && missed === 0, `${n} at once: nothing missed, no errors`);
     phones.forEach((p) => p.close()); phones = [];
     const calm = performance.now(); let last = Infinity;
     while (last > 2 * stat(plain).mid && performance.now() - calm < 120_000) last = (await host.rpc(games[0], "rulebook")).ms;
-    if (performance.now() - calm > 3000) work.push(`${n}${rereads ? "" : " without re-reading"} at once: normal again ${Math.round((performance.now() - calm) / 1000)} s after everyone stopped`);
+    if (performance.now() - calm > 3000) work.push(`${n}${rereads ? " with re-reading" : ""} at once: normal again ${Math.round((performance.now() - calm) / 1000)} s after everyone stopped`);
     await sleep(5000);
   }
   say();
