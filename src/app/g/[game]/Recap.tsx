@@ -14,6 +14,7 @@ import styles from "./game.module.css";
 export function Recap({ state, team, isAdmin }: { state: RoomState; team: TeamOf; isAdmin: boolean }) {
   const { data, state: loading } = useRpc<Purchase[]>("auction_recap", {});
   const [who, setWho] = useState("");
+  const [all, setAll] = useState(false);
   const over = state.phase === "season" || state.phase === "trade_window";
   if (!data) return <section className={room.panel}><p className={room.hint}>{loading === "failed" ? "Couldn’t load the auction. Reload the page to try again." : "Loading…"}</p></section>;
   const status = (r: "marquee" | "main") => {
@@ -62,19 +63,23 @@ export function Recap({ state, team, isAdmin }: { state: RoomState; team: TeamOf
             })}
           </ul>
           <p className={room.hint}>In crore. The faded part is retentions.</p>
-          <h2 className={styles.title}>Every sale</h2>
-          <select className={styles.select} value={who} onChange={(e) => setWho(e.target.value)} aria-label="Team">
-            <option value="">All teams</option>
-            {state.squads.map((s) => <option key={s.participant_id} value={s.participant_id}>{team(s.participant_id)?.name}</option>)}
-          </select>
-          <ul className={styles.sales}>
-            {sales.map((p) => (
-              <li key={p.player}>
-                <span>{p.player}<small>{[who ? null : team(p.participant_id)?.code, p.role, acquired(p.via)].filter(Boolean).join(", ")}</small></span>
-                <b>₹{crore(p.price_lakh)}</b>
-              </li>
-            ))}
-          </ul>
+          <button type="button" className={styles.showAll} aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Hide the sales" : `See every sale (${data.length})`}</button>
+          {all && (
+            <>
+                        <select className={styles.select} value={who} onChange={(e) => setWho(e.target.value)} aria-label="Team">
+                <option value="">All teams</option>
+                {state.squads.map((s) => <option key={s.participant_id} value={s.participant_id}>{team(s.participant_id)?.name}</option>)}
+              </select>
+              <ul className={styles.sales}>
+                {sales.map((p) => (
+                  <li key={p.player}>
+                    <span>{p.player}<small>{[who ? null : team(p.participant_id)?.code, p.role, acquired(p.via)].filter(Boolean).join(", ")}</small></span>
+                    <b>₹{crore(p.price_lakh)}</b>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </>
       )}
     </section>

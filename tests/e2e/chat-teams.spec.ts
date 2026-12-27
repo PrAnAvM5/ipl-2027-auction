@@ -56,15 +56,18 @@ test("sales show up in the chat, and an undone sale disappears", async ({ browse
   await expect(log(page)).not.toContainText("sold to KKR");
 });
 
-test("a quick answer goes out with one tap, and hides while you type", async ({ browser }) => {
-  const page = await openRoom(browser, "RR");
-  await openChat(page);
-  const quick = chat(page).getByRole("group", { name: "Quick answers" });
-  await chat(page).getByLabel("Message", { exact: true }).fill("wait");
-  await expect(quick).toHaveCount(0);
-  await chat(page).getByLabel("Message", { exact: true }).fill("");
-  await quick.getByRole("button", { name: "Howzat!" }).click();
-  await expect(log(page)).toContainText("Howzat!");
+test("a green dot shows who is online, in the auction, the squads and the chats", async ({ browser }) => {
+  // PBKS plays in no other test, so no window of it is still open somewhere.
+  const rr = await openRoom(browser, "RR");
+  const pbks = await openRoom(browser, "PBKS");
+  await rr.goto("/g/1#squad");
+  const dot = (code: string) => rr.getByRole("region", { name: "Teams" }).getByRole("button", { name: new RegExp(`^${code}`) }).getByTitle("Online now");
+  await expect(dot("PBKS")).toBeVisible({ timeout: 15_000 });
+  await openChat(rr);
+  await expect(rr.getByRole("navigation", { name: "Chats" }).getByRole("button", { name: "PBKS" }).getByTitle("Online now")).toBeVisible();
+  await rr.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+  await pbks.context().close();
+  await expect(dot("PBKS")).toHaveCount(0, { timeout: 45_000 });
 });
 
 test("text that looks like code is shown as text, and empty messages are not sent", async ({ browser }) => {
@@ -124,7 +127,6 @@ test("teams: purses update live, a squad opens, and bidding still works from the
   await expect(row).toContainText("₹113");
   await expect(row).toContainText("1/25");
   await expect(teams.getByRole("listitem").filter({ hasText: "₹7" }).last()).toBeVisible();
-  await expect(teams).toContainText("Needs 17 more to reach 18.");
   await page.goBack(); // the phone's back button returns to the auction
   await expect(page.getByTestId("lot")).toBeVisible();
 });

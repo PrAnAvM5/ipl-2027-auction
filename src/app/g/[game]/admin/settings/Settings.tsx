@@ -25,6 +25,7 @@ export function Settings({ initial, rulebook, players }: { initial: AdminGame; r
         <div className={own.colours} role="group" aria-label="Colour">
           {COLOURS.map((c) => <button key={c} type="button" data-colour={c} aria-pressed={colour === c} aria-label={c} onClick={() => setColour(c)} />)}
         </div>
+        <p>The colour of this game’s card on the home page, so everyone can tell the games apart.</p>
         <button type="button" disabled={busy || !name.trim() || (name === g.name && colour === g.colour)} onClick={async () => {
           if (await run("admin_update_game", { p_name: name, p_colour: colour })) window.location.reload();
         }}>Save</button>

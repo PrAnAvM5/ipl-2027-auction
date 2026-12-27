@@ -11,7 +11,7 @@ const ROLES = ["Batter", "Wicketkeeper", "All-rounder", "Bowler"] as const;
 const PLURAL: Record<string, string> = { Batter: "Batters", Wicketkeeper: "Wicketkeepers", "All-rounder": "All-rounders", Bowler: "Bowlers" };
 
 /** Every team's purse and squad size, live. Tapping a team opens its players; on the squad page your own are open already. */
-export function Teams({ state, myId, over, trading, album, onChat }: { state: RoomState; myId: string | null; over: boolean; trading: boolean; album?: boolean; onChat: (id: string) => void }) {
+export function Teams({ state, myId, over, trading, album, online, onChat }: { online: ReadonlySet<string>; state: RoomState; myId: string | null; over: boolean; trading: boolean; album?: boolean; onChat: (id: string) => void }) {
   const [open, setOpen] = useState<string | null>(null);
   const [mineOpen, setMineOpen] = useState(!!album);
   const { limits } = state;
@@ -23,22 +23,21 @@ export function Teams({ state, myId, over, trading, album, onChat }: { state: Ro
         {squads.map((s) => {
           const mine = s.participant_id === myId, out = state.out.includes(s.participant_id);
           const isOpen = mine ? mineOpen : open === s.participant_id;
-          const missing = limits.min_squad - s.squad_count;
           return (
             <li key={s.participant_id} data-mine={mine || undefined}>
               <button type="button" className={styles.teamRow} aria-expanded={isOpen} onClick={() => (mine ? setMineOpen(!mineOpen) : setOpen(isOpen ? null : s.participant_id))}>
-                <Badge code={s.franchise_code} size={mine ? 48 : 42} />
+                <Badge code={s.franchise_code} size={mine ? 48 : 42} online={online.has(s.participant_id)} />
                 <span className={styles.teamName}>
                   <b>{s.franchise_code}{mine ? " (you)" : ""}</b>
-                  {out ? <small data-out="true">Out of the game</small> : over && missing > 0 ? <small data-out="true">{missing} short of {limits.min_squad}</small> : <small>{s.display_name}</small>}
+                  {out ? <small data-out="true">Out of the game</small> : <small>{s.display_name}</small>}
                 </span>
                 <span className={styles.teamCount}>
                   <strong>₹{crore(s.purse_lakh)}</strong>
-                  <small>{s.squad_count}/{limits.max_squad}, {s.overseas_count} OS</small>
+                  <small><b data-low={(over && !out && s.squad_count < limits.min_squad) || undefined}>{s.squad_count}</b>/{limits.max_squad}, {s.overseas_count} OS</small>
                 </span>
                 <Slots count={s.squad_count} overseas={s.overseas_count} max={limits.max_squad} />
               </button>
-              {isOpen && !out && <SquadList squad={s} min={limits.min_squad} changeKey={`${state.trades}:${state.replacements}`} />}
+              {isOpen && !out && <SquadList squad={s} changeKey={`${state.trades}:${state.replacements}`} />}
               {isOpen && myId && !(out && mine) && (mine ? trading : state.taken.includes(s.participant_id)) && (
                 <div className={styles.teamDo}>
                   {mine
@@ -52,8 +51,8 @@ export function Teams({ state, myId, over, trading, album, onChat }: { state: Ro
       </ul>
       <p className={styles.hint}>
         {over
-          ? `Money left, in crore. OS means overseas. Squads are ${limits.min_squad} to ${limits.max_squad} players. A team below ${limits.min_squad} when the first IPL match starts is out, and its players become unsold.`
-          : `Purses in crore. OS means overseas. A team needs ${limits.min_squad} players when the first IPL match starts, or it is out.`}
+          ? `Money left, in crore. OS means overseas, a green dot means online. Squads are ${limits.min_squad} to ${limits.max_squad} players. A team below ${limits.min_squad} when the first IPL match starts is out, and its players become unsold.`
+          : `Purses in crore. OS means overseas, a green dot means online. A team needs ${limits.min_squad} players when the first IPL match starts, or it is out.`}
       </p>
     </section>
   );
@@ -69,7 +68,7 @@ interface Owned {
   acquired_via: string;
 }
 
-function SquadList({ squad, min, changeKey }: { squad: Squad; min: number; changeKey: string }) {
+function SquadList({ squad, changeKey }: { squad: Squad; changeKey: string }) {
   const [players, setPlayers] = useState<Owned[] | null>(null);
   const [failed, setFailed] = useState(false);
   // Read again whenever this team buys or loses someone.
@@ -106,7 +105,6 @@ function SquadList({ squad, min, changeKey }: { squad: Squad; min: number; chang
           </div>
         );
       })}
-      {squad.squad_count < min && <p className={styles.hint}>Needs {min - squad.squad_count} more to reach {min}.</p>}
     </div>
   );
 }

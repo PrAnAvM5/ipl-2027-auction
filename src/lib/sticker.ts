@@ -32,10 +32,10 @@ export function lookOf(name: string, role?: string | null, code?: string | null)
   const h = hash(name);
   const shirt = (code && franchise(code)?.colour) || "#8b93b8";
   const [skin, shade] = SKIN[(h >>> 3) % SKIN.length];
-  const backdrops = BACKDROPS.filter((b) => b.toLowerCase() !== shirt.toLowerCase()); // a yellow shirt never sinks into yellow
+  const cap = (code && CAP[code]) || "#14163a";
+  const backdrops = BACKDROPS.filter((b) => b.toLowerCase() !== shirt.toLowerCase() && b !== cap); // a yellow shirt or cap never sinks into yellow
   return {
-    shirt, skin, shade,
-    cap: (code && CAP[code]) || "#14163a",
+    shirt, cap, skin, shade,
     backdrop: backdrops[(h >>> 7) % backdrops.length],
     hair: HAIR[(h >>> 11) % HAIR.length],
     beard: (h >>> 15) % 3 !== 0,

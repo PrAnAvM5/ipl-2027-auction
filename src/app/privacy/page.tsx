@@ -12,13 +12,14 @@ export default function Privacy() {
     <main className={styles.screen}>
       <p><Link href="/">IPL 2027 Auction</Link></p>
       <h1>Privacy</h1>
-      <p>IPL 2027 Auction is a free, private fantasy league for friends. It keeps only what the game needs. Last changed on 26 December 2026.</p>
+      <p>IPL 2027 Auction is a free, private fantasy league for friends. It keeps only what the game needs. Last changed on 28 December 2026.</p>
 
       <h2>What we keep</h2>
       <ul>
         <li>From Google, when you sign in: your email address, your name and the link to your profile picture. We never see your password, and we can’t read your mail, contacts or files.</li>
         <li>The name you type when you ask to join a game.</li>
         <li>What you do in the game: your team, bids, squad, trades and chat messages. Messages between two teams are deleted after 30 days.</li>
+        <li>While you have a game open, the others in it see a green dot at your team. This isn’t stored: it is gone when you leave.</li>
         <li>Your review of the app, if you leave one. Only the person who runs the app sees it, with your email address, and it is deleted with your account.</li>
       </ul>
 
