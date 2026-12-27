@@ -143,6 +143,7 @@ jobs:
         with:
           path: ${{ runner.temp }}/cricsheet
           key: cricsheet-ipl-${{ steps.day.outputs.day }}
+          restore-keys: cricsheet-ipl-
           fail-on-cache-miss: true
       - run: |
           unzip -q "$RUNNER_TEMP/cricsheet/ipl.zip" -d "$RUNNER_TEMP/ipl"
