@@ -79,6 +79,7 @@ describe("an admin puts a team out", () => {
     expect(await waiting()).toEqual([]);
     expect(await g.err("CSK", `select admin_record_retentions($1, $2)`, [g.pid("DC"), []])).toBe("team_out");
     await g.as("CSK", `select admin_record_retentions($1, $2)`, [g.pid("GT"), (await g.q(`select id from players where ipl_team = 'GT' limit 1`)).map((r) => r.id)]);
+    await g.q(`update participants set rtm_cards = 0 where game_id = 1`); // whoever is up first, nobody may take him back
     await g.as("CSK", `select admin_open_room('main')`);
     expect(await waiting()).toEqual([]);
     const lot = await g.as("CSK", `select host_start_lot()`);
