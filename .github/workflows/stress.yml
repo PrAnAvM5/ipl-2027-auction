@@ -118,14 +118,14 @@ jobs:
           path: ${{ runner.temp }}/cricsheet
           key: cricsheet-ipl-${{ steps.day.outputs.day }}
           fail-on-cache-miss: true
-      - run: |
-          mkdir "$RUNNER_TEMP/x"; cd "$RUNNER_TEMP/x"; unzip -q "$RUNNER_TEMP/cricsheet/ipl.zip"
-          grep -lE '"season": ?"?2026' *.json > ../l; wc -l ../l; tar cJf ../ipl26.tar.xz -T ../l; ls -l ../ipl26.tar.xz
-      - uses: actions/upload-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          name: ipl26
-          path: ${{ runner.temp }}/ipl26.tar.xz
-          retention-days: 3
+          node-version-file: .nvmrc
+      - run: |
+          unzip -q "$RUNNER_TEMP/cricsheet/ipl.zip" -d "$RUNNER_TEMP/ipl"
+          node --experimental-strip-types scripts/season/why.ts "$RUNNER_TEMP/ipl"
+
   practice:
     name: A season for the Game by bots
     if: inputs.what == 'practice'
