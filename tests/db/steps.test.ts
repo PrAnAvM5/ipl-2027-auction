@@ -70,11 +70,46 @@ describe("the steps of a game", () => {
     expect(await trading()).toBe(true);
   });
 
-  it("don't finish an auction that hasn't begun, or with a player up", async () => {
+  it("don't finish an auction that hasn't begun", async () => {
     expect(await no("CSK", `select admin_finish_auction()`)).toBe("nothing_auctioned");
     await csk(`select admin_open_room('marquee')`);
     await csk(`select host_start_lot()`);
-    expect(await no("CSK", `select admin_finish_auction()`)).toBe("lot_in_progress");
+    await csk(`select admin_finish_auction()`); // only the first player was up: nothing happened yet
+    expect(await phase()).toBe("setup");
+  });
+
+  // What happened to Game 1 on staging: squads loaded, the auction opened again by mistake, a player paused.
+  it.each([["paused", 0], ["live", 2], ["rtm_offer", 1]])("let a finished game that was opened again be finished with a player %s", async (status, bids) => {
+    const pool = (await g.q(`select id from players where not is_overseas and id not in (select player_id from marquee_players where game_id = 1) order by id limit 57`)).map((r) => r.id);
+    const teams = Object.fromEntries((["RR", "GT", "KKR"] as const).map((t, i) => [t, { players: pool.slice(i * 19, i * 19 + 19).map((player_id) => ({ player_id, price_lakh: 100 })) }]));
+    await csk(`select admin_load_squads($1)`, [JSON.stringify({ teams })]);
+    expect(await phase()).toBe("season");
+    const books = () => g.q(`select id, purse_lakh, (select count(*)::int from ownerships o where o.participant_id = p.id and o.valid_to is null) n from participants p order by id`);
+    const before = await books();
+    const unsold = async () => (await g.as<any[]>("RR", `select player_list()`)).filter((p) => p.status === "unsold").length;
+    expect(await unsold()).toBe(249 - 57);
+
+    await csk(`select admin_open_room('marquee')`);
+    expect(await no("RR", `select trade_offer($1, $2, $3)`, [g.pid("GT"), [pool[0]], [pool[19]]])).toBe("trades_closed");
+    const lot = await csk(`select host_start_lot()`);
+    for (let i = 0; i < bids; i++) await g.as(i % 2 ? "GT" : "RR", `select place_bid($1, $2)`, [lot.id, lot.base_lakh + i * 50]);
+    if (status === "paused") await csk(`select host_pause()`);
+    if (status === "rtm_offer") {
+      await g.q(`update participants p set rtm_cards = 6 from players pl where pl.id = $1 and p.franchise_code = pl.ipl_team and p.game_id = 1`, [lot.player_id]);
+      await csk(`select host_hammer()`);
+      if ((await g.lot(lot.id)).status === "sold") return; // RR leads and it is his own player
+    }
+    expect((await g.lot(lot.id)).status).toBe(status);
+    await csk(`select admin_finish_auction()`);
+
+    expect(await phase()).toBe("season");
+    expect(await books()).toEqual(before);
+    expect(await unsold()).toBe(249 - 57);
+    expect((await g.as("RR", `select trades_view()`)).open).toBe(true);
+    expect((await g.as("RR", `select room_state()`)).lot).toBeNull();
+    expect(await g.q(`select 1 from bids where undone_at is null`)).toEqual([]);
+    await g.as("RR", `select trade_offer($1, $2, $3)`, [g.pid("GT"), [pool[0]], [pool[19]]]);
+    expect((await g.q(`select health_check() h`))[0].h).toMatchObject({ purse_mismatches: 0 });
   });
 
   it("don't let an auction be cleared once its points count", async () => {

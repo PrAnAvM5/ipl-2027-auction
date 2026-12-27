@@ -77,9 +77,9 @@ test("one auction: planned on one page, seen by everyone in one list, marquee fi
   const teams = friend.getByRole("dialog", { name: "Teams" });
   await expect(teams.getByRole("button", { name: /^KKR/ })).toContainText("1/25");
   // Finishing early leaves the rest unsold and opens the trades.
-  await admin.getByRole("button", { name: "Unsold", exact: true }).click();
-  await admin.getByRole("button", { name: "Confirm" }).click();
-  await admin.getByRole("button", { name: "Finish the auction" }).click();
+  await admin.getByRole("button", { name: "Pause" }).click();
+  await expect(step).toContainText(/^The auction is paused with .+ up\. Resume it, or finish it to open the trades\./);
+  await step.getByRole("button", { name: "Finish the auction" }).click();
   await admin.getByRole("button", { name: /go unsold\. Tap again/ }).click();
   await friend.goto("/g/1#trades");
   await expect(friend.getByRole("link", { name: "New trade" })).toBeVisible({ timeout: 5000 });

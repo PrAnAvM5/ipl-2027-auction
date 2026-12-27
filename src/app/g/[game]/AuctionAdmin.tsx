@@ -24,13 +24,13 @@ export function AuctionAdmin({ state, gameId, gameName, refresh }: { state: Room
     const x = state.rooms[r];
     if (x && !x.left && x.total) return null;
     // Opening a room closes the trades, so a game that is past its auction asks twice.
-    return <Twice key={r} busy={busy} label={`Open the ${NAME[r]}`} sure="This closes trades. Tap again" onSure={() => void run("admin_open_room", { p_room: r })} />;
+    return <Twice key={r} busy={busy} label={`Open the ${NAME[r]}`} sure="Auction again? This closes trades. Tap again" onSure={() => void run("admin_open_room", { p_room: r })} />;
   };
   const tools = (
     <>
       <div className={own.row}>
         {room && !up && <button type="button" className={own.small} disabled={busy} onClick={() => run("admin_open_room", { p_room: null })}>Stop for now</button>}
-        {room && !up && <Twice busy={busy} label="Finish the auction" sure="Players still waiting go unsold. Tap again" onSure={() => void run("admin_finish_auction", {}, "The auction is finished. Trades are open.")} />}
+        {room && state.lot?.status !== "paused" && <Twice busy={busy} label="Finish the auction" sure={`${up ? `${state.player?.name} and everyone` : "Players"} still waiting go unsold. Tap again`} onSure={() => void run("admin_finish_auction", {}, "The auction is finished. Trades are open.")} />}
         {room && !up && <button type="button" className={own.small} disabled={busy} onClick={() => run("admin_add_unsold_set", {}, "Unsold players are at the end of the queue.")}>Bring back unsold players</button>}
         <button type="button" className={own.small} onClick={async () => { const e = await saveSquads(gameName); setNote(e ? { ok: false, text: e } : { ok: true, text: "Saved to your downloads. Load squads can read this file." }); }}>Save squads to a file</button>
         {!clearing && <button type="button" className={own.small} onClick={() => { setClearing(true); setNote(null); }}>Clear the auction</button>}
