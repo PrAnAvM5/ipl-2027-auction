@@ -29,7 +29,7 @@ try {
   const jar = await cookies(me), full = new Map(psql("-c", "select code, name from franchises").split("\n").map((r) => r.split("|") as [string, string]));
   say("# The real site on slow phones"); say();
   say("From the US, so every trip to the database in Mumbai takes about 0.25 s longer than from India. The browser slows down pages, not the live connection itself."); say();
-  say("| Phone | First opening: screen, live | Downloaded | Opening again | A bid of someone else on the screen: typical, slowest 5%, worst | Own tap to own bid | Longest freeze | Back after 15 s without signal |"); say("|---|---|---|---|---|---|---|---|");
+  say("| Phone | First opening: screen, live | Downloaded | Opening again | A bid of someone else on the screen: typical, slowest 5%, worst | Own tap to own bid | Longest freeze |"); say("|---|---|---|---|---|---|---|");
   for (const p of PHONES) {
     const ctx = await browser.newContext({ ...devices["Pixel 7"] });
     await ctx.addCookies(jar);
@@ -37,8 +37,7 @@ try {
     const wrong: string[] = []; page.on("pageerror", (e) => wrong.push(e.message));
     await cdp.send("Network.enable"); await cdp.send("Performance.enable");
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: p.cpu });
-    const net = (offline: boolean) => cdp.send("Network.emulateNetworkConditions", { offline, latency: p.delay, downloadThroughput: p.down < 0 ? -1 : (p.down * 1000) / 8, uploadThroughput: p.up < 0 ? -1 : (p.up * 1000) / 8 });
-    await net(false);
+    await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: p.delay, downloadThroughput: p.down < 0 ? -1 : (p.down * 1000) / 8, uploadThroughput: p.up < 0 ? -1 : (p.up * 1000) / 8 });
     let bytes = 0; cdp.on("Network.loadingFinished", (e) => (bytes += e.encodedDataLength));
     let lot: Lot = await host.must(G, "host_start_lot");
     const open = async () => {
@@ -66,14 +65,7 @@ try {
     const t = performance.now(); await page.getByTestId("quick-bid").click({ timeout: 10_000 });
     const mine = await page.getByTestId("leader").filter({ hasText: full.get(me.code)! }).waitFor({ timeout: 15_000 }).then(() => Math.round(performance.now() - t), () => 0);
     const longest = await page.evaluate(() => Math.round((window as unknown as { longest: number }).longest));
-    // Signal gone for 15 seconds (the live connection too), one more bid meanwhile, then back.
-    lot = (await host.must(G, "room_state")).lot;
-    await ctx.setOffline(true); await net(true); await sleep(5000);
-    const away = await bots[4].rpc(G, "place_bid", { p_lot_id: lot.id, p_amount_lakh: step(lot) }); await sleep(10_000);
-    await ctx.setOffline(false); await net(false);
-    const t2 = performance.now();
-    const back = away.error ? 0 : await page.waitForFunction((name) => document.querySelector('[data-testid="leader"]')?.textContent?.includes(name), full.get(bots[4].code)!, { timeout: 30_000, polling: 50 }).then(() => Math.round(performance.now() - t2), () => 0);
-    say(`| ${p.name} | ${first.map((x) => (x / 1000).toFixed(1) + " s").join(", ")} | ${Math.round(size / 1024)} KB | ${(again[1] / 1000).toFixed(1)} s | ${show(waits).replaceAll(" | ", ", ")}${lost ? ` (${lost} not seen)` : ""} | ${mine || "over 15 s"}${mine ? " ms" : ""} | ${longest} ms | ${away.error ? `not measured (${away.error.message})` : back ? `${(back / 1000).toFixed(1)} s` : "over 30 s"} |`);
+    say(`| ${p.name} | ${first.map((x) => (x / 1000).toFixed(1) + " s").join(", ")} | ${Math.round(size / 1024)} KB | ${(again[1] / 1000).toFixed(1)} s | ${show(waits).replaceAll(" | ", ", ")}${lost ? ` (${lost} not seen)` : ""} | ${mine || "over 15 s"}${mine ? " ms" : ""} | ${longest} ms |`);
     if (wrong.length) { check(false, `${p.name}: no errors in the page (${wrong[0]})`); }
     const h = (await host.rpc(G, "host_hammer")).data as Lot | null; if (h?.status === "rtm_offer") await bots.find((b) => b.id[G] === h.rtm_holder_id)!.must(G, "rtm_respond", { p_use: false });
     await ctx.close();

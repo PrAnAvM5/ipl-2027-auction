@@ -53,7 +53,7 @@ try {
   say(`The plainest possible call takes ${stat(plain).mid} ms from GitHub's machine in the US; times include that. In every auction 10 teams react to every price for 45 seconds.`); say();
   say("| Auctions | Live phones | Bids a second | Messages to phones a second | Answer to a bid: typical, slowest 5%, worst | Price on the phones: typical, slowest 5%, worst | Reading the screen again: typical, slowest 5%, worst | Prices missed | Errors |"); say("|---|---|---|---|---|---|---|---|---|");
   const work: string[] = [];
-  for (const [n, rereads] of [[8, false], [4, false], [4, true], [8, true]] as const) {
+  for (const [n, rereads] of [[1, true], [2, true], [4, true], [6, true], [8, true], [8, false]] as const) {
     const now = games.slice(0, n), current = new Map<number, Lot>(), sent = new Map<string, number>();
     const at = new Map<Phone, number>(), ms: number[] = [], strange = new Map<string, number>();
     let bids = 0, on = true;
