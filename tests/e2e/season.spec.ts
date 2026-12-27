@@ -74,12 +74,15 @@ test("a match from fixture to table: Power Surge, Kill Switch, scores, a correct
   await row(rr, "RR").click();
   await expect(rr.getByRole("region", { name: "Leaderboard" })).toContainText("Virat Kohli");
   await tab(rr, "Matches");
+  await rr.getByRole("button", { name: "Finished (1)" }).click();
+  await expect(rr.getByRole("button", { name: /RCB v SRH.*Final/ })).toBeVisible();
   await rr.getByRole("button", { name: /RCB v SRH/ }).click();
   await expect(rr.getByText("Power Surge, 151 doubled")).toBeVisible();
   await expect(rr.getByRole("button", { name: /^Correct/ })).toHaveCount(0);
   await expect(rr.getByText("Unknown players")).toHaveCount(0);
 
   await admin.reload();
+  await admin.getByRole("button", { name: "Finished (1)" }).click();
   await admin.getByRole("button", { name: /RCB v SRH/ }).click();
   await expect(admin.getByRole("region", { name: "Unknown players" })).toContainText("S Joon (SRH)");
   await admin.getByRole("button", { name: "Correct Virat Kohli" }).click();
@@ -89,6 +92,32 @@ test("a match from fixture to table: Power Surge, Kill Switch, scores, a correct
   await tab(admin, "Leaderboard");
   await expect(row(admin, "RR")).toContainText("300");
   expect(errors).toEqual([]);
+});
+
+test("when a player's points are missing, everyone sees whose, and the admin can fill them in", async ({ browser }) => {
+  await season();
+  await serviceRest()!.rpc("_import_matches", { p: [{
+    cricsheet_id: "e2e2", date: inDays(-1), match_no: 1, teams: ["RCB", "SRH"], abandoned: false, headcount: { RCB: 12, SRH: 12 },
+    unlinked: [{ id: "e2e-odd", name: "V Kohli", team: "RCB", maybe: [id["Virat Kohli"]] }], players: [{ player_id: id["Rajat Patidar"], points: 45, breakdown: { runs: 15 } }],
+  }] });
+  const friend = await openRoom(browser, "GT");
+  await expect(friend.getByRole("note")).toContainText("RR: Virat Kohli’s points are missing in Match 1, RCB v SRH.");
+  await tab(friend, "Matches");
+  await friend.getByRole("button", { name: /RCB v SRH.*Incomplete/ }).click();
+  await expect(friend.getByRole("note", { name: "Points missing" })).toContainText("Virat Kohli");
+  await expect(friend.getByRole("button", { name: "Enter his points" })).toHaveCount(0);
+  const admin = await openRoom(browser, "CSK");
+  await tab(admin, "Matches");
+  await admin.getByLabel("Filter").selectOption("check");
+  await admin.getByRole("button", { name: /RCB v SRH/ }).click();
+  await admin.getByRole("button", { name: "Enter his points" }).click();
+  await admin.getByLabel("Dream11 points for Virat Kohli").fill("61");
+  await admin.getByRole("button", { name: "Save" }).click();
+  await expect(admin.getByRole("note", { name: "Points missing" })).toHaveCount(0);
+  await tab(admin, "Leaderboard");
+  await expect(row(admin, "RR")).toContainText("61");
+  await admin.goto("/g/1/admin/season");
+  await expect(admin.getByRole("region", { name: "Match points" })).toContainText("hasn’t run yet");
 });
 
 test("cards are closed in the last hour, and an abandoned match gives them back", async ({ browser }) => {

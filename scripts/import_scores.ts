@@ -7,32 +7,14 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "n
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { CricsheetMatch } from "../src/lib/scoring/dream11.ts";
+import { ask, call, needDoor, psql, report, tooOld, viaWebsite } from "./scores_door.ts";
 import { isWholeZip } from "../src/lib/scoring/zip.ts";
 import { type ImportMatch, isIpl, type LeaguePlayer, toImport } from "../src/lib/scoring/import.ts";
 
 const SOURCE = "https://cricsheet.org/downloads/ipl_json.zip";
 const season = process.argv[2] && !process.argv[2].startsWith("--") ? process.argv[2] : "2027";
 const dryRun = process.argv.includes("--dry-run");
-const url = process.env.DB_URL;
-const site = process.env.SITE_URL?.replace(/\/+$/, "");
-if (!url && !site) throw new Error("Set DB_URL or SITE_URL");
-
-/** One call to the site. Null when the released version has no score import yet. */
-async function viaSite(body?: ImportMatch[]): Promise<unknown> {
-  const { ACTIONS_ID_TOKEN_REQUEST_URL: at, ACTIONS_ID_TOKEN_REQUEST_TOKEN: with_ } = process.env;
-  if (!at || !with_) throw new Error("No GitHub token: the job needs id-token: write");
-  const signed = await fetch(`${at}&audience=${encodeURIComponent(site!)}`, { headers: { Authorization: `Bearer ${with_}` } });
-  const { value } = (await signed.json()) as { value: string };
-  const res = await fetch(`${site}/api/scores`, {
-    method: body ? "POST" : "GET",
-    headers: { Authorization: `Bearer ${value}`, "Content-Type": "application/json" },
-    body: body && JSON.stringify(body),
-    signal: AbortSignal.timeout(60_000),
-  });
-  if (res.status === 404 && !body) return null;
-  if (!res.ok) throw new Error(`The site answered ${res.status}: ${(await res.text()).slice(0, 300)}`);
-  return res.json();
-}
+needDoor();
 
 /** Cricsheet sometimes answers 200 with a web page instead of the file. Wait and ask again, twice at most. */
 async function download(): Promise<Buffer> {
@@ -55,18 +37,18 @@ async function download(): Promise<Buffer> {
   }
 }
 
-const psql = (...args: string[]) => execFileSync("psql", [url!, "-X", "-q", "-At", "-v", "ON_ERROR_STOP=1", ...args], { encoding: "utf8", maxBuffer: 1 << 26 });
 const dir = mkdtempSync(join(tmpdir(), "scores-"));
 try {
-  const fromSite = site ? ((await viaSite()) as LeaguePlayer[] | null) : null;
-  if (site && !fromSite) {
-    console.log("::notice::The released version has no score import yet. Nothing to do.");
-    process.exit(0);
-  }
+  let league: LeaguePlayer[];
+  if (viaWebsite) {
+    const r = await ask("GET");
+    if (tooOld(r)) { console.log("::notice::The released version has no score import yet. Nothing to do."); process.exit(0); }
+    if (!r.ok) throw new Error(`The site answered ${r.status}`);
+    league = (await r.json()) as LeaguePlayer[];
+  } else league = JSON.parse(psql("-c", "select json_agg(json_build_object('id', id, 'name', name, 'role', role, 'ipl_team', ipl_team, 'cricsheet_id', cricsheet_id)) from players"));
   writeFileSync(join(dir, "ipl.zip"), await download());
   execFileSync("unzip", ["-q", join(dir, "ipl.zip"), "*.json", "-d", dir]);
 
-  const league: LeaguePlayer[] = fromSite ?? JSON.parse(psql("-c", "select json_agg(json_build_object('id', id, 'name', name, 'role', role, 'ipl_team', ipl_team, 'cricsheet_id', cricsheet_id)) from players"));
   const matches: ImportMatch[] = [];
   for (const f of readdirSync(dir).filter((f) => f.endsWith(".json"))) {
     const m = JSON.parse(readFileSync(join(dir, f), "utf8")) as CricsheetMatch;
@@ -78,14 +60,20 @@ try {
   const unknown = new Map(matches.flatMap((m) => m.unlinked.map((u) => [u.id, `${u.name} (${u.team})`])));
   if (unknown.size) console.log(`${dryRun ? "" : "::warning::"}${unknown.size} players not linked: ${[...unknown.values()].join(", ")}`);
 
+  const moved = [...new Set(matches.flatMap((m) => m.moved))];
+  if (moved.length) console.log(`::warning::${moved.join("; ")}`);
   if (dryRun) console.log("Dry run: nothing stored.");
-  else if (matches.length && site) console.log(`Stored ${await viaSite(matches)} matches.`);
-  else if (matches.length) {
-    const file = join(dir, "import.json");
-    writeFileSync(file, JSON.stringify(matches));
-    writeFileSync(join(dir, "import.sql"), `\\set p \`cat ${file}\`\nselect _import_matches(:'p'::jsonb);\n`);
-    console.log(`Stored ${psql("-1", "-f", join(dir, "import.sql")).trim()} matches.`);
+  else {
+    if (matches.length && viaWebsite) {
+      const r = await ask("POST", matches);
+      if (!r.ok) throw new Error(`The site answered ${r.status}: ${(await r.text()).slice(0, 300)}`);
+      console.log(`Stored ${await r.text()} matches.`);
+    } else if (matches.length) console.log(`Stored ${call("_import_matches", matches)} matches.`);
+    await report("cricsheet", !moved.length, moved.length ? `Check these players: ${moved.join("; ")}` : `${matches.length} matches.`);
   }
+} catch (e) {
+  if (!dryRun) await report("cricsheet", false, (e as Error).message.replace(/, starts .*/s, "").slice(0, 400));
+  throw e;
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

@@ -35,7 +35,7 @@ const tables = () => g.q<{ t: string }>(`select relname t from pg_class where re
 
 describe("someone who isn't signed in", () => {
   it("can call only the health check and the locked calls of our own jobs", async () => {
-    expect((await functions("anon")).map((f) => f.name).filter((n) => !n.startsWith("_"))).toEqual(["backup_export", "health_check", "scores_import", "scores_players", "scores_provisional"]);
+    expect((await functions("anon")).map((f) => f.name).filter((n) => !n.startsWith("_"))).toEqual(["backup_export", "health_check", "scores_import", "scores_players", "scores_provisional", "scores_run"]);
   });
   it("can read and write no table", async () => {
     for (const { t } of await tables()) {

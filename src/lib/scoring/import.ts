@@ -1,3 +1,4 @@
+import { alike, plain } from "./names.ts";
 import { type Breakdown, type CricsheetMatch, score, statLines } from "./dream11.ts";
 
 export interface LeaguePlayer {
@@ -15,7 +16,12 @@ export interface ImportMatch {
   teams: string[];
   abandoned: boolean;
   players: { player_id: number; points: number; breakdown: Breakdown }[];
-  unlinked: { id: string; name: string; team: string }[];
+  /** Took part, but his Cricsheet id belongs to nobody in the app. `maybe`: players of ours he could well be. */
+  unlinked: { id: string; name: string; team: string; maybe: number[] }[];
+  /** How many of each team took part. Fewer than eleven means the file isn't complete. */
+  headcount: Record<string, number>;
+  /** Players whose IPL team in the file isn't the one we have. */
+  moved: string[];
 }
 
 export const TEAM: Record<string, string> = {
@@ -27,6 +33,12 @@ export const TEAM: Record<string, string> = {
 export const isIpl = (m: CricsheetMatch, season: string) =>
   m.info.event?.name === "Indian Premier League" && String(m.info.season) === season;
 
+/** Cricsheet writes "V Kohli". The same last name and first letter is enough to ask a person to look. */
+function couldBe(theirs: string, ours: string): boolean {
+  const [a, b] = [plain(theirs), plain(ours)], last = (s: string) => s.split(" ").at(-1);
+  return a === b || alike(a, b) || (a[0] === b[0] && last(a) === last(b));
+}
+
 /** Turns one Cricsheet file into what the database stores. Players are matched by id, never by name. */
 export function toImport(cricsheetId: string, m: CricsheetMatch, league: LeaguePlayer[]): ImportMatch {
   const teams = m.info.teams.map((t) => {
@@ -37,12 +49,16 @@ export function toImport(cricsheetId: string, m: CricsheetMatch, league: LeagueP
   const byId = new Map(league.filter((p) => p.cricsheet_id).map((p) => [p.cricsheet_id!, p]));
   const out: ImportMatch = {
     cricsheet_id: cricsheetId, date: m.info.dates[0], match_no: m.info.event?.match_number ?? null, stage: m.info.event?.stage ?? null,
-    teams, abandoned: m.info.outcome.result === "no result", players: [], unlinked: [],
+    teams, abandoned: m.info.outcome.result === "no result", players: [], unlinked: [], moved: [],
+    headcount: Object.fromEntries(Object.entries(m.info.players).map(([t, names]) => [TEAM[t], names.length])),
   };
   for (const line of statLines(m)) {
     const p = byId.get(line.id);
-    if (p) out.players.push({ player_id: p.id, ...score(line, p.role) });
-    else out.unlinked.push({ id: line.id, name: line.name, team: teamOf.get(line.name)! });
+    const team = teamOf.get(line.name)!;
+    if (p) {
+      out.players.push({ player_id: p.id, ...score(line, p.role) });
+      if (p.ipl_team !== team) out.moved.push(`${p.name} played for ${team}, not ${p.ipl_team}`);
+    } else out.unlinked.push({ id: line.id, name: line.name, team, maybe: league.filter((x) => !x.cricsheet_id && x.ipl_team === team && couldBe(line.name, x.name)).map((x) => x.id) });
   }
   return out;
 }
