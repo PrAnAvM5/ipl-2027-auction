@@ -134,7 +134,8 @@
 .teamName small[data-out="true"] { color: var(--bad); font-weight: 700; }
 .teamCount { flex: none; display: flex; flex-direction: column; align-items: flex-end; }
 .teamRow strong { font-size: 19px; line-height: 1.15; font-weight: 900; }
-.teamCount small { font-size: 13px; }
+.teamCount small { font-size: 14px; }
+.teamCount small b[data-low] { color: #c22408; font-weight: 900; }
 .squadList { padding: 2px 11px 12px; border-radius: 0 0 18px 18px; background: var(--lavender); }
 .teams > li .squadList { padding-top: 12px; }
 .squadList h3 { margin: 14px 2px 9px; font-size: 16px; }
@@ -191,14 +192,12 @@
 .from i { width: 11px; height: 11px; border-radius: 50%; border: 2px solid #fff; }
 .from time { font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
 .chat > .problem { margin: 0; border-radius: 0; }
-.quick { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 0 14px 10px; background: var(--pink); }
-.quick button { min-height: 44px; border: none; border-radius: 14px; background: #fff; color: var(--ink); font-size: 15px; font-weight: 700; box-shadow: 0 3px 0 rgba(20, 22, 58, 0.25); }
 .compose { flex: none; display: flex; gap: 8px; padding: 0 14px max(14px, env(safe-area-inset-bottom)); background: var(--pink); }
 .compose input { flex: 1; min-width: 0; min-height: 52px; padding: 0 17px; border-radius: 26px; border: 3px solid var(--ink); background: #fff; color: var(--ink); font: inherit; font-size: 16px; }
 .compose button { min-height: 52px; padding: 0 20px; border-radius: 26px; border: none; background: var(--ink); color: #fff; font-size: 16px; font-weight: 700; }
 
 .sheet { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 14px 24px; }
-.sheet > section { margin: 0; padding: 0; box-shadow: none; }
+.sheet > section { margin: 0; padding: 0; box-shadow: none; background: none; }
 .setHead { position: sticky; top: 0; z-index: 1; margin: 0; padding: 12px 2px 9px; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; background: #fff; border-bottom: 3px solid var(--ink); font-size: 19px; }
 .setHead small { font-size: 14px; font-weight: 400; color: var(--muted); }
 .setList { list-style: none; margin: 0 0 18px; padding: 0; }

@@ -7,7 +7,7 @@ import { shortTime } from "@/lib/when";
 import styles from "./room.module.css";
 
 type Team = { code: string; colour: string } | null;
-export interface ChatTab { id: string; label: string; colour?: string; unread: number }
+export interface ChatTab { id: string; label: string; colour?: string; unread: number; online?: boolean }
 
 /** All chats in one window over the whole screen, with the live player still visible on top. */
 export function ChatWindow({ title, hint, tabs, about, open, live, action, onOpen, onClose, children }: {
@@ -44,7 +44,7 @@ export function ChatWindow({ title, hint, tabs, about, open, live, action, onOpe
         <nav className={styles.chatTabs} aria-label="Chats">
           {tabs.map((t) => (
             <button key={t.id} type="button" aria-pressed={t.id === open} aria-label={t.unread ? `${t.label}, ${t.unread} new` : t.label} onClick={() => onOpen(t.id)}>
-              {t.colour ? <Badge code={t.label} size={42} /> : <span>{t.label}</span>}
+              {t.colour ? <Badge code={t.label} size={42} online={t.online} /> : <span>{t.label}</span>}
               {t.unread > 0 && <b>{t.unread > 99 ? "99+" : t.unread}</b>}
             </button>
           ))}
@@ -75,18 +75,18 @@ export function Thread({ feed, myId, canSend, team, onSend }: {
     if (atEnd.current) list.current!.scrollTop = list.current!.scrollHeight;
   }, [feed]);
 
-  const say = async (body: string, typed: boolean) => {
+  const submit = async () => {
+    const body = text.trim();
     if (!body || sending) return;
     setSending(true);
     const error = await onSend(body);
     setProblem(error);
     if (!error) {
       atEnd.current = true;
-      if (typed) setText("");
+      setText("");
     }
     setSending(false);
   };
-  const submit = () => say(text.trim(), true);
 
   return (
     <>
@@ -123,7 +123,6 @@ export function Thread({ feed, myId, canSend, team, onSend }: {
         })}
       </div>
       {problem && <p className={styles.problem} role="alert">{problem}</p>}
-      {canSend && !text && <div className={styles.quick} role="group" aria-label="Quick answers">{["Deal", "Too costly", "Howzat!"].map((t) => <button key={t} type="button" disabled={sending} onClick={() => void say(t, false)}>{t}</button>)}</div>}
       {canSend && <form
         className={styles.compose}
         onSubmit={(e) => {

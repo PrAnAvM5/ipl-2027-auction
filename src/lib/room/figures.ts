@@ -1,7 +1,9 @@
 import last from "./last-season.json" with { type: "json" };
 
-/** A player's IPL 2026 in a few numbers. */
+/** A player's latest season in a few numbers: IPL when he ever played there, otherwise his latest T20 league. */
 export interface Figures {
+  /** "IPL 2026", "IPL 2024", "SMAT 2026". */
+  season: string;
   matches: number;
   runs: number;
   /** Runs per 100 balls, or null when he faced fewer than 10. */
@@ -10,10 +12,23 @@ export interface Figures {
   /** Runs given per over, or null when he bowled fewer than 2. */
   economy: number | null;
 }
-type Row = [matches: number, runs: number, strikeRate: number | null, wickets: number, economy: number | null];
+type Row = [season: string, matches: number, runs: number, strikeRate: number | null, wickets: number, economy: number | null];
 
-/** Null for someone who didn't play that season. Match data: Cricsheet. */
+/** Null for someone without a recorded T20. Match data: Cricsheet. */
 export function figuresOf(name: string, rows = last as unknown as Record<string, Row>): Figures | null {
   const r = Object.hasOwn(rows, name) ? rows[name] : null;
-  return r ? { matches: r[0], runs: r[1], strike_rate: r[2], wickets: r[3], economy: r[4] } : null;
+  return r ? { season: r[0], matches: r[1], runs: r[2], strike_rate: r[3], wickets: r[4], economy: r[5] } : null;
 }
+
+/** Whether his wickets say more about him than his runs. */
+export const bowls = (role: string, f: Figures) => role === "Bowler" || (role === "All-rounder" && f.wickets >= f.runs / 20);
+
+/** One line for a small sticker: "412 runs, IPL 26". */
+export function shortFigures(name: string, role: string): string | null {
+  const f = figuresOf(name);
+  return f && `${bowls(role, f) ? `${f.wickets} wkts` : `${f.runs} runs`}, ${f.season.replace(/ 20(\d\d)$/, " $1")}`;
+}
+
+const LEAGUES: Record<string, string> = { SMAT: "Syed Mushtaq Ali Trophy", BBL: "Big Bash", CPL: "Caribbean Premier League", PSL: "Pakistan Super League", T20I: "T20 internationals" };
+/** "SMAT 2026" as people say it: "Syed Mushtaq Ali Trophy 2026". */
+export const fullSeason = (season: string) => season.replace(/^\S+/, (l) => LEAGUES[l] ?? l);

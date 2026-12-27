@@ -410,6 +410,16 @@ describe("undo", () => {
 });
 
 describe("realtime and chat", () => {
+  it("lets a phone say that it is here, in its own game, and nothing else", async () => {
+    const send = (extension: string, topic: string) => g.as("GT", `with t as materialized (select set_config('realtime.topic', $1, true) as topic)
+      insert into realtime.messages (topic, event, payload, private, extension) select topic, 'x', '{}', true, $2 from t`, [topic, extension]).then(() => "sent", () => "refused");
+    expect(await send("presence", "online:1")).toBe("sent");
+    expect(await send("broadcast", "online:1")).toBe("refused"); // no made-up bids or messages
+    expect(await send("presence", "auction:1")).toBe("refused");
+    expect(await send("broadcast", "auction:1")).toBe("refused");
+    expect(await send("presence", "online:999")).toBe("refused"); // not his game
+  });
+
   it("broadcasts lot changes, squads and chat on the private auction channel", async () => {
     const lot = await g.startLotFor("Ben Stokes");
     await bid("DC", lot, 200);

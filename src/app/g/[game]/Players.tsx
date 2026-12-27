@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { shortFigures } from "@/lib/room/figures";
 import { Sticker } from "@/components/Sticker";
 import { crore } from "@/lib/money";
 import { acquired, filterPlayers, type ListedPlayer, STATUS_FILTERS, type StatusFilter } from "@/lib/room/players";
@@ -58,7 +59,7 @@ export function Players({ changeKey, team }: { changeKey: string; team: (id: str
         {shown.map((p) => (
           <li key={p.id}>
             <Sticker name={p.name} role={p.role} code={p.ipl_team} overseas={p.is_overseas} tone={p.status === "live" ? "now" : p.status === "sold" || p.status === "unsold" ? "ink" : "plain"}
-              lines={[`${p.role === "Wicketkeeper" ? "Keeper" : p.role}, ${p.ipl_team}`, [!p.is_capped && "Uncapped", p.status === "sold" ? acquired(p.via) : p.status === "marquee" ? "settled offline" : p.status === "upcoming" ? p.set ?? "no set yet" : null].filter(Boolean).join(", ")]}
+              lines={[`${p.role === "Wicketkeeper" ? "Keeper" : p.role}, ${p.ipl_team}`, [!p.is_capped && "Uncapped", p.status === "sold" ? acquired(p.via) : p.status === "marquee" ? "settled offline" : p.status === "upcoming" ? p.set ?? "no set yet" : null].filter(Boolean).join(", "), shortFigures(p.name, p.role)]}
               foot={p.status === "sold" ? `${team(p.owner_id)?.code} ₹${crore(p.price_lakh ?? 0)}` : p.status === "live" ? "On now" : p.status === "unsold" ? "Unsold" : p.status === "marquee" ? "Marquee" : `Base ₹${crore(p.base_lakh)}`} />
           </li>
         ))}

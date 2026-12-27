@@ -20,6 +20,7 @@ create schema realtime;
 create table realtime.messages (
   id bigint generated always as identity primary key,
   topic text not null, event text not null, payload jsonb not null, private boolean not null,
+  extension text not null default 'broadcast',
   inserted_at timestamptz not null default clock_timestamp()
 );
 alter table realtime.messages enable row level security;
@@ -31,3 +32,4 @@ returns void language sql as $$
   insert into realtime.messages (topic, event, payload, private) values (topic, event, payload, private)
 $$;
 grant usage on schema realtime to authenticated;
+grant select, insert on realtime.messages to authenticated; -- as on Supabase: the policies decide

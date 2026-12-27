@@ -56,15 +56,18 @@ test("sales show up in the chat, and an undone sale disappears", async ({ browse
   await expect(log(page)).not.toContainText("sold to KKR");
 });
 
-test("a quick answer goes out with one tap, and hides while you type", async ({ browser }) => {
-  const page = await openRoom(browser, "RR");
-  await openChat(page);
-  const quick = chat(page).getByRole("group", { name: "Quick answers" });
-  await chat(page).getByLabel("Message", { exact: true }).fill("wait");
-  await expect(quick).toHaveCount(0);
-  await chat(page).getByLabel("Message", { exact: true }).fill("");
-  await quick.getByRole("button", { name: "Howzat!" }).click();
-  await expect(log(page)).toContainText("Howzat!");
+test("a green dot shows who is online, in the auction, the squads and the chats", async ({ browser }) => {
+  const rr = await openRoom(browser, "RR");
+  const gt = await openRoom(browser, "GT");
+  await rr.goto("/g/1#squad");
+  const dot = (code: string) => rr.getByRole("region", { name: "Teams" }).getByRole("button", { name: new RegExp(`^${code}`) }).getByTitle("Online now");
+  await expect(dot("GT")).toBeVisible({ timeout: 15_000 });
+  await expect(dot("LSG")).toHaveCount(0);
+  await openChat(rr);
+  await expect(rr.getByRole("navigation", { name: "Chats" }).getByRole("button", { name: "GT" }).getByTitle("Online now")).toBeVisible();
+  await rr.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+  await gt.context().close();
+  await expect(dot("GT")).toHaveCount(0, { timeout: 45_000 });
 });
 
 test("text that looks like code is shown as text, and empty messages are not sent", async ({ browser }) => {

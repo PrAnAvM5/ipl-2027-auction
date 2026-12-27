@@ -12,6 +12,7 @@ import { useChat } from "@/lib/room/useChat";
 import { type Connection, useRoom } from "@/lib/room/useRoom";
 import type { Replacement, TradesView } from "@/lib/season/trades";
 import { useRpc } from "@/lib/season/useRpc";
+import { useOnline } from "@/lib/room/useOnline";
 import { useSounds } from "@/lib/room/useSounds";
 import { useView } from "@/lib/room/useView";
 import { Asking } from "./Asking";
@@ -56,6 +57,8 @@ export function Room({ initial, game }: { initial: RoomState; game: GameHeader }
   const mainChat = useChat("main", game.id, state, myId, chat === "main", listenToChat);
   const auctionChat = useChat("auction", game.id, state, myId, chat === "auction", listenToChat);
   const { muted, toggle } = useSounds(state, seconds, myId);
+  const online = useOnline(game.id, myId);
+  const [tools, setTools] = useState(false);
   const options = bidOptions(state, myId);
   const mine = state.squads.find((s) => s.participant_id === myId);
   const team = (id: string | null) => {
@@ -81,8 +84,6 @@ export function Room({ initial, game }: { initial: RoomState; game: GameHeader }
   const offers = (trades?.trades ?? []).filter((t) => t.status === "open" && t.to_id === myId).map((t) => team(t.from_id)?.code ?? "A team");
   const { data: swaps, reload: reloadSwaps } = useRpc<Replacement[]>("replacements_view", {}, state.replacements);
   const injuries = game.is_admin ? (swaps ?? []).filter((r) => r.status === "open").map((r) => team(r.participant_id)?.code ?? "A team") : [];
-  // A squad that is too small, as long as it can still be fixed.
-  const short = season && !room ? state.squads.filter((s) => s.squad_count < state.limits.min_squad && !state.out.includes(s.participant_id) && (s.participant_id === myId || game.is_admin)) : [];
   const waiting = offers.length + injuries.length;
 
   // Every chat in one window: everyone, the auction while it is on, and each team in private.
@@ -92,7 +93,7 @@ export function Room({ initial, game }: { initial: RoomState; game: GameHeader }
   const tabs: ChatTab[] = [
     ...(room ? [{ id: "auction", label: "Auction", unread: auctionChat.unread }] : []),
     { id: "main", label: "Everyone", unread: mainChat.unread },
-    ...partners.map((s) => ({ id: s.participant_id, label: s.franchise_code, colour: team(s.participant_id)?.colour, unread: chat === s.participant_id ? 0 : (teamChats?.find((c) => c.with_id === s.participant_id)?.unread ?? 0) })),
+    ...partners.map((s) => ({ id: s.participant_id, label: s.franchise_code, colour: team(s.participant_id)?.colour, online: online.has(s.participant_id), unread: chat === s.participant_id ? 0 : (teamChats?.find((c) => c.with_id === s.participant_id)?.unread ?? 0) })),
   ];
   const unread = tabs.reduce((n, t) => n + t.unread, 0);
   const partner = partners.find((s) => s.participant_id === chat);
@@ -133,13 +134,13 @@ export function Room({ initial, game }: { initial: RoomState; game: GameHeader }
         </div>
       </header>
 
-      <Asking gameId={game.id} isAdmin={game.is_admin} isOwner={game.is_owner} offers={view === "trades" || room ? [] : offers} injuries={view === "trades" || room ? [] : injuries} short={short.map((s) => ({ code: s.franchise_code, mine: s.participant_id === myId, has: s.squad_count }))} min={state.limits.min_squad} firstMatch={state.first_match} />
+      <Asking gameId={game.id} isAdmin={game.is_admin} isOwner={game.is_owner} offers={view === "trades" || room ? [] : offers} injuries={view === "trades" || room ? [] : injuries} />
       {view !== "auction" && strip && <a href="#auction" className={styles.strip} aria-label="Back to the auction">{strip}</a>}
       {view === "leaderboard" && <Table myId={myId} team={team} />}
       {view === "matches" && <Matches myId={myId} isAdmin={game.is_admin} isOwner={game.is_owner} team={team} changeKey={state.last_chat.main} />}
       {(view === "squad" || view === "players" || view === "trades") && <SquadTabs view={view} offers={waiting} />}
-      {view === "squad" && <Teams state={state} myId={myId} over={season} trading={!!trades?.open} onChat={setChat} album />}
-      {view === "trades" && <Trades view={trades} swaps={swaps ?? []} part={part} state={state} myId={myId} isAdmin={game.is_admin} team={team} reload={() => { reloadTrades(); reloadSwaps(); void refresh(); }} />}
+      {view === "squad" && <Teams state={state} myId={myId} over={season} trading={!!trades?.open} online={online} onChat={setChat} album />}
+      {view === "trades" && <Trades view={trades} swaps={swaps ?? []} part={part} online={online} state={state} myId={myId} isAdmin={game.is_admin} team={team} reload={() => { reloadTrades(); reloadSwaps(); void refresh(); }} />}
       {view === "players" && <Players changeKey={`${lot?.id}:${lot?.status}:${state.phase}:${state.trades}:${state.replacements}`} team={team} />}
       {view === "rulebook" && <Rulebook gameId={game.id} isAdmin={game.is_admin} />}
       {view === "more" && <ShortRules state={state} />}
@@ -160,6 +161,11 @@ export function Room({ initial, game }: { initial: RoomState; game: GameHeader }
           <div>
             <button type="button" onClick={() => setSheet("sets")}>Sets</button>
             <button type="button" onClick={() => setSheet("teams")}>Teams</button>
+            {room && game.is_admin && (
+              <button type="button" className={game_.gear} aria-label="Auction options" title="Auction options" aria-expanded={tools} onClick={() => setTools(!tools)}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="2.6" /><circle cx="8" cy="17" r="2.6" /></svg>
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -170,16 +176,16 @@ export function Room({ initial, game }: { initial: RoomState; game: GameHeader }
       {view === "auction" && room && (
         <>
           {game.is_admin && <HostBar state={state} applyResult={applyResult} refresh={refresh} />}
+          {game.is_admin && tools && <AuctionAdmin state={state} gameId={game.id} gameName={game.name} refresh={refresh} />}
           {game.is_admin && <NextStep state={state} refresh={refresh} />}
-          <LiveAuction state={state} seconds={seconds} myId={myId} team={team} next={options?.can ? options.min : null} />
-          {game.is_admin && <AuctionAdmin state={state} gameId={game.id} gameName={game.name} refresh={refresh} />}
+          <LiveAuction state={state} seconds={seconds} myId={myId} team={team} next={options?.can ? options.min : null} online={online} />
         </>
       )}
 
       {sheet === "sets" && <Sets room={room} lot={lot} news={`${state.sets}:${state.phase}:${lot?.id}:${lot?.status}`} team={team} live={strip && <div className={styles.strip}>{strip}</div>} onClose={() => setSheet(null)} />}
       {sheet === "teams" && (
         <Sheet title="Teams" hint="Tap a team to see its squad" live={strip && <div className={styles.strip}>{strip}</div>} onClose={() => setSheet(null)}>
-          <div className={styles.sheet}><Teams state={state} myId={myId} over={season} trading={!!trades?.open} onChat={(id) => { setSheet(null); setChat(id); }} /></div>
+          <div className={styles.sheet}><Teams state={state} myId={myId} over={season} trading={!!trades?.open} online={online} onChat={(id) => { setSheet(null); setChat(id); }} /></div>
         </Sheet>
       )}
       {chat && (
@@ -187,7 +193,7 @@ export function Room({ initial, game }: { initial: RoomState; game: GameHeader }
           title={partner ? `${partner.franchise_code}, ${partner.display_name}` : chat === "auction" ? "Auction chat" : "Main chat"}
           hint={partner ? "Only you two. Deleted after 30 days" : chat === "auction" ? "Messages disappear after 6 hours" : `Everyone in ${game.name}`}
           tabs={tabs}
-          about={partner && <><span>{partner.franchise_code} purse <b>{formatCr(partner.purse_lakh)}</b></span><span><b>{partner.squad_count}</b> of {state.limits.max_squad}</span><span>Overseas <b>{partner.overseas_count}</b></span></>}
+          about={partner && <><span>{online.has(partner.participant_id) ? "Online now" : "Not online"}</span><span>Purse <b>{formatCr(partner.purse_lakh)}</b></span><span><b>{partner.squad_count}</b> of {state.limits.max_squad}</span><span>OS <b>{partner.overseas_count}</b></span></>}
           open={chat}
           live={strip && <div className={styles.strip}>{strip}</div>}
           action={partner && trades?.open && myId && !state.out.includes(myId) && !state.out.includes(partner.participant_id) && (offers.includes(partner.franchise_code)
