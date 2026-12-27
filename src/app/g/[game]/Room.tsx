@@ -59,6 +59,13 @@ export function Room({ initial, game }: { initial: RoomState; game: GameHeader }
   const { muted, toggle } = useSounds(state, seconds, myId);
   const online = useOnline(game.id, myId);
   const [tools, setTools] = useState(false);
+  // The options sit below the auction, so opening them goes there.
+  const toggleTools = () => {
+    setTools(!tools);
+    if (tools) return;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    requestAnimationFrame(() => document.getElementById("auction-options")?.scrollIntoView({ behavior: calm ? "auto" : "smooth" }));
+  };
   const options = bidOptions(state, myId);
   const mine = state.squads.find((s) => s.participant_id === myId);
   const team = (id: string | null) => {
@@ -162,7 +169,7 @@ export function Room({ initial, game }: { initial: RoomState; game: GameHeader }
             <button type="button" onClick={() => setSheet("sets")}>Sets</button>
             <button type="button" onClick={() => setSheet("teams")}>Teams</button>
             {room && game.is_admin && (
-              <button type="button" className={game_.gear} aria-label="Auction options" title="Auction options" aria-expanded={tools} onClick={() => setTools(!tools)}>
+              <button type="button" className={game_.gear} aria-label="Auction options" title="Auction options" aria-expanded={tools} onClick={toggleTools}>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="2.6" /><circle cx="8" cy="17" r="2.6" /></svg>
               </button>
             )}
@@ -171,14 +178,14 @@ export function Room({ initial, game }: { initial: RoomState; game: GameHeader }
       )}
       {view === "auction" && state.phase === "setup" && !room && mine && !state.out.includes(mine.participant_id) && <OwnRetentions squad={mine} refresh={refresh} />}
       {view === "auction" && !room && !season && game.is_admin && <AuctionSetup state={state} gameId={game.id} refresh={refresh} onShow={() => setSheet("sets")} />}
-      {view === "auction" && !room && game.is_admin && <AuctionAdmin state={state} gameId={game.id} gameName={game.name} refresh={refresh} />}
       {view === "auction" && !room && <Recap key={state.squads.map((s) => s.purse_lakh).join()} state={state} team={team} isAdmin={game.is_admin} />}
+      {view === "auction" && !room && game.is_admin && <AuctionAdmin state={state} gameId={game.id} gameName={game.name} refresh={refresh} />}
       {view === "auction" && room && (
         <>
           {game.is_admin && <HostBar state={state} applyResult={applyResult} refresh={refresh} />}
-          {game.is_admin && tools && <AuctionAdmin state={state} gameId={game.id} gameName={game.name} refresh={refresh} />}
           {game.is_admin && <NextStep state={state} refresh={refresh} />}
           <LiveAuction state={state} seconds={seconds} myId={myId} team={team} next={options?.can ? options.min : null} online={online} />
+          {game.is_admin && tools && <AuctionAdmin state={state} gameId={game.id} gameName={game.name} refresh={refresh} />}
         </>
       )}
 
