@@ -59,7 +59,7 @@ export function AuctionAdmin({ state, gameId, gameName, refresh }: { state: Room
   const message = note && <p className={note.ok ? admin.done : admin.error} role="status">{note.text}</p>;
   if (room)
     return (
-      <section className={styles.tools} aria-label="Auction options">
+      <section id="auction-options" className={styles.tools} aria-label="Auction options">
         <h2>Auction options</h2>
         <div>{message}<MainSetsNow state={state} refresh={refresh} />{tools}</div>
       </section>
