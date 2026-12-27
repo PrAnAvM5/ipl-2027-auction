@@ -46,7 +46,8 @@ export function lookOf(name: string, role?: string | null, code?: string | null)
 
 /** "Suryakumar Yadav" is written on two lines, so nobody is just "Sharma". */
 export function splitName(name: string): { first: string; last: string } {
-  const at = name.trim().lastIndexOf(" ");
+  // "de Kock" and "van der Dussen" stay together.
+  const at = name.trim().search(/ (?:(?:de|du|da|van|von|der|den) )*\S+$/i);
   return at < 0 ? { first: "", last: name.trim() } : { first: name.slice(0, at).trim(), last: name.slice(at + 1).trim() };
 }
 

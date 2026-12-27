@@ -19,6 +19,8 @@ export interface Lot {
   timer_seconds: number;
   deadline: string | null;
   paused_remaining_ms: number | null;
+  /** What was going on when it was paused. */
+  paused_from?: string | null;
   sold_to: string | null;
   sold_lakh: number | null;
   version: number;

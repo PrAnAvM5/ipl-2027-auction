@@ -182,8 +182,8 @@ test("in a new game everyone keeps their own players, and its owner can delete i
   await page.getByRole("combobox", { name: "Your team" }).selectOption({ label: "Chennai Super Kings" });
   await page.getByRole("button", { name: "Play as this team" }).click();
   const own = page.getByRole("region", { name: "Your retentions" });
-  await own.getByLabel("Add a retained player to CSK").selectOption({ label: "Sanju Samson" });
-  await own.getByLabel("Add a retained player to CSK").selectOption({ label: "Shivam Dube" });
+  const add = own.getByLabel("Add a retained player to CSK");
+  for (const name of ["Sanju Samson", "Shivam Dube"]) await add.first().selectOption(await add.first().locator("option", { hasText: name }).getAttribute("value")); // last season's figures follow the name
   await expect(own.getByRole("textbox")).toHaveCount(0); // the prices are fixed
   await own.getByRole("button", { name: "Save retentions" }).click();
   await expect(own.getByRole("status")).toHaveText("Your retentions are saved.");

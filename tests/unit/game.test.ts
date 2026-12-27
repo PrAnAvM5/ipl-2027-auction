@@ -30,7 +30,7 @@ describe("RTM", () => {
   });
   it("tells everyone else who they are waiting for", () => {
     for (const s of ["rtm_offer", "rtm_raise", "rtm_decide"] as const) for (const me of ["other", null]) expect(at(s, me).act).toBe("wait");
-    expect(at("rtm_offer", "new")).toEqual({ act: "wait", text: "GT can use RTM to take him from you." });
+    expect(at("rtm_offer", "new")).toEqual({ act: "wait", text: "Bidding is over. GT can use RTM to take him from you." });
   });
 });
 
