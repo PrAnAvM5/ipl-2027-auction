@@ -13,7 +13,7 @@ on:
       what:
         description: Which test
         type: choice
-        options: [auction, many, phone, season, game, game-season]
+        options: [auction, many, phone, season, game, game-season, practice]
         default: auction
       season:
         description: "IPL season for the season test"
@@ -28,7 +28,7 @@ permissions:
 jobs:
   stress:
     name: Bots on staging
-    if: inputs.what != 'season' && inputs.what != 'game-season'
+    if: inputs.what != 'season' && inputs.what != 'game-season' && inputs.what != 'practice'
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ inputs.what == 'game' && 100 || 45 }}
     environment: staging
@@ -104,6 +104,35 @@ jobs:
           export DB_URL SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="${PUBLISHABLE_KEY:-$ANON_KEY}" SEASON="$FILE"
           scripts/test_teams.sh
           node --experimental-transform-types scripts/stress/game.ts
+
+  practice:
+    name: A season for the Game by bots
+    if: inputs.what == 'practice'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: staging
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - id: day
+        run: echo "day=$(date +%F)" >> "$GITHUB_OUTPUT"
+      # Only from today's file: this never asks Cricsheet itself.
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/cricsheet
+          key: cricsheet-ipl-${{ steps.day.outputs.day }}
+          fail-on-cache-miss: true
+      - run: |
+          unzip -q "$RUNNER_TEMP/cricsheet/ipl.zip" -d "$RUNNER_TEMP/ipl"
+          python3 scripts/season/score_again.py "$RUNNER_TEMP/ipl" "$RUNNER_TEMP/second.json"
+          node --experimental-strip-types scripts/season/prepare.ts "$RUNNER_TEMP/ipl" "$RUNNER_TEMP/second.json" 2026 "$RUNNER_TEMP/season.json"
+          node --experimental-strip-types scripts/season/practice.ts "$RUNNER_TEMP/season.json"
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
 
   season:
     name: A real season
