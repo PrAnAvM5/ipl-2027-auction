@@ -1,5 +1,6 @@
 "use client";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Badge } from "@/components/Sticker";
 import { crore } from "@/lib/money";
 import { type FeedItem, isMessage } from "@/lib/room/chat";
 import { shortTime } from "@/lib/when";
@@ -9,10 +10,12 @@ type Team = { code: string; colour: string } | null;
 export interface ChatTab { id: string; label: string; colour?: string; unread: number }
 
 /** All chats in one window over the whole screen, with the live player still visible on top. */
-export function ChatWindow({ title, hint, tabs, open, live, action, onOpen, onClose, children }: {
+export function ChatWindow({ title, hint, tabs, about, open, live, action, onOpen, onClose, children }: {
   title: string;
   hint: string;
   tabs: ChatTab[];
+  /** What the other team has, for a private chat. */
+  about?: ReactNode;
   open: string;
   live: ReactNode;
   /** Something to do from here, such as offering a trade. */
@@ -41,13 +44,13 @@ export function ChatWindow({ title, hint, tabs, open, live, action, onOpen, onCl
         <nav className={styles.chatTabs} aria-label="Chats">
           {tabs.map((t) => (
             <button key={t.id} type="button" aria-pressed={t.id === open} aria-label={t.unread ? `${t.label}, ${t.unread} new` : t.label} onClick={() => onOpen(t.id)}>
-              {t.colour && <i style={{ background: t.colour }} aria-hidden="true" />}
-              {t.label}
+              {t.colour ? <Badge code={t.label} size={42} /> : <span>{t.label}</span>}
               {t.unread > 0 && <b>{t.unread > 99 ? "99+" : t.unread}</b>}
             </button>
           ))}
         </nav>
       )}
+      {about && <p className={styles.about}>{about}</p>}
       {children}
     </dialog>
   );
@@ -72,18 +75,18 @@ export function Thread({ feed, myId, canSend, team, onSend }: {
     if (atEnd.current) list.current!.scrollTop = list.current!.scrollHeight;
   }, [feed]);
 
-  const submit = async () => {
-    const body = text.trim();
+  const say = async (body: string, typed: boolean) => {
     if (!body || sending) return;
     setSending(true);
     const error = await onSend(body);
     setProblem(error);
     if (!error) {
       atEnd.current = true;
-      setText("");
+      if (typed) setText("");
     }
     setSending(false);
   };
+  const submit = () => say(text.trim(), true);
 
   return (
     <>
@@ -120,6 +123,7 @@ export function Thread({ feed, myId, canSend, team, onSend }: {
         })}
       </div>
       {problem && <p className={styles.problem} role="alert">{problem}</p>}
+      {canSend && !text && <div className={styles.quick} role="group" aria-label="Quick answers">{["Deal", "Too costly", "Howzat!"].map((t) => <button key={t} type="button" disabled={sending} onClick={() => void say(t, false)}>{t}</button>)}</div>}
       {canSend && <form
         className={styles.compose}
         onSubmit={(e) => {

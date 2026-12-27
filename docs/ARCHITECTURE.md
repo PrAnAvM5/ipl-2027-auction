@@ -9,6 +9,12 @@
 - **Scores job**: a scheduled GitHub Actions run (`scores.yml`) that turns Cricsheet files into Dream11 points
   (`src/lib/scoring`) and stores them. The database decides who the points belong to (`_scored` view).
 
+## The look
+
+`src/app/globals.css` holds every colour. A page says what it is with `data-page`, and that picks its background.
+`src/components/Sticker.tsx` draws players, team badges and the squad boxes; `src/lib/sticker.ts` decides from the
+name, role and team what a sticker looks like, so it is the same on every phone.
+
 ## Several games
 
 `games` holds the games; every table that belongs to one has a `game_id`. The app sends the game in an `x-game` header,

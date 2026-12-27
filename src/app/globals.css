@@ -1,37 +1,70 @@
-/* Style C: black, system fonts, one violet for the player's own actions. */
+/* The sticker album: bright flat pages, white cards with a hard shadow, one heavy typeface. */
 :root {
-  --bg: #000;
-  --surface: #0e0e10;
-  --surface-2: #1a1a1e;
-  --line: #1f1f22;
-  --line-2: #2a2a2e;
-  --text: #ededed;
-  --text-2: #bdbdbd;
-  --muted: #8a8a8a;
-  --accent: #c4b5fd;
-  --on-accent: #0b0718;
-  --live: #ff6b6b;
-  --indian: #f5a524;
-  --overseas: #3b82f6;
+  --ink: #14163a;
+  --yellow: #ffd21f;
+  --red: #ff4a2e;
+  --blue: #1f3fd6;
+  --sky: #63c7ff;
+  --pink: #ffb3d1;
+  --green: #9fe3b4;
+  --lavender: #dfe6ff;
+
+  --page: var(--lavender);
+  --on-page: var(--ink);
+  --bg: #fff;
+  --surface: #fff;
+  --surface-2: #e9edff;
+  --line: #e1e6fa;
+  --line-2: #c3cbef;
+  --text: var(--ink);
+  --text-2: #3c4170;
+  --muted: #4a4f7c;
+  /* The one thing to do on a page. */
+  --accent: var(--red);
+  --on-accent: var(--ink);
+  --accent-edge: #b72a14;
+  --link: var(--blue);
+  --live: var(--red);
+  --bad: #a81f0a;
+  --bad-bg: #ffe5df;
+  --good: #0d5a30;
+  --good-bg: #dff7e7;
+  --indian: var(--red);
+  --overseas: var(--blue);
+  /* The game's own colour, on its card and its home button. */
+  --game: var(--yellow);
   --radius: 16px;
-  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  color-scheme: dark;
+  --drop: 0 4px 0 rgba(20, 22, 58, 0.22);
+  --font: var(--rubik), var(--rupee), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: light;
 }
 
+/* Every page has its own colour, all the way to the edges of the screen. */
+:root:has([data-page="home"]) { --page: var(--red); }
+:root:has([data-page="login"]), :root:has([data-page="join"]) { --page: var(--yellow); }
+:root:has([data-page="admin"]) { --page: var(--sky); }
+:root:has([data-page="auction"]), :root:has([data-page="matches"]) { --page: var(--blue); --on-page: #fff; }
+:root:has([data-page="leaderboard"]) { --page: var(--sky); }
+:root:has([data-page="players"]) { --page: var(--green); }
+:root:has([data-page="trades"]) { --page: var(--yellow); --accent: var(--blue); --on-accent: #fff; --accent-edge: var(--ink); }
+:root:has([data-page="more"]), :root:has([data-page="rulebook"]) { --page: var(--red); }
+
 * { box-sizing: border-box; }
-html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); }
+html, body { margin: 0; background: var(--page); color: var(--text); font-family: var(--font); }
 body { min-height: 100dvh; -webkit-font-smoothing: antialiased; }
 button { font: inherit; cursor: pointer; }
-a { color: var(--accent); }
+h1, h2, h3 { font-weight: 900; }
+a { color: var(--link); }
 .num { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 2px #fff; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
 /* Each game has its own colour. The home page uses the same values for its cards. */
-[data-colour="yellow"] { --accent: #fde047; --on-accent: #1c1500; }
-[data-colour="blue"] { --accent: #7dd3fc; --on-accent: #03141f; }
-[data-colour="violet"] { --accent: #c4b5fd; --on-accent: #0b0718; }
-[data-colour="green"] { --accent: #6ee7b7; --on-accent: #02170f; }
-[data-colour="orange"] { --accent: #fdba74; --on-accent: #1f0d00; }
+[data-colour="yellow"] { --game: #ffd21f; }
+[data-colour="blue"] { --game: #63c7ff; }
+[data-colour="violet"] { --game: #c9b3ff; }
+[data-colour="green"] { --game: #9fe3b4; }
+[data-colour="orange"] { --game: #ffa552; }

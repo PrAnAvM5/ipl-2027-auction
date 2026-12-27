@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { Badge, Sticker } from "@/components/Sticker";
 import { crore } from "@/lib/money";
 import { acquired } from "@/lib/room/players";
 import { biggest, type Purchase, spending } from "@/lib/room/recap";
@@ -41,10 +42,10 @@ export function Recap({ state, team, isAdmin }: { state: RoomState; team: TeamOf
       {data.length > 0 && (
         <>
           <h2 className={styles.title}>Biggest buys</h2>
-          <ol className={styles.big}>
-            {biggest(data, 5).map((p) => {
+          <ol className={room.players}>
+            {biggest(data, 6).map((p) => {
               const t = team(p.participant_id);
-              return <li key={p.player}><i style={{ background: t?.colour }} aria-hidden="true" /><span>{p.player}<small>{t?.code}</small></span><b>₹{crore(p.price_lakh)} Cr</b></li>;
+              return <li key={p.player}><Sticker name={p.player} role={p.role} code={t?.code} overseas={p.is_overseas} lines={[`${p.role === "Wicketkeeper" ? "Keeper" : p.role === "All-rounder" ? "All-round" : p.role} to ${t?.code}`]} foot={`₹${crore(p.price_lakh)} Cr`} tone="ink" /></li>;
             })}
           </ol>
           <h2 className={styles.title}>What each team spent</h2>
@@ -53,7 +54,7 @@ export function Recap({ state, team, isAdmin }: { state: RoomState; team: TeamOf
               const t = team(s.participant_id);
               return (
                 <li key={s.participant_id}>
-                  <b>{t?.code}</b>
+                  <Badge code={t?.code ?? "–"} size={34} />
                   <span aria-hidden="true"><i style={{ width: `${(s.retained / most) * 100}%`, background: t?.colour, opacity: 0.45 }} /><i style={{ width: `${(s.bought / most) * 100}%`, background: t?.colour }} /></span>
                   <em>₹{crore(s.total)}</em>
                 </li>

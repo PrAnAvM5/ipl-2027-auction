@@ -32,7 +32,7 @@ test("an admin pastes the auction result, fixes a mistake, saves, and everyone s
   await expect(page).toHaveURL(/\/g\/1#squad$/);
   for (const p of [page, other]) {
     if (p === other) await p.reload();
-    await p.getByRole("link", { name: "Leaderboard" }).click();
+    await p.getByRole("link", { name: "Table" }).click();
     await expect(p.getByRole("region", { name: "Leaderboard" })).toContainText("everyone starts on 0");
     await p.getByRole("link", { name: "Squad", exact: true }).click();
     const teams = p.getByRole("region", { name: "Teams" });

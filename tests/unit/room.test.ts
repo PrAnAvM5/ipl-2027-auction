@@ -96,6 +96,6 @@ describe("countdown", () => {
 });
 
 describe("text on franchise colours", () => {
-  it.each([["#F9CD05", "#000"], ["#6B3FA0", "#fff"], ["#D1242F", "#fff"], ["#9FB4C8", "#000"]])("%s uses %s", (bg, fg) =>
+  it.each([["#FFD21F", "#14163a"], ["#5A2CA0", "#fff"], ["#D3202F", "#fff"], ["#2AA7D8", "#14163a"], ["#FF7A1A", "#14163a"], ["#F0559D", "#14163a"], ["#1C2C56", "#fff"]])("%s uses %s", (bg, fg) =>
     expect(textOn(bg)).toBe(fg));
 });
