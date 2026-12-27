@@ -36,7 +36,7 @@ export function AuctionSetup({ state, gameId, refresh, onShow }: Props) {
       {note && <p className={note.ok ? admin.done : admin.error} role="status">{note.text}</p>}
       <ul className={styles.setup}>
         <li><span><b>Retentions</b><small>{x.data.retained ? `${players(x.data.retained)}, left out of every set` : "None yet"}</small></span>{!x.data.begun && <a href={`/g/${gameId}/admin`}>Change</a>}</li>
-        <li><span><b>Marquee set</b><small>{begun.marquee ? (marquee ? `${marquee} still to come` : "Finished") : `${players(marquee)}, with right to match`}</small></span>{!x.data.begun && <a href={`/g/${gameId}/admin/settings#marquee`}>Edit list</a>}</li>
+        <li><span><b>Marquee set</b><small>{begun.marquee ? (marquee ? `${marquee} still to come` : "Finished") : `${players(marquee)}, played first`}</small></span>{!x.data.begun && <a href={`/g/${gameId}/admin/settings#marquee`}>Edit list</a>}</li>
         <MainSets x={x} />
         <li><label htmlFor="seconds"><b>Time per player</b></label><Seconds state={state} x={x} /></li>
       </ul>

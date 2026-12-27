@@ -21,7 +21,7 @@ test("one auction: planned on one page, seen by everyone in one list, marquee fi
   await expect(admin.getByRole("status")).toHaveText("The marquee list has 2 players.");
   await admin.goto("/g/1#auction");
   const setup = admin.getByRole("region", { name: "Auction setup" });
-  await expect(setup).toContainText("2 players, with right to match");
+  await expect(setup).toContainText("2 players, played first");
   await expect(setup).toContainText("247 players, dealt at random");
   await expect(friend.getByRole("region", { name: "Auction setup" })).toHaveCount(0); // admins only
 

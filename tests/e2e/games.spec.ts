@@ -166,7 +166,7 @@ test("retentions from an AI's answer, then changed by hand", async ({ browser })
   await keep.getByLabel("Price for Shivam Dube in crore").fill("");
   await keep.getByRole("button", { name: "Save retentions" }).click();
   await expect(page.getByRole("status")).toHaveText("CSK’s retentions are saved.");
-  await expect(keep).toContainText("1 retained for ₹18 Cr, 5 RTM cards.");
+  await expect(keep).toContainText("1 retained for ₹18 Cr, 5 RTM cards, for at most 4 capped and 2 uncapped players.");
 });
 
 test("in a new game everyone keeps their own players, and its owner can delete it by name", async ({ browser }) => {
@@ -187,7 +187,7 @@ test("in a new game everyone keeps their own players, and its owner can delete i
   await expect(own.getByRole("textbox")).toHaveCount(0); // the prices are fixed
   await own.getByRole("button", { name: "Save retentions" }).click();
   await expect(own.getByRole("status")).toHaveText("Your retentions are saved.");
-  await expect(own).toContainText("2 retained for ₹32 Cr, 4 RTM cards.");
+  await expect(own).toContainText("2 retained for ₹32 Cr, 4 RTM cards, for at most 3 capped and 2 uncapped players.");
 
   await page.goto(`${home}/admin/settings`);
   await page.getByRole("button", { name: "Delete Practice" }).click();

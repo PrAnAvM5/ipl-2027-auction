@@ -29,6 +29,14 @@ export function retentionPrices(players: { is_capped: boolean }[]): number[] {
   return players.map((p) => (p.is_capped ? (CAPPED[capped++] ?? CAPPED[4]) : 400));
 }
 
+/** What a team may still take back with RTM, in words. Retained and RTM players share the limits: 6 in all, 5 capped, 2 uncapped. */
+export function rtmLeft(cards: number, kept: { is_capped: boolean }[]): string {
+  if (cards <= 0) return "no RTM cards";
+  const capped = kept.filter((p) => p.is_capped).length;
+  const [c, u] = [Math.min(cards, 5 - capped), Math.min(cards, 2 - (kept.length - capped))];
+  return `${cards} RTM card${cards === 1 ? "" : "s"}, for at most ${c} capped and ${u} uncapped player${u === 1 ? "" : "s"}`;
+}
+
 const codeOf = (s: string) => {
   const t = s.trim().toLowerCase();
   return FRANCHISES.find((f) => f.code.toLowerCase() === t || f.name.toLowerCase() === t)?.code ?? null;

@@ -181,7 +181,7 @@ describe("host controls", () => {
   });
 });
 
-describe("RTM (marquee players only)", () => {
+describe("RTM", () => {
   async function setupRtm() {
     await g.as("CSK", `select admin_set_rtm_cards($1, 1)`, [g.pid("MI")]);
     const lot = await g.startLotFor("Suryakumar Yadav"); // marquee, real IPL team: MI
@@ -266,12 +266,14 @@ describe("RTM (marquee players only)", () => {
     expect(await g.purse("MI")).toBe(12000 - 500);
   });
 
-  it("is never offered for a non-marquee player, in the main or the accelerated round", async () => {
+  it("is offered in the main sets too, and for a player who comes back unsold", async () => {
     await g.as("CSK", `select admin_set_rtm_cards($1, 6)`, [g.pid("MI")]);
     const lot = await g.startLotFor("Rohit Sharma"); // MI player, not marquee
     await bid("DC", lot, 200);
     await g.as("CSK", `select host_hammer()`);
-    expect(await g.lot(lot)).toMatchObject({ status: "sold", sold_to: g.pid("DC"), rtm_holder_id: null });
+    expect(await g.lot(lot)).toMatchObject({ status: "rtm_offer", rtm_holder_id: g.pid("MI") });
+    await g.as("MI", `select rtm_respond(false)`);
+    expect(await g.lot(lot)).toMatchObject({ status: "sold", sold_to: g.pid("DC"), sold_via: "auction" });
 
     await g.startLotFor("Tilak Varma");
     await g.as("CSK", `select host_hammer()`); // unsold
@@ -279,12 +281,52 @@ describe("RTM (marquee players only)", () => {
     const again = await g.as("CSK", `select host_start_lot()`) as { id: number };
     await bid("DC", again.id, 200);
     await g.as("CSK", `select host_hammer()`);
-    expect((await g.lot(again.id)).status).toBe("sold");
+    await g.as("MI", `select rtm_respond(true)`);
+    await g.as("DC", `select rtm_raise()`);
+    await g.as("MI", `select rtm_decide(true)`);
+    expect(await g.lot(again.id)).toMatchObject({ status: "sold", sold_to: g.pid("MI"), sold_via: "rtm" });
   });
 
-  it("no live-auction player can ever trigger RTM", async () => {
-    const [r] = await g.q(`select count(*)::int as n from auction_pool where game_id = 1 and is_marquee`);
-    expect(r.n).toBe(0);
+  // capped and uncapped retained -> what RTM may still bring: the owner's own three examples, and the edges.
+  it.each([[0, 2, 4, 0], [1, 1, 4, 1], [3, 0, 2, 2], [0, 0, 5, 2], [5, 0, 0, 1], [4, 2, 0, 0]])("with %i capped and %i uncapped retained, takes back at most %i capped or %i uncapped", async (c, u, maxC, maxU) => {
+    const own = async (capped: boolean) => (await g.q(`select id from players where ipl_team = 'MI' and is_capped = $1 order by id`, [capped])).map((r) => r.id as number);
+    const [capped, uncapped] = [await own(true), await own(false)];
+    // Only one kind at a time here: how many of it go through until none is offered any more.
+    const take = async (pool: number[]) => {
+      await g.q(`update participants set rtm_cards = $2 where id = $1`, [g.pid("MI"), 6 - c - u]);
+      await g.q(`delete from ownerships where participant_id = $1`, [g.pid("MI")]);
+      for (const id of [...capped.slice(0, c), ...uncapped.slice(0, u)]) await g.q(`insert into ownerships (player_id, participant_id, price_lakh, acquired_via) values ($1, $2, 0, 'retained')`, [id, g.pid("MI")]);
+      let n = 0;
+      for (const id of pool) {
+        const [{ ok }] = await g.q(`select _rtm_room($1, $2) and (select rtm_cards from participants where id = $1) > 0 ok`, [g.pid("MI"), id]);
+        if (!ok) break;
+        await g.q(`insert into ownerships (player_id, participant_id, price_lakh, acquired_via) values ($1, $2, 0, 'rtm')`, [id, g.pid("MI")]);
+        await g.q(`update participants set rtm_cards = rtm_cards - 1 where id = $1`, [g.pid("MI")]);
+        n++;
+      }
+      return n;
+    };
+    const others = (await g.q(`select id, is_capped from players where ipl_team <> 'MI' order by id`)) as { id: number; is_capped: boolean }[]; // enough of each kind
+    expect(await take(others.filter((p) => p.is_capped).slice(0, 7).map((p) => p.id))).toBe(maxC);
+    expect(await take(others.filter((p) => !p.is_capped).slice(0, 7).map((p) => p.id))).toBe(maxU);
+  });
+
+  it("stops offering a kind that is full, while the other kind still works", async () => {
+    // 3 capped retained, like the rulebook's example: 3 cards, at most 2 of them for capped players.
+    await g.q(`update auction_state set open_room = null where game_id = 1`);
+    const capped = (await g.q(`select id, name from players where ipl_team = 'MI' and is_capped order by id`)) as { id: number; name: string }[];
+    const [young] = await g.q(`select name from players where ipl_team = 'MI' and not is_capped order by id limit 1`);
+    await g.as("CSK", `select admin_record_retentions($1, $2)`, [g.pid("MI"), capped.slice(0, 3).map((p) => p.id)]);
+    const sell = async (name: string) => {
+      const lot = await g.startLotFor(name);
+      await bid("DC", lot, (await g.lot(lot)).base_lakh);
+      await g.as("CSK", `select host_hammer()`);
+      const offered = (await g.lot(lot)).status === "rtm_offer";
+      if (offered) { await g.as("MI", `select rtm_respond(true)`); await g.as("DC", `select rtm_raise()`); await g.as("MI", `select rtm_decide(true)`); }
+      return offered;
+    };
+    expect([await sell(capped[3].name), await sell(capped[4].name), await sell(capped[5].name), await sell(young.name)]).toEqual([true, true, false, true]);
+    expect((await g.q(`select rtm_cards from participants where id = $1`, [g.pid("MI")]))[0].rtm_cards).toBe(0);
   });
 
   it("is not offered when the franchise has no RTM card", async () => {
