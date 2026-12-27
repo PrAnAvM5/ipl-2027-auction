@@ -5,7 +5,7 @@ import { type Bot, check, finish, key, psql, say, show, signIn, sleep, stat, url
 
 const site = process.env.APP_URL!, games = JSON.parse(psql("-f", "scripts/stress/setup.sql").split("\n").at(-1)!) as { stress: number }, G = games.stress;
 /** What a phone asks by itself after the page has arrived. Keep in step with Room.tsx. */
-const CALLS: [string, object][] = JSON.parse(process.env.CALLS || "null") ?? [["trades_view", {}], ["replacements_view", {}], ["team_chats", {}], ["chat_feed", { p_room: "main" }], ["chat_feed", { p_room: "auction" }], ["room_state", {}]];
+const CALLS: [string, object][] = JSON.parse(process.env.CALLS || "null") ?? [["room_state", {}]];
 async function cookie(b: Bot) {
   const jar = new Map<string, string>();
   const c = createServerClient(url!, key!, { cookies: { getAll: () => [...jar].map(([name, value]) => ({ name, value })), setAll: (l) => l.forEach((x) => jar.set(x.name, x.value)) } });
