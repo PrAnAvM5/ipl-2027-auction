@@ -3,7 +3,7 @@ import { useState } from "react";
 import { parseCrInput } from "@/lib/money";
 import { filterPlayers, type ListedPlayer } from "@/lib/room/players";
 import type { RoomState } from "@/lib/room/types";
-import { explainTrade, gives, type Replacement, type Side, type Trade, tooSmall, tradeProblem, type TradesView } from "@/lib/season/trades";
+import { explainTrade, gives, type Replacement, type Side, type Trade, priceDifference, tradeProblem, type TradesView } from "@/lib/season/trades";
 import { useRpc } from "@/lib/season/useRpc";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { fullTime } from "@/lib/when";
@@ -150,7 +150,8 @@ function Deal({ t, team, off, children }: { t: Trade; team: TeamOf; off?: boolea
               <h4>{x?.code} gives</h4>
               <ul>
                 {g.players.map((n) => <li key={n}>{n}</li>)}
-                {g.lakh > 0 && <li>₹{g.lakh / 100} Cr</li>}
+                {g.diff > 0 && <li>₹{g.diff / 100} Cr price difference</li>}
+                {g.lakh > 0 && <li>₹{g.lakh / 100} Cr{t.players.some((p) => p.giver_id === (side === "from" ? t.from_id : t.to_id)) && t.players.some((p) => p.giver_id !== (side === "from" ? t.from_id : t.to_id)) ? " extra" : ""}</li>}
               </ul>
             </div>
           );
@@ -247,7 +248,7 @@ function NewTrade({ start, state, myId, busy, onSend }: { start: string; state: 
   const of = (id: string) => (list ?? []).filter((p) => p.owner_id === id);
   const out = (id: string) => of(id).filter((p) => picked.includes(p.id));
   const lakh = (s: string) => (!s.trim() || Number(s) === 0 ? 0 : parseCrInput(s));
-  const side = (s: typeof me, typed: string): Side => ({ code: s.franchise_code, purse: s.purse_lakh, squad: s.squad_count, overseas: s.overseas_count, out: out(s.participant_id), money: lakh(typed) });
+  const side = (s: typeof me, typed: string): Side => ({ code: s.franchise_code, purse: s.purse_lakh, squad: s.squad_count, overseas: s.overseas_count, out: out(s.participant_id).map((p) => ({ is_overseas: p.is_overseas, price: p.price_lakh ?? 0 })), money: lakh(typed) });
   const clear = () => setProblem(null);
   const summary = (id: string, typed: string) => [...out(id).map((p) => p.name), ...(lakh(typed) ? [`₹${lakh(typed)! / 100} Cr`] : [])].join(" + ") || "nothing yet";
   const send = () => {
@@ -256,8 +257,9 @@ function NewTrade({ start, state, myId, busy, onSend }: { start: string; state: 
     if (p) return setProblem(p);
     onSend({ p_to: other, p_give: out(myId).map((x) => x.id), p_get: out(other).map((x) => x.id), p_give_lakh: lakh(money.me), p_get_lakh: lakh(money.them) }, them.franchise_code);
   };
-  // Only until the first match: after that nobody goes out for it.
-  const small = them && picked.length > 0 && !(state.first_match && Date.parse(state.first_match) <= state.server_now) ? tooSmall(side(me, money.me), side(them, money.them), state.limits.min_squad) : null;
+  const [a, b] = [lakh(money.me), lakh(money.them)];
+  const diff = them && out(myId).length && out(other).length ? priceDifference(side(me, ""), side(them, "")) : null;
+  const net = diff === null || a === null || b === null ? null : diff + a - b;
   const half = (s: typeof me, which: "me" | "them") => (
     <fieldset className={styles.half}>
       <legend>{which === "me" ? "You give" : `You get from ${s.franchise_code}`}</legend>
@@ -273,15 +275,15 @@ function NewTrade({ start, state, myId, busy, onSend }: { start: string; state: 
         {of(s.participant_id).filter((p) => !picked.includes(p.id)).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
       </select>
       {s.purse_lakh > 0 ? (
-        <label>Money, in crore ({s.franchise_code} has ₹{s.purse_lakh / 100} Cr)
+        <label>{out(myId).length && out(other).length ? "Extra money" : "Money"}, in crore ({s.franchise_code} has ₹{s.purse_lakh / 100} Cr)
           <input inputMode="decimal" value={money[which]} placeholder="0" onChange={(e) => { clear(); setMoney({ ...money, [which]: e.target.value }); }} />
         </label>
-      ) : <p>{s.franchise_code} has no money left, so only players.</p>}
+      ) : <p>{s.franchise_code} has no money left.</p>}
     </fieldset>
   );
   return (
     <form className={styles.form} aria-label="New trade" onSubmit={(e) => { e.preventDefault(); send(); }}>
-      <p>Players for players, or money for a player. Both teams must agree. The old teams keep the points up to Sunday, and the new ones score from Monday.</p>
+      <p>Players for players, or money for a player. When players are swapped, the difference between their auction prices is paid by itself. Both teams must agree. The old teams keep the points up to Sunday, and the new ones score from Monday.</p>
       <label>Trade with
         <select value={other} onChange={(e) => { clear(); setPicked(picked.filter((x) => out(myId).some((p) => p.id === x))); setMoney({ ...money, them: "" }); setOther(e.target.value); }}>
           <option value="">Choose a team</option>
@@ -293,7 +295,12 @@ function NewTrade({ start, state, myId, busy, onSend }: { start: string; state: 
           {half(me, "me")}
           {half(them, "them")}
           <p className={styles.sum}>You give <b>{summary(myId, money.me)}</b> and get <b>{summary(other, money.them)}</b>.</p>
-          {small && <p>{small}</p>}
+          {diff !== null && (
+            <div className={styles.total}>
+              <p>Price difference: <b>{diff ? `${diff > 0 ? me.franchise_code : them.franchise_code} pays ₹${Math.abs(diff) / 100} Cr` : "none"}</b></p>
+              {net !== null && !!(lakh(money.me) || lakh(money.them)) && <p>With the extra money: <b>{net ? `${net > 0 ? me.franchise_code : them.franchise_code} pays ₹${Math.abs(net) / 100} Cr in all` : "nobody pays anything"}</b></p>}
+            </div>
+          )}
         </>
       )}
       {problem && <p className={styles.note} data-ok={false} role="alert">{problem}</p>}

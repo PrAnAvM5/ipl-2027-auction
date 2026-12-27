@@ -149,30 +149,12 @@ describe("money for a player", () => {
   });
 });
 
-describe("the Mini Auction", () => {
-  it("has a date only admins set, and shows how many are unsold", async () => {
-    const set = (t: Team, sql: string) => g.err(t, `select admin_set_mini(${sql})`);
-    await g.q(`update auction_state set open_room = null where game_id = 1`);
-    expect((await room("GT")).mini).toBeNull(); // the main auction comes first
-    await squads({ RR: 18, GT: 18 });
-    expect((await room("GT")).mini).toEqual({ at: null, unsold: 249 - 36 });
-    expect(await set("GT", `now() + interval '9 days'`)).toBe("admin_only");
-    expect(await set("SRH", `now() - interval '1 day'`)).toBe("invalid_date");
-    expect(await set("SRH", `'2027-05-02 20:00+05:30'`)).toBeNull();
-    expect(new Date((await room("GT")).mini.at).toISOString()).toBe("2027-05-02T14:30:00.000Z");
-    await out("CSK", "RR");
-    expect((await room("GT")).mini.unsold).toBe(249 - 18);
-    expect(await set("SRH", `null`)).toBeNull();
-    expect((await room("GT")).mini.at).toBeNull();
-  });
-});
-
 it("the rulebook says what the app does, in the first game and in new ones", async () => {
   const id = await g.as<number>("CSK", `select owner_create_game('New', 'green')`);
   for (const text of [await g.as<string>("CSK", `select rulebook()`, [], 1), await g.as<string>("CSK", `select rulebook()`, [], id)]) {
     expect(text).toContain("players for players, or money for a player");
     expect(text).toContain("when the first IPL match starts is out");
-    expect(text).toContain("Only unsold players are in it");
-    expect(text).not.toMatch(/release|Player-for-player/i);
+    expect(text).toContain("The difference moves between the two purses by itself. Either team can add extra money.");
+    expect(text).not.toMatch(/release|Player-for-player|Mini Auction/i);
   }
 });

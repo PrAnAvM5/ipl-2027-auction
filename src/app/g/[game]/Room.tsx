@@ -24,7 +24,7 @@ import { HostBar } from "./HostBar";
 import { LeaveGame } from "./LeaveGame";
 import { LiveAuction } from "./LiveAuction";
 import { Matches } from "./Matches";
-import { MiniAuction } from "./MiniAuction";
+import { OwnRetentions } from "./Retentions";
 import { Players } from "./Players";
 import { Recap } from "./Recap";
 import { RtmDock } from "./RtmDock";
@@ -160,9 +160,9 @@ export function Room({ initial, game }: { initial: RoomState; game: GameHeader }
           </div>
         </div>
       )}
+      {view === "auction" && state.phase === "setup" && !room && mine && !state.out.includes(mine.participant_id) && <OwnRetentions squad={mine} refresh={refresh} />}
       {view === "auction" && !room && !season && game.is_admin && <AuctionSetup state={state} gameId={game.id} refresh={refresh} onShow={() => setSheet("sets")} />}
       {view === "auction" && !room && game.is_admin && <AuctionAdmin state={state} gameId={game.id} gameName={game.name} refresh={refresh} />}
-      {view === "auction" && !room && state.mini && <MiniAuction mini={state.mini} now={state.server_now} isAdmin={game.is_admin} refresh={refresh} />}
       {view === "auction" && !room && <Recap key={state.squads.map((s) => s.purse_lakh).join()} state={state} team={team} isAdmin={game.is_admin} />}
       {view === "auction" && room && (
         <>

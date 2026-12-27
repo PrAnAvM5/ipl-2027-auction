@@ -109,7 +109,7 @@ describe("the wall between games", () => {
     const outside = await g.q(`select proname from pg_proc p where pronamespace = 'public'::regnamespace and prosecdef
       and prorettype <> 'trigger'::regtype and pg_get_userbyid(proowner) <> 'game_rules' order by 1`);
     expect(outside.map((r) => r.proname)).toEqual(["_add_backup_key", "_add_score_key", "_game", "_is_owner", "_may_listen", "_require_score_key", "_uid", "admin_fixtures", "admin_link_player", "admin_load_fixtures", "admin_set_abandoned", "admin_undo_fixtures",
-      "admin_upsert_participant", "ask_to_join", "backup_export", "backup_status", "delete_my_account", "game_header", "health_check", "home", "invite_info", "is_participant", "owner_create_game", "owner_set_backup_lock", "reviews", "save_review", "scores_import", "scores_players"]);
+      "admin_upsert_participant", "ask_to_join", "backup_export", "backup_status", "delete_my_account", "game_header", "health_check", "home", "invite_info", "is_participant", "owner_create_game", "owner_delete_game", "owner_set_backup_lock", "reviews", "save_review", "scores_import", "scores_players"]);
     const open = await g.q(`select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity`);
     expect(open).toEqual([]);
     const [r] = await g.q(`select rolbypassrls, rolsuper, rolcanlogin from pg_roles where rolname = 'game_rules'`);
@@ -118,6 +118,30 @@ describe("the wall between games", () => {
 });
 
 describe("the platform owner", () => {
+  it("deletes a game with everything in it, and nothing of the others", async () => {
+    const id = await g.as<number>("CSK", `select owner_create_game('Test', 'green')`);
+    await g.q(`update participants p set user_id = u.id from auth.users u where p.game_id = $1 and u.email = lower(p.franchise_code) || '@test'`, [id]);
+    await g.q(`update participants set user_id = $2 where game_id = $1 and franchise_code = 'RR'`, [id, g.users.get("RR")]);
+    const team = async (t: Team) => (await g.q(`select id from participants where game_id = $1 and franchise_code = $2`, [id, t]))[0].id;
+    const pool = (await g.q(`select id from players where not is_overseas order by id limit 40`)).map((r) => r.id);
+    const squad = (from: number) => ({ players: pool.slice(from, from + 19).map((player_id) => ({ player_id, price_lakh: 100 })) });
+    await g.as("CSK", `select admin_load_squads($1)`, [JSON.stringify({ teams: { RR: squad(0), GT: squad(19) } })], id);
+    await g.as("GT", `select trade_answer($1, true)`, [await g.as("RR", `select trade_offer($1, $2, $3)`, [await team("GT"), [pool[0]], [pool[19]]], id)], id);
+    await g.as("RR", `select replacement_ask($1, $2)`, [pool[1], pool[39]], id);
+    await g.as("RR", `select team_send($1, 'hi')`, [await team("GT")], id);
+    await g.as("RR", `select send_chat('hi')`, [], id);
+    await g.as("CSK", `select admin_load_fixtures($1)`, [JSON.stringify([{ match_no: 9, home: "RCB", away: "SRH", starts_at: "2027-03-27T19:30:00+05:30" }])], id);
+    await g.as("RR", `select declare_power($1, 'surge')`, [(await g.q(`select id from matches where match_no = 9`))[0].id], id);
+    const counts = async () => g.q(`select (select count(*) from participants where game_id <> $1)::int p, (select count(*) from ownerships where game_id <> $1)::int o, (select count(*) from players)::int pl, (select count(*) from matches)::int m`, [id]);
+    const before = await counts();
+    expect(await g.err("RR", `select owner_delete_game($1, 'Test')`, [id], id)).toBe("owner_only");
+    expect(await g.err("CSK", `select owner_delete_game($1, 'Tset')`, [id], id)).toBe("wrong_name");
+    await g.as("CSK", `select owner_delete_game($1, ' test ')`, [id], id);
+    expect(await counts()).toEqual(before);
+    for (const { table_name: t } of await g.q(`select table_name from information_schema.columns c join information_schema.tables x using (table_schema, table_name) where table_schema = 'public' and column_name = 'game_id' and table_type = 'BASE TABLE'`))
+      expect(await g.q(`select 1 from ${t} where game_id = $1`, [id]), t).toEqual([]);
+  });
+
   it("manages a game without having a team in it, but can't bid, chat or play cards there", async () => {
     await in2("CSK", `select admin_set_marquee($1)`, [[await g.playerId("Rishabh Pant")]]);
     await in2("CSK", `select admin_build_sets(50, null, 'marquee')`);

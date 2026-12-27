@@ -45,7 +45,7 @@ describe("a trade", () => {
     expect(await owner("Virat Kohli")).toBe("RR"); // an offer changes nothing
     await accept("GT", n);
     expect([await owner("Virat Kohli"), await owner("Abhishek Sharma"), await owner("Rajat Patidar")]).toEqual(["GT", "GT", "RR"]);
-    expect([await g.purse("RR"), await g.purse("GT")]).toEqual([rr + 250, gt - 250]);
+    expect([await g.purse("RR"), await g.purse("GT")]).toEqual([rr + 1500 + 250, gt - 1500 - 250]); // 29 Cr of players for 14, and 2.5 extra
     const squads = (await g.as("KKR", `select room_state()`)).squads;
     expect(squads.find((s: any) => s.franchise_code === "GT").squad_count).toBe(2);
     expect(await g.q(`select what, actor from trade_log where trade_id = $1 order by id`, [n])).toEqual([{ what: "offered", actor: g.users.get("RR") }, { what: "accepted", actor: g.users.get("GT") }]);
@@ -95,11 +95,59 @@ describe("a trade", () => {
   });
 });
 
+describe("the price difference", () => {
+  // Kohli 18 Cr, Abhishek 11 (RR); Patidar 14 (GT); Rohit 9, Stokes 9 (LSG).
+  const purses = async (...t: Team[]) => Promise.all(t.map((x) => g.purse(x)));
+  it("goes to the team that gives the more expensive player, and back when the trade is reversed", async () => {
+    const [rr, gt, all] = [await g.purse("RR"), await g.purse("GT"), (await g.q(`select sum(purse_lakh)::int s from participants where game_id = 1`))[0].s];
+    const n = await offer("RR", "GT", ["Virat Kohli"], ["Rajat Patidar"]);
+    expect((await view("GT")).find((t) => t.id === n)).toMatchObject({ diff_lakh: -400, from_lakh: 0, to_lakh: 0 });
+    expect(await purses("RR", "GT")).toEqual([rr, gt]); // an offer moves nothing
+    await accept("GT", n);
+    expect(await purses("RR", "GT")).toEqual([rr + 400, gt - 400]);
+    // His price travels with him, so the next swap uses it.
+    expect((await g.q(`select price_lakh from ownerships where player_id = $1 and valid_to is null`, [id["Virat Kohli"]]))[0].price_lakh).toBe(1800);
+    const lsg = await g.purse("LSG"), m = await offer("LSG", "GT", ["Rohit Sharma"], ["Virat Kohli"]);
+    await accept("GT", m);
+    expect(await purses("LSG", "GT")).toEqual([lsg - 900, gt - 400 + 900]);
+    expect((await g.q(`select sum(purse_lakh)::int s from participants where game_id = 1`))[0].s).toBe(all); // money only moves
+    await g.as("CSK", `select admin_reverse_trade($1)`, [m]);
+    await g.as("CSK", `select admin_reverse_trade($1)`, [n]);
+    expect(await purses("RR", "GT", "LSG")).toEqual([rr, gt, lsg]);
+  });
+  it("counts whole groups, and extra money from either side comes on top", async () => {
+    const [rr, gt, lsg] = await purses("RR", "GT", "LSG");
+    await accept("LSG", await offer("RR", "LSG", ["Virat Kohli", "Abhishek Sharma"], ["Rohit Sharma"], 0, 100)); // 29 for 9: LSG pays 20 + 1
+    expect(await purses("RR", "LSG")).toEqual([rr + 2100, lsg - 2100]);
+    await accept("GT", await offer("LSG", "GT", ["Ben Stokes"], ["Rajat Patidar"], 0, 200)); // LSG owes 5 and gets 2 extra
+    expect(await purses("LSG", "GT")).toEqual([lsg - 2100 - 300, gt + 300]);
+    await accept("GT", await offer("RR", "GT", [], ["Ben Stokes"], 50)); // for money alone nothing else moves
+    expect(await purses("RR", "GT")).toEqual([rr + 2100 - 50, gt + 350]);
+  });
+  it("must be affordable, when offered and when accepted", async () => {
+    const spend = (t: Team, left: number) => g.q(`with x as (update participants set purse_lakh = $2 where id = $1 returning id) insert into purse_ledger (participant_id, delta_lakh, reason)
+      select $1, $2 - 12000 - (select coalesce(sum(delta_lakh), 0) from purse_ledger where participant_id = $1), 'test' from x`, [g.pid(t), left]);
+    await spend("GT", 399);
+    expect(await refuse("RR", "GT", ["Virat Kohli"], ["Rajat Patidar"])).toBe("not_enough_money");
+    expect(await refuse("GT", "RR", ["Rajat Patidar"], ["Virat Kohli"])).toBe("not_enough_money"); // whoever asks
+    await offer("RR", "GT", ["Virat Kohli"], ["Rajat Patidar"], 1, 0); // RR adds 0.01, so GT can
+    await spend("GT", 400);
+    const n = await offer("RR", "GT", ["Virat Kohli"], ["Rajat Patidar"]);
+    await spend("GT", 100);
+    expect(await g.err("GT", `select trade_answer($1, true)`, [n])).toBe("not_enough_money");
+    expect(await owner("Virat Kohli")).toBe("RR");
+    await spend("GT", 5000);
+    await g.q(`update ownerships set price_lakh = 1500 where player_id = $1 and valid_to is null`, [id["Virat Kohli"]]);
+    expect(await g.err("GT", `select trade_answer($1, true)`, [n])).toBe("prices_changed"); // nobody pays what he didn't agree to
+  });
+});
+
 describe("what can't be offered", () => {
   it("is refused with a reason", async () => {
     await g.q(`update participants set purse_lakh = 0 where id = $1`, [g.pid("RR")]);
     await g.q(`insert into purse_ledger (participant_id, delta_lakh, reason) select $1, -sum, 'test' from (select 12000 + sum(delta_lakh) sum from purse_ledger where participant_id = $1) x`, [g.pid("RR")]);
-    expect(await refuse("RR", "GT", ["Virat Kohli"], ["Rajat Patidar"], 1)).toBe("not_enough_money"); // empty purse
+    expect(await refuse("RR", "GT", ["Abhishek Sharma"], ["Rajat Patidar"])).toBe("not_enough_money"); // empty purse, and he costs more
+    expect(await refuse("RR", "GT", [], ["Rajat Patidar"], 1)).toBe("not_enough_money");
     expect(await refuse("RR", "GT", ["Virat Kohli"], ["Rajat Patidar"], 0, 99999)).toBe("not_enough_money"); // nor ask for what they lack
     expect(await refuse("RR", "GT", ["Rohit Sharma"], ["Rajat Patidar"])).toBe("player_moved_on"); // not mine
     expect(await refuse("RR", "GT", ["Virat Kohli"], ["Rohit Sharma"])).toBe("player_moved_on"); // not theirs

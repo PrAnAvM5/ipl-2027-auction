@@ -14,7 +14,6 @@ agrees and two bids can never race. See `docs/ARCHITECTURE.md` and `docs/DECISIO
 | Auctions, RTM, retentions, chat, games and invites | done |
 | Scoring, Power Surge, Kill Switch, leaderboard, forecast | done |
 | Trades, team-to-team chat, injury replacements | done |
-| Releases, trades for money only, Mini Auction | later |
 
 ## Run the tests
 
