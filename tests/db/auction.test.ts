@@ -246,6 +246,36 @@ describe("RTM", () => {
     expect(l.sold_lakh).toBe(800);
   });
 
+  it("an admin can cancel it at every step: the buyer pays his last bid and no card is used", async () => {
+    const lot = await setupRtm();
+    expect(await g.err("RR", `select admin_cancel_rtm()`)).toBe("admin_only");
+    const cancelled = async () => {
+      await g.as("CSK", `select admin_cancel_rtm()`);
+      expect(await g.lot(lot)).toMatchObject({ status: "sold", sold_to: g.pid("DC"), sold_lakh: 500, sold_via: "marquee", paused_from: null });
+      expect(await g.purse("DC")).toBe(12000 - 500);
+      expect((await g.q(`select rtm_cards from participants where id = $1`, [g.pid("MI")]))[0].rtm_cards).toBe(1);
+      await g.as("CSK", `select admin_undo_last()`); // and that can be taken back
+      expect(await g.purse("DC")).toBe(12000);
+    };
+    await cancelled();
+    await cancelled(); // while paused, as undo leaves it
+    await g.as("CSK", `select host_resume()`);
+    await g.as("MI", `select rtm_respond(true)`);
+    await cancelled();
+    await g.as("CSK", `select host_resume()`);
+    await g.as("DC", `select rtm_raise(700)`);
+    await cancelled();
+  });
+
+  it("goes back to bidding, where every team can bid again", async () => {
+    const lot = await setupRtm();
+    expect(await g.err("RR", `select place_bid($1, 600)`, [lot])).toBe("lot_not_open");
+    await g.as("CSK", `select admin_undo_last()`);
+    await g.as("CSK", `select host_resume()`);
+    await bid("RR", lot, 600);
+    expect(await g.err("CSK", `select admin_cancel_rtm()`)).toBe("no_rtm");
+  });
+
   it("does not use up a card when the holder passes", async () => {
     await setupRtm();
     await g.as("MI", `select rtm_respond(true)`);

@@ -131,6 +131,8 @@ test("friends see the team forecast; only CSK sees the players", async ({ browse
   await expect(csk.getByRole("button", { name: "Save the forecast (8 teams, 1 players)" })).toBeVisible();
   await csk.goto("/g/1");
   await expect(csk.getByText("34%", { exact: true })).toBeVisible();
+  await expect(csk.getByText("35% chance of missing 3 matches")).toBeHidden(); // only when asked for
+  await csk.getByText("Player forecast").click();
   await csk.getByLabel("Player forecast").getByLabel("Team").selectOption("RR");
   await expect(csk.getByText("35% chance of missing 3 matches")).toBeVisible();
 

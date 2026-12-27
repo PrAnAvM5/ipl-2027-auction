@@ -217,7 +217,7 @@ function Side({ label, chosen, add, onOpen, onRemove }: { label: string; chosen:
           {onRemove && <button type="button" aria-label={`Remove ${p.name}`} onClick={() => onRemove(p.id)}><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="m3 3 10 10M13 3 3 13" /></svg></button>}
         </li>
       ))}
-      <li><button type="button" className={styles.place} data-small={chosen.length > 0 || undefined} aria-label={add} onClick={onOpen}><b aria-hidden="true">+</b>{chosen.length ? "Change" : "Add a player"}</button></li>
+      <li><button type="button" className={styles.place} data-small={chosen.length > 0 || undefined} aria-label={add} onClick={onOpen}><b aria-hidden="true">+</b>{!chosen.length ? "Add a player" : onRemove ? "Add" : "Change"}</button></li>
     </ul>
   );
 }

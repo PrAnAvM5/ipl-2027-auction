@@ -64,9 +64,14 @@ describe("a typed amount", () => {
 
 describe("words", () => {
   it("names what Undo takes back", () => {
-    expect(["bid", "start", "hammer_sold", "timeout_sold", "timeout_unsold", "other"].map(undoLabel)).toEqual([
-      "Undo bid", "Undo start", "Undo sale", "Undo sale", "Undo unsold", "Undo last",
+    expect(["bid", "start", "hammer_sold", "timeout_sold", "timeout_unsold", "rtm_offered", "rtm_lapsed", "rtm_cancelled", "other"].map(undoLabel)).toEqual([
+      "Undo bid", "Undo start", "Undo sale", "Undo sale", "Undo unsold", "Back to bidding", "Undo sale", "Undo sale", "Undo last",
     ]);
+  });
+  it("says that bidding is over while an RTM is paused", () => {
+    const paused = (from: string) => bidOptions(room({ status: "paused", paused_from: from, leader_id: "x", current_lakh: 200 }), "me");
+    expect(paused("rtm_offer")).toMatchObject({ can: false, reason: expect.stringContaining("Bidding on this player is over") });
+    expect(paused("live")).toMatchObject({ can: false, reason: "Paused by the host." });
   });
   it("never shows a raw database error", () => {
     expect(explain("bid_too_low")).toMatch(/Someone bid first/);

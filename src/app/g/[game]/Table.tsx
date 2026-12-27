@@ -149,8 +149,8 @@ function ForecastPanel({ started }: { started: boolean }) {
       </ol>
       <p className={room.hint}>The percentage is the chance to win. The bar shows the likely points in the 14 league matches, the mark the average. Estimates from before the season, not points.{data.trades_since > 0 && ` Made before the last ${data.trades_since === 1 ? "trade" : `${data.trades_since} trades`}.`}</p>
       {data.players && (
-        <section aria-label="Player forecast" className={styles.privateBox}>
-          <h3>Player forecast</h3>
+        <details aria-label="Player forecast" className={styles.privateBox}>
+          <summary>Player forecast</summary>
           <p>Only you can see this part. The big number is the expected points.</p>
           <select value={code} onChange={(e) => setWho(e.target.value)} aria-label="Team">
             {teams.map((t) => <option key={t.team}>{t.team}</option>)}
@@ -166,7 +166,7 @@ function ForecastPanel({ started }: { started: boolean }) {
               );
             })}
           </ul>
-        </section>
+        </details>
       )}
     </details>
   );

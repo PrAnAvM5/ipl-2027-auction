@@ -62,7 +62,7 @@
 
 .adminBox { margin: 0 14px 14px; padding: 16px; border-radius: 20px; background: #fff; box-shadow: var(--drop); display: flex; flex-direction: column; gap: 10px; }
 .adminBox > p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--text-2); }
-.tools { margin: 0 14px 10px; border-radius: 18px; background: #fff; }
+.tools { margin: 14px 14px 18px; scroll-margin-top: 84px; border-radius: 18px; background: #fff; }
 .tools h2 { margin: 0; padding: 13px 14px 0; font-size: 19px; }
 .tools > div { padding: 4px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
 .clear { padding: 14px; border-radius: 12px; border: 1px solid var(--red); background: var(--bad-bg); display: flex; flex-direction: column; gap: 12px; }

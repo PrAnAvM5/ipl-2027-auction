@@ -1,8 +1,8 @@
+import { statSync } from "node:fs";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FRANCHISES } from "../../src/lib/franchises";
 import { figuresOf, fullSeason } from "../../src/lib/room/figures";
-import { NEXT_UP, SOLD, UNSOLD, WALK_OUT } from "../../src/lib/room/tune";
 import { lookOf, shortName, splitName } from "../../src/lib/sticker";
 
 const names = readFileSync("data/players_2027.csv", "utf8").trim().split("\n").slice(1).map((l) => l.split(",")[0]);
@@ -24,6 +24,7 @@ describe("stickers", () => {
   });
   it("shows whole names, so two Sharmas can be told apart", () => {
     expect(splitName("Rohit Sharma")).toEqual({ first: "Rohit", last: "Sharma" });
+    expect(splitName("Quinton de Kock")).toEqual({ first: "Quinton", last: "de Kock" });
     expect(splitName("Naveen")).toEqual({ first: "", last: "Naveen" });
     for (const n of names) expect([splitName(n).first, splitName(n).last].filter(Boolean).join(" ")).toBe(n);
   });
@@ -40,12 +41,10 @@ describe("last season's figures", () => {
   });
 });
 
-describe("tunes", () => {
-  it("are short, in order, and loud enough to hear on a phone speaker", () => {
-    for (const tune of [WALK_OUT, NEXT_UP, SOLD, UNSOLD]) {
-      expect(tune.map((n) => n[1])).toEqual(tune.map((n) => n[1]).sort((a, b) => a - b));
-      for (const [hz, , beats] of tune) { expect(hz).toBeGreaterThan(250); expect(beats).toBeGreaterThan(0); }
-    }
-    expect(Math.max(...WALK_OUT.map(([, at, beats]) => at + beats)) * 0.42).toBeLessThan(7);
+describe("sounds", () => {
+  it("are all there, and small enough for a phone on mobile data", () => {
+    const sizes = ["walk-out", "bid", "tick", "next", "sold", "unsold"].map((f) => statSync(`public/sounds/${f}.mp3`).size);
+    expect(Math.min(...sizes)).toBeGreaterThan(1000);
+    expect(sizes.reduce((a, b) => a + b)).toBeLessThan(300_000);
   });
 });
