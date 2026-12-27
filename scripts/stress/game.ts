@@ -65,7 +65,8 @@ try {
   const others = bots.slice(1).filter((b) => chars.get(b)!.lazy < 0.5).sort(() => Math.random() - 0.5), [early, late] = others;
   const sales: { n: number; name: string; to: string; lakh: number; via: string; bids: number }[] = [];
   const money = new Map(bots.map((b) => [b, { purse: 0, n: 0, abroad: 0 }]));
-  const look = () => { for (const r of psql("-c", `select participant_id, purse_lakh, squad_count, overseas_count from squad_summary where game_id = ${G}`).split("\n")) { const [id, p, n, o] = r.split("|"); money.set(by(id), { purse: +p, n: +n, abroad: +o }); } };
+  const look = (lot = 0) => { let v = 0; for (const r of psql("-c", `select participant_id, purse_lakh, squad_count, overseas_count from squad_summary where game_id = ${G} union all select null, version, 0, 0 from lots where id = ${lot}`).split("\n")) { const [id, p, n, o] = r.split("|"); if (id) money.set(by(id), { purse: +p, n: +n, abroad: +o }); else v = +p; } return v; };
+  look();
   const rtm = { offered: 0, used: 0, raised: 0, silent: 0 };
   let up = 0, unsold = 0;
 
@@ -75,7 +76,6 @@ try {
     let lot = s.data as Lot; up++;
     const p = all.get(lot.player_id)!; let bids = 0;
     if (rand(60) === 0) { await act(admin, "host_pause"); await sleep(300); lot = (await act(admin, "host_resume")).data; await chat(admin, "Sorry, phone call. We go on."); }
-    look();
     for (let quiet = 0; quiet < 1;) {
       const want = [...here].filter((b) => {
         const m = money.get(b)!, c = chars.get(b)!; if (b.id[G] === lot.leader_id || m.n >= 25 || (p.abroad && m.abroad >= 8)) return false;
@@ -111,7 +111,7 @@ try {
         for (let i = 0; i < 4 && again && again.status.startsWith("rtm_"); i++) { await sleep(20_500); again = (await act(admin, "tick", { p_lot_id: lot.id })).data; }
         const [, t2, l2, v2] = psql("-c", `select status, sold_to, sold_lakh, sold_via from lots where id = ${lot.id}`).split("|"); if (t2) sales.push({ n: up, name: p.name, to: by(t2).code, lakh: +l2, via: v2, bids }); }
     } else if (status === "unsold") unsold++; else count(surprises, `ended as ${status}`);
-    const v = Number(psql("-c", `select version from lots where id = ${lot.id}`)); await sleep(60);
+    const v = look(lot.id); await sleep(60);
     for (const b of here) { heard.sales++; const phone = phones.get(b)!; for (let i = 0; i < 40 && !phone.seen.has(`${lot.id}:${v}`); i++) await sleep(50); if (!phone.seen.has(`${lot.id}:${v}`)) heard.missed++; }
     return true;
   };

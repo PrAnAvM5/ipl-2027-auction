@@ -30,7 +30,7 @@ jobs:
     name: Bots on staging
     if: inputs.what != 'season' && inputs.what != 'game-season'
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: ${{ inputs.what == 'game' && 100 || 45 }}
     environment: staging
     steps:
       - uses: actions/checkout@v7
