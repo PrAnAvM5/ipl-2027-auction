@@ -38,7 +38,7 @@
 .big h2 { margin: 9px 3px 0; font-size: 23px; line-height: 1.02; overflow-wrap: anywhere; }
 .big p { margin: 4px 3px 2px; font-size: 14px; font-weight: 500; }
 @keyframes stick { from { scale: 1.12; rotate: 5deg; opacity: 0; } }
-.host ~ .lot .big { width: 50%; }
+.host ~ .lot .big { width: 50%; max-width: 185px; }
 .host ~ .lot .big h2 { font-size: 19px; }
 .host ~ .lot .bigFace { height: clamp(104px, 15dvh, 180px); } /* the host's buttons need the room */
 .tags { flex: 1; min-width: 0; padding-top: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
