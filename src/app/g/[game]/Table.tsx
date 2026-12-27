@@ -1,7 +1,9 @@
 "use client";
 import { useState } from "react";
+import { Badge, Sticker } from "@/components/Sticker";
 import { franchise } from "@/lib/franchises";
 import type { Forecast } from "@/lib/season/forecast";
+import { ordinal } from "@/lib/game";
 import { type Leaderboard, rankOf, type TeamPlayer } from "@/lib/season/season";
 import { useRpc } from "@/lib/season/useRpc";
 import room from "./room.module.css";
@@ -17,24 +19,29 @@ export function Table({ myId, team }: { myId: string | null; team: TeamOf }) {
   const [open, setOpen] = useState<string | null>(null);
   if (!board) return <section className={room.panel}><p className={room.hint}>{state === "failed" ? "Couldn’t load the table. Reload the page to try again." : "Loading…"}</p></section>;
   const started = board.matches_done > 0;
+  const podium = started && board.rows.filter((r) => !r.out).length > 3;
+  const at = board.rows.findIndex((r) => r.participant_id === myId && !r.out);
+  const rank = at < 0 ? 0 : rankOf(board.rows, at);
+  const place = rank === 1 ? "You are in front" : rank ? `You are ${ordinal(rank)}, ${(board.rows[0].points - board.rows[at].points).toLocaleString("en-IN")} behind ${team(board.rows[0].participant_id)?.code}` : null;
   return (
     <>
       {/* Before the first match everyone is level, so the forecast says more than the table. */}
       {!started && <ForecastPanel started={false} />}
-      <section className={room.panel} aria-label="Leaderboard">
-        {!started && <h2 className={styles.title}>Points so far</h2>}
+      <section className={started ? styles.board : room.panel} aria-label="Leaderboard">
+        <h2 className={room.title}>{started ? "Leaderboard" : "Points so far"}</h2>
+        {started && place && <p className={styles.place}>{place}</p>}
         <p className={room.hint}>
           {started ? `After ${board.matches_done} match${board.matches_done === 1 ? "" : "es"}. Latest points are from ${day(board.last_day!)}.` : "No matches played yet, so everyone starts on 0."}
         </p>
-        <ul className={room.teams}>
+        <ul className={room.teams} data-podium={podium || undefined}>
           {board.rows.map((r, i) => {
             const t = team(r.participant_id);
             const isOpen = open === r.participant_id;
             return (
-              <li key={r.participant_id}>
+              <li key={r.participant_id} data-open={isOpen || undefined}>
                 <button type="button" className={room.teamRow} aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : r.participant_id)}>
                   <span className={styles.rank}>{started && !r.out ? rankOf(board.rows, i) : "–"}</span>
-                  <i style={{ background: t?.colour }} aria-hidden="true" />
+                  <Badge code={t?.code ?? "–"} size={podium && i < 3 ? 56 : 40} />
                   <span className={room.teamName}>
                     <b>{t?.code}{r.participant_id === myId ? " (you)" : ""}</b>
                     {r.out ? <small data-out="true">Out of the game</small> : <small>{cards(r.surges_left, r.kills_left)}</small>}
@@ -48,9 +55,23 @@ export function Table({ myId, team }: { myId: string | null; team: TeamOf }) {
           })}
         </ul>
       </section>
+      {started && myId && <Best id={myId} day={board.last_day} />}
       {started && <ForecastPanel started />}
       {started && <p className={styles.source}>Match data from <a href="https://cricsheet.org">Cricsheet</a>, usually a day or two after a match.</p>}
     </>
+  );
+}
+
+/** Your four best players so far. */
+function Best({ id, day }: { id: string; day: string | null }) {
+  const { data } = useRpc<TeamPlayer[]>("team_points", { p_participant: id }, day);
+  const best = (data ?? []).filter((p) => p.points > 0).sort((a, b) => b.points - a.points).slice(0, 4);
+  if (!best.length) return null;
+  return (
+    <section className={room.panel} aria-label="Your best players">
+      <h2 className={room.sub}>Your best stickers</h2>
+      <ul className={room.four}>{best.map((p) => <li key={p.player_id}><Sticker name={p.name} code={p.ipl_team} lines={[`${p.points} points`]} /></li>)}</ul>
+    </section>
   );
 }
 
@@ -62,7 +83,7 @@ function TeamPoints({ id }: { id: string }) {
   if (!data.length) return <p className={room.hint}>No players yet.</p>;
   return (
     <div className={room.squadList}>
-      <ul>
+      <ul className={room.lines}>
         {data.map((p) => (
           <li key={p.player_id}>
             <span>{p.name}<small>{p.ipl_team}, {p.matches} match{p.matches === 1 ? "" : "es"}{p.owned ? "" : ", no longer in the squad"}</small></span>

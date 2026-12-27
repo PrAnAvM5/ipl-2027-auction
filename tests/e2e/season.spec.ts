@@ -46,8 +46,7 @@ test("a match from fixture to table: Power Surge, Kill Switch, scores, a correct
   await admin.goto("/g/1#matches");
 
   const rr = await openRoom(browser, "RR");
-  await tab(rr, "IPL Matches");
-  await rr.getByRole("button", { name: /RCB v SRH/ }).click();
+  await tab(rr, "Matches"); // the next match is open already
   await expect(rr.getByText("Your players in this match: Virat Kohli.")).toBeVisible();
   await rr.getByRole("button", { name: "Use" }).first().click();
   await rr.getByRole("button", { name: "Tap to confirm" }).click();
@@ -55,8 +54,7 @@ test("a match from fixture to table: Power Surge, Kill Switch, scores, a correct
   await expect(rr.getByRole("button", { name: "Used here" })).toBeDisabled();
 
   const gt = await openRoom(browser, "GT");
-  await tab(gt, "IPL Matches");
-  await gt.getByRole("button", { name: /RCB v SRH/ }).click();
+  await tab(gt, "Matches"); // the next match is open already
   const target = gt.getByLabel("Player for the Kill Switch");
   await expect(target.getByRole("option")).toHaveText(["Choose a rival’s player", "Ishan Kishan (CSK)", "Virat Kohli (RR)"]); // not his own Patidar
   await target.selectOption({ label: "Ishan Kishan (CSK)" });
@@ -75,7 +73,7 @@ test("a match from fixture to table: Power Surge, Kill Switch, scores, a correct
   await expect(row(rr, "GT")).toContainText("0 Kill Switch");
   await row(rr, "RR").click();
   await expect(rr.getByRole("region", { name: "Leaderboard" })).toContainText("Virat Kohli");
-  await tab(rr, "IPL Matches");
+  await tab(rr, "Matches");
   await rr.getByRole("button", { name: /RCB v SRH/ }).click();
   await expect(rr.getByText("Power Surge, 151 doubled")).toBeVisible();
   await expect(rr.getByRole("button", { name: /^Correct/ })).toHaveCount(0);
@@ -88,7 +86,7 @@ test("a match from fixture to table: Power Surge, Kill Switch, scores, a correct
   await admin.getByLabel("Dream11 points for Virat Kohli").fill("150");
   await admin.getByRole("button", { name: "Save" }).click();
   await expect(admin.getByText("Set by an admin to Dream11’s figure (was 151)")).toBeVisible();
-  await tab(admin, "Leaderboard");
+  await tab(admin, "Table");
   await expect(row(admin, "RR")).toContainText("300");
   expect(errors).toEqual([]);
 });
@@ -102,13 +100,13 @@ test("cards are closed in the last hour, and an abandoned match gives them back"
   await csk.rpc("admin_load_fixtures", { p_rows: [{ match_no: 1, home: "RCB", away: "SRH", starts_at: new Date(Date.now() + 50 * 60_000).toISOString() }] });
 
   const page = await openRoom(browser, "CSK"); // only the platform owner can do this
-  await tab(page, "IPL Matches");
+  await tab(page, "Matches");
   await page.getByRole("button", { name: /RCB v SRH/ }).click();
   await expect(page.getByText("Power Surge and Kill Switch are closed.")).toBeVisible();
   await page.getByRole("button", { name: "Mark as officially abandoned" }).click();
   await page.getByRole("button", { name: "Tap again to confirm" }).click();
   await expect(page.getByText("Officially abandoned.")).toBeVisible();
-  await tab(page, "Leaderboard");
+  await tab(page, "Table");
   await expect(row(page, "RR")).toContainText("5 Power Surges");
 });
 

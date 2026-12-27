@@ -29,6 +29,7 @@ import { Players } from "./Players";
 import { Recap } from "./Recap";
 import { RtmDock } from "./RtmDock";
 import { Rulebook } from "./Rulebook";
+import { ShortRules } from "./ShortRules";
 import { Sets } from "./Sets";
 import { Sheet } from "./Sheet";
 import { SquadTabs } from "./SquadTabs";
@@ -95,9 +96,10 @@ export function Room({ initial, game }: { initial: RoomState; game: GameHeader }
   ];
   const unread = tabs.reduce((n, t) => n + t.unread, 0);
   const partner = partners.find((s) => s.participant_id === chat);
+  const [ownAmount, setOwnAmount] = useState(false); // stays open from one player to the next
 
   return (
-    <main className={styles.screen}>
+    <main className={styles.screen} data-page={view}>
       <header className={styles.head}>
         <div className={game_.brand}>
           <Link href="/" prefetch={false} aria-label="Home">
@@ -136,10 +138,11 @@ export function Room({ initial, game }: { initial: RoomState; game: GameHeader }
       {view === "leaderboard" && <Table myId={myId} team={team} />}
       {view === "matches" && <Matches myId={myId} isAdmin={game.is_admin} isOwner={game.is_owner} team={team} changeKey={state.last_chat.main} />}
       {(view === "squad" || view === "players" || view === "trades") && <SquadTabs view={view} offers={waiting} />}
-      {view === "squad" && <Teams state={state} myId={myId} over={season} trading={!!trades?.open} onChat={setChat} />}
+      {view === "squad" && <Teams state={state} myId={myId} over={season} trading={!!trades?.open} onChat={setChat} album />}
       {view === "trades" && <Trades view={trades} swaps={swaps ?? []} part={part} state={state} myId={myId} isAdmin={game.is_admin} team={team} reload={() => { reloadTrades(); reloadSwaps(); void refresh(); }} />}
       {view === "players" && <Players changeKey={`${lot?.id}:${lot?.status}:${state.phase}:${state.trades}:${state.replacements}`} team={team} />}
       {view === "rulebook" && <Rulebook gameId={game.id} isAdmin={game.is_admin} />}
+      {view === "more" && <ShortRules state={state} />}
       {view === "more" && (
         <section className={styles.panel} aria-label="More">
           <ul className={game_.more}>
@@ -168,7 +171,7 @@ export function Room({ initial, game }: { initial: RoomState; game: GameHeader }
         <>
           {game.is_admin && <HostBar state={state} applyResult={applyResult} refresh={refresh} />}
           {game.is_admin && <NextStep state={state} refresh={refresh} />}
-          <LiveAuction state={state} seconds={seconds} myId={myId} team={team} />
+          <LiveAuction state={state} seconds={seconds} myId={myId} team={team} next={options?.can ? options.min : null} />
           {game.is_admin && <AuctionAdmin state={state} gameId={game.id} gameName={game.name} refresh={refresh} />}
         </>
       )}
@@ -184,6 +187,7 @@ export function Room({ initial, game }: { initial: RoomState; game: GameHeader }
           title={partner ? `${partner.franchise_code}, ${partner.display_name}` : chat === "auction" ? "Auction chat" : "Main chat"}
           hint={partner ? "Only you two. Deleted after 30 days" : chat === "auction" ? "Messages disappear after 6 hours" : `Everyone in ${game.name}`}
           tabs={tabs}
+          about={partner && <><span>{partner.franchise_code} purse <b>{formatCr(partner.purse_lakh)}</b></span><span><b>{partner.squad_count}</b> of {state.limits.max_squad}</span><span>Overseas <b>{partner.overseas_count}</b></span></>}
           open={chat}
           live={strip && <div className={styles.strip}>{strip}</div>}
           action={partner && trades?.open && myId && !state.out.includes(myId) && !state.out.includes(partner.participant_id) && (offers.includes(partner.franchise_code)
@@ -200,7 +204,7 @@ export function Room({ initial, game }: { initial: RoomState; game: GameHeader }
 
       <div className={game_.bottom}>
         {lot && player && isRtm(lot) && <RtmDock key={`${lot.id}:${lot.status}`} lot={lot} player={player} myId={myId} max={mine?.purse_lakh ?? 0} team={team} applyResult={applyResult} refresh={refresh} />}
-        {lot && options && <BidDock key={lot.id} lot={lot} options={options} applyResult={applyResult} refresh={refresh} />}
+        {lot && options && <BidDock key={lot.id} lot={lot} options={options} own={ownAmount} onOwn={() => setOwnAmount(!ownAmount)} applyResult={applyResult} refresh={refresh} />}
         <BottomBar view={view} live={!!room} waiting={waiting} />
       </div>
     </main>

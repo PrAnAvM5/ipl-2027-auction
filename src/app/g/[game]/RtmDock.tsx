@@ -41,8 +41,8 @@ export function RtmDock({ lot, player, myId, max, team, applyResult, refresh }: 
       {step.act === "wait" && <p className={styles.reason} data-testid="rtm-wait">{step.text}</p>}
       {step.act === "offer" && (
         <>
-          <p className={styles.reason}>{player.name} went to {buyer} for {price}. Use your RTM to take him back? {buyer} may raise the price once.</p>
-          {two("Use RTM", () => run("rtm_respond", { p_use: true }), "Let him go", () => run("rtm_respond", { p_use: false }))}
+          <p className={styles.reason}>{player.name} was yours, and {buyer} just bought him for {price}.</p>
+          {two("Take him back", () => run("rtm_respond", { p_use: true }), "Let him go", () => run("rtm_respond", { p_use: false }))}
         </>
       )}
       {step.act === "raise" && (

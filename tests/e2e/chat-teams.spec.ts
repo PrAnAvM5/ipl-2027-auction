@@ -56,6 +56,17 @@ test("sales show up in the chat, and an undone sale disappears", async ({ browse
   await expect(log(page)).not.toContainText("sold to KKR");
 });
 
+test("a quick answer goes out with one tap, and hides while you type", async ({ browser }) => {
+  const page = await openRoom(browser, "RR");
+  await openChat(page);
+  const quick = chat(page).getByRole("group", { name: "Quick answers" });
+  await chat(page).getByLabel("Message", { exact: true }).fill("wait");
+  await expect(quick).toHaveCount(0);
+  await chat(page).getByLabel("Message", { exact: true }).fill("");
+  await quick.getByRole("button", { name: "Howzat!" }).click();
+  await expect(log(page)).toContainText("Howzat!");
+});
+
 test("text that looks like code is shown as text, and empty messages are not sent", async ({ browser }) => {
   const page = await openRoom(browser, "RR");
   const errors = watchErrors(page);
@@ -128,6 +139,10 @@ test("players: search and filters, and the list follows the auction", async ({ b
   await page.getByLabel("Search players").fill("stokes");
   await expect(page.getByText("1 player", { exact: true })).toBeVisible();
   await page.getByLabel("Search players").fill("");
+  await page.getByRole("button", { name: "Wicketkeepers" }).click();
+  await expect(page.getByText("249 players")).toHaveCount(0);
+  await page.getByRole("button", { name: "Wicketkeepers" }).click(); // tap again for everyone
+  await expect(page.getByText("249 players")).toBeVisible();
 
   const lot = await csk.rpc("host_start_lot");
   await expect(page.getByText("On now")).toHaveCount(1);

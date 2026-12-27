@@ -26,7 +26,7 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
   const invite = data as Invite | null;
   if (invite?.member) redirect(`/g/${invite.game_id}`);
   return (
-    <main className={`${styles.screen} ${styles.join}`} data-colour={invite?.colour}>
+    <main className={`${styles.screen} ${styles.join}`} data-colour={invite?.colour} data-page="join">
       {invite ? <JoinForm code={code} invite={invite} email={user.email ?? ""} /> : (
         <>
           <h1>This invite link doesn’t work any more</h1>

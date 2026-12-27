@@ -1,5 +1,9 @@
 "use client";
 import { useState } from "react";
+import { Face } from "@/components/Sticker";
+import { franchise } from "@/lib/franchises";
+import { textOn } from "@/lib/room/state";
+import { shortName } from "@/lib/sticker";
 import { closesAt, explainPoints, explainSeason, type Leaderboard, type Match, type MatchPlayer } from "@/lib/season/season";
 import { useRpc } from "@/lib/season/useRpc";
 import { supabaseBrowser } from "@/lib/supabase/browser";
@@ -10,12 +14,21 @@ import styles from "./season.module.css";
 
 const when = (iso: string | Date) => new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const title = (m: Match) => `${m.home} v ${m.away}`;
+const shortWhen = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+/** "Yours 3, SRH 4, RCB 2": how many players every team has in a match. */
+function counts(playing: ListedPlayer[], myId: string, team: TeamOf, hidden: number): string {
+  const by = new Map<string, number>();
+  for (const p of playing) by.set(p.owner_id!, (by.get(p.owner_id!) ?? 0) + 1);
+  const others = [...by].filter(([id]) => id !== myId).sort((a, b) => b[1] - a[1]).map(([id, n]) => `${team(id)?.code} ${n}`);
+  return [`Yours ${by.get(myId) ?? 0}${hidden ? ` (${hidden} not shown)` : ""}`, ...others].join(", ");
+}
 const CARD = { surge: "Power Surge", kill: "Kill Switch" } as const;
 
 /** Upcoming matches, where the cards are played, and finished ones with everyone's points. */
 export function Matches({ myId, isAdmin, isOwner, team, changeKey }: { myId: string | null; isAdmin: boolean; isOwner: boolean; team: TeamOf; changeKey: number }) {
   const { data, state, reload } = useRpc<Match[]>("match_list", {}, changeKey);
-  const [open, setOpen] = useState<number | null>(null);
+  const { data: players } = useRpc<ListedPlayer[]>("player_list", {}, changeKey);
+  const [open, setOpen] = useState<number | null>();
   const [all, setAll] = useState(false);
   if (!data) return <section className={room.panel}><p className={room.hint}>{state === "failed" ? "Couldn’t load the matches. Reload the page to try again." : "Loading…"}</p></section>;
   if (!data.length)
@@ -26,29 +39,47 @@ export function Matches({ myId, isAdmin, isOwner, team, changeKey }: { myId: str
     );
   const next = data.filter((m) => m.status === "scheduled");
   const over = data.filter((m) => m.status !== "scheduled").reverse();
-  const row = (m: Match) => (
-    <li key={m.id}>
-      <button type="button" className={styles.match} aria-expanded={open === m.id} onClick={() => setOpen(open === m.id ? null : m.id)}>
-        <span>
-          <b>{title(m)}</b>
-          <small>{[m.stage ?? (m.match_no ? `Match ${m.match_no}` : null), when(m.starts_at)].filter(Boolean).join(", ")}</small>
-        </span>
-        <span className={styles.result}>{m.status === "abandoned" ? "Abandoned" : m.status === "done" ? (myId ? `You ${m.totals[myId] ?? 0}` : null) : m.locked ? "Waiting for scores" : null}</span>
-      </button>
-      {m.cards.length > 0 && (
-        <ul className={styles.played} aria-label="Cards played">
-          {m.cards.map((c, i) => <li key={i} data-kind={c.kind}>{team(c.participant_id)?.code} {CARD[c.kind]}{c.target ? ` on ${c.target}` : ""}</li>)}
-        </ul>
-      )}
-      {open === m.id && <Detail m={m} myId={myId} isAdmin={isAdmin} isOwner={isOwner} team={team} onChange={reload} />}
-    </li>
-  );
+  // The next match you can still play a card on is open already.
+  const shownOpen = open === undefined ? (myId ? next.find((m) => !m.locked)?.id ?? null : null) : open;
+  const row = (m: Match) => {
+    const [home, away] = [m.home, m.away].map((c) => franchise(c)?.colour ?? "#8b93b8");
+    const playing = m.status === "scheduled" ? (players ?? []).filter((p) => p.owner_id && (p.ipl_team === m.home || p.ipl_team === m.away)) : [];
+    const mine = playing.filter((p) => p.owner_id === myId);
+    const isOpen = shownOpen === m.id;
+    const info = [m.stage ?? (m.match_no ? `Match ${m.match_no}` : null), when(m.starts_at)].filter(Boolean).join(", ");
+    const result = m.status === "abandoned" ? "Abandoned" : m.status === "done" ? (myId ? `You ${m.totals[myId] ?? 0}` : null) : m.locked ? "Waiting for scores" : null;
+    return (
+      <li key={m.id} className={styles.card2} style={{ "--home": home, "--away": away } as React.CSSProperties}>
+        <button type="button" className={styles.match} aria-expanded={isOpen} aria-label={[title(m), info, result].filter(Boolean).join(", ")} onClick={() => setOpen(isOpen ? null : m.id)}>
+          <b style={{ color: textOn(home) }}>{m.home}</b>
+          <span>{result ?? shortWhen(m.starts_at)}</span>
+          <b style={{ color: textOn(away) }}>{m.away}</b>
+        </button>
+        <div className={styles.inside}>
+          <p>{info}{m.venue ? `, ${m.venue}` : ""}</p>
+          {m.status === "scheduled" && myId && players && (
+            <>
+              {mine.length > 0 && <ul className={styles.faces} aria-hidden="true">{mine.slice(0, 6).map((p) => <li key={p.id}><i><Face name={p.name} role={p.role} code={p.ipl_team} /></i>{shortName(p.name)}</li>)}</ul>}
+              <p>{counts(playing, myId, team, Math.max(0, mine.length - 6))}</p>
+            </>
+          )}
+          {m.cards.length > 0 && (
+            <ul className={styles.played} aria-label="Cards played">
+              {m.cards.map((c, i) => <li key={i} data-kind={c.kind}>{team(c.participant_id)?.code} {CARD[c.kind]}{c.target ? ` on ${c.target}` : ""}</li>)}
+            </ul>
+          )}
+          {isOpen && <Detail m={m} myId={myId} isAdmin={isAdmin} isOwner={isOwner} team={team} onChange={reload} />}
+        </div>
+      </li>
+    );
+  };
   return (
-    <section className={room.panel} aria-label="Matches">
-      {next.length > 0 && <h2 className={styles.head}>Coming up</h2>}
+    <section className={styles.matches} aria-label="Matches">
+      <h2 className={room.title}>Matches</h2>
+      {next.length > 0 && <h3 className={styles.head}>Coming up</h3>}
       <ul className={styles.list}>{(all ? next : next.slice(0, 6)).map(row)}</ul>
-      {!all && next.length > 6 && <button type="button" className={styles.quiet} onClick={() => setAll(true)}>Show all {next.length} matches</button>}
-      {over.length > 0 && <h2 className={styles.head}>Finished</h2>}
+      {!all && next.length > 6 && <button type="button" className={styles.more} onClick={() => setAll(true)}>Show all {next.length} matches</button>}
+      {over.length > 0 && <h3 className={styles.head}>Finished</h3>}
       <ul className={styles.list}>{over.map(row)}</ul>
     </section>
   );

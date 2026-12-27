@@ -113,6 +113,7 @@ test("the button steps up 0.1, 0.25, then 0.5 Cr as the price climbs", async ({ 
 test("a typed bid: too low is explained, a normal one works, a huge jump asks first", async ({ browser }) => {
   const lot = await startPlayer("is_capped=eq.true&is_overseas=eq.false"); // base 2 Cr
   const page = await openRoom(browser, "RR");
+  await page.getByRole("button", { name: "Own amount" }).click();
   const box = page.getByLabel("Your bid in crore");
   const alert = page.locator("p[role=alert]");
   await box.fill("1.5");
@@ -123,7 +124,7 @@ test("a typed bid: too low is explained, a normal one works, a huge jump asks fi
   await expect(leader(page)).toContainText("Rajasthan Royals");
   await expect(page.getByTestId("price")).toHaveText("₹3.25 Cr");
 
-  await kkr.bid(lot.id, 600);
+  await kkr.bid(lot.id, 600); // the box is still open
   await box.fill("65"); // meant 6.5
   await page.getByRole("button", { name: "Bid", exact: true }).click();
   await expect(page.getByRole("button", { name: "Confirm ₹65 Cr" })).toBeVisible();

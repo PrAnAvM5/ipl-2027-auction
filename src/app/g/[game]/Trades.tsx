@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { Badge, Sticker } from "@/components/Sticker";
 import { parseCrInput } from "@/lib/money";
 import { filterPlayers, type ListedPlayer } from "@/lib/room/players";
 import type { RoomState } from "@/lib/room/types";
@@ -15,8 +16,12 @@ import styles from "./trades.module.css";
 /** Back to the plain page. Replacing the address keeps the phone's back button from opening a sent form again. */
 const closeForm = () => window.location.replace("#trades");
 
+type Who = (id: number | null, name: string) => ListedPlayer | undefined;
+
 /** Offers between two teams, injury replacements, and everything that was agreed. `part` is the open form: "new", a team, or "injury". */
 export function Trades({ view, swaps, part, state, myId, isAdmin, team, reload }: { view: TradesView | null; swaps: Replacement[]; part: string; state: RoomState; myId: string | null; isAdmin: boolean; team: TeamOf; reload: () => void }) {
+  const { data: list } = useRpc<ListedPlayer[]>("player_list", {});
+  const who: Who = (id, name) => list?.find((p) => (id === null ? p.name === name : p.id === id));
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const run = async (fn: string, args: Record<string, unknown>, done: string) => {
@@ -60,7 +65,7 @@ export function Trades({ view, swaps, part, state, myId, isAdmin, team, reload }
         <section aria-label="Injury requests">
           <h3>Injury requests</h3>
           {asked.map((r) => (
-            <Swap key={r.id} r={r} team={team}>
+            <Swap key={r.id} r={r} team={team} who={who}>
               {isAdmin && <p>Say yes only if {r.out} is officially out for the whole IPL season.</p>}
               {r.participant_id === myId && !isAdmin && <p>Waiting for an admin.</p>}
               <div className={styles.answer}>
@@ -77,7 +82,7 @@ export function Trades({ view, swaps, part, state, myId, isAdmin, team, reload }
         <section aria-label="Offers for you">
           <h3>Offers for you</h3>
           {forMe.map((t) => (
-            <Deal key={t.id} t={t} team={team}>
+            <Deal key={t.id} t={t} team={team} who={who}>
               <p>Open until Sunday, 11:59 PM India time.</p>
               <div className={styles.answer}>
                 <Accept busy={busy} onSure={() => void run("trade_answer", { p_id: t.id, p_accept: true }, `Done. The trade with ${code(t.from_id)} is agreed.`)} />
@@ -91,7 +96,7 @@ export function Trades({ view, swaps, part, state, myId, isAdmin, team, reload }
         <section aria-label="Your offers">
           <h3>Your offers</h3>
           {mine.map((t) => (
-            <Deal key={t.id} t={t} team={team}>
+            <Deal key={t.id} t={t} team={team} who={who}>
               <p>Waiting for {code(t.to_id)}. It ends by itself on Sunday, 11:59 PM India time.</p>
               <button type="button" className={own.small} disabled={busy} onClick={() => void run("trade_withdraw", { p_id: t.id }, "You took the offer back.")}>Take it back</button>
             </Deal>
@@ -102,7 +107,7 @@ export function Trades({ view, swaps, part, state, myId, isAdmin, team, reload }
         <h3>Agreed trades</h3>
         {!done.length && <p className={room.hint}>No trades yet.</p>}
         {done.map((t) => (
-          <Deal key={t.id} t={t} team={team} off={t.status === "reversed"}>
+          <Deal key={t.id} t={t} team={team} who={who} off={t.status === "reversed"}>
             <p data-ok={t.status === "accepted"}>Agreed on <time dateTime={t.answered_at!}>{fullTime(t.answered_at!)}</time></p>
             {t.reversed_at && <p>Reversed by an admin on <time dateTime={t.reversed_at}>{fullTime(t.reversed_at)}</time></p>}
             {isAdmin && t.status === "accepted" && <Reverse busy={busy} onSure={() => void run("admin_reverse_trade", { p_id: t.id }, "Reversed. Players and money are back where they were.")} />}
@@ -113,7 +118,7 @@ export function Trades({ view, swaps, part, state, myId, isAdmin, team, reload }
         <section aria-label="Injury replacements">
           <h3>Injury replacements</h3>
           {[...refused, ...swapped].map((r) => (
-            <Swap key={r.id} r={r} team={team} off={r.status !== "approved"}>
+            <Swap key={r.id} r={r} team={team} who={who} off={r.status !== "approved"}>
               <p data-ok={r.status === "approved"}>{r.status === "declined" ? "An admin said no on" : "Approved on"} <time dateTime={r.decided_at!}>{fullTime(r.decided_at!)}</time></p>
               {r.reversed_at && <p>Reversed by an admin on <time dateTime={r.reversed_at}>{fullTime(r.reversed_at)}</time></p>}
               {isAdmin && r.status === "approved" && <Reverse busy={busy} label="Reverse this replacement" text={`${r.out} comes back and ${r.in} is free again. Points already earned stay where they are.`} onSure={() => void run("admin_reverse_replacement", { p_id: r.id }, `Reversed. ${r.out} is back.`)} />}
@@ -124,7 +129,7 @@ export function Trades({ view, swaps, part, state, myId, isAdmin, team, reload }
       {closed.length > 0 && (
         <details className={styles.closed}>
           <summary>Your closed offers ({closed.length})</summary>
-          {closed.map((t) => <Deal key={t.id} t={t} team={team} off><p>{outcome(t, myId, code)}</p></Deal>)}
+          {closed.map((t) => <Deal key={t.id} t={t} team={team} who={who} off><p>{outcome(t, myId, code)}</p></Deal>)}
         </details>
       )}
     </section>
@@ -138,7 +143,7 @@ function outcome(t: Trade, myId: string | null, code: (id: string) => string): s
 }
 
 /** Both sides of a trade, with exactly what each hands over. */
-function Deal({ t, team, off, children }: { t: Trade; team: TeamOf; off?: boolean; children: React.ReactNode }) {
+function Deal({ t, team, who, off, children }: { t: Trade; team: TeamOf; who: Who; off?: boolean; children: React.ReactNode }) {
   return (
     <article className={styles.deal} data-off={off}>
       <div className={styles.sides}>
@@ -146,10 +151,10 @@ function Deal({ t, team, off, children }: { t: Trade; team: TeamOf; off?: boolea
           const x = team(side === "from" ? t.from_id : t.to_id);
           const g = gives(t, side);
           return (
-            <div key={side} style={{ borderColor: x?.colour }}>
-              <h4>{x?.code} gives</h4>
+            <div key={side}>
+              <h4><Badge code={x?.code ?? "–"} size={34} />{x?.code} gives</h4>
               <ul>
-                {g.players.map((n) => <li key={n}>{n}</li>)}
+                {t.players.filter((p) => p.giver_id === (side === "from" ? t.from_id : t.to_id)).map((p) => <Man key={p.id} p={who(p.id, p.name)} name={p.name} />)}
                 {g.diff > 0 && <li>₹{g.diff / 100} Cr price difference</li>}
                 {g.lakh > 0 && <li>₹{g.lakh / 100} Cr{t.players.some((p) => p.giver_id === (side === "from" ? t.from_id : t.to_id)) && t.players.some((p) => p.giver_id !== (side === "from" ? t.from_id : t.to_id)) ? " extra" : ""}</li>}
               </ul>
@@ -162,14 +167,19 @@ function Deal({ t, team, off, children }: { t: Trade; team: TeamOf; off?: boolea
   );
 }
 
+/** One player who changes hands. Never his price: only what is traded is shown. */
+function Man({ p, name }: { p?: ListedPlayer; name: string }) {
+  return <li data-man="true"><Sticker name={name} role={p?.role} code={p?.ipl_team} overseas={p?.is_overseas} lines={[p && `${p.role === "Wicketkeeper" ? "Keeper" : p.role}, ${p.ipl_team}`]} /></li>;
+}
+
 /** Who goes out and who comes in. */
-function Swap({ r, team, off, children }: { r: Replacement; team: TeamOf; off?: boolean; children: React.ReactNode }) {
+function Swap({ r, team, who, off, children }: { r: Replacement; team: TeamOf; who: Who; off?: boolean; children: React.ReactNode }) {
   const t = team(r.participant_id);
   return (
     <article className={styles.deal} data-off={off}>
       <div className={styles.sides}>
-        <div style={{ borderColor: t?.colour }}><h4>{t?.code}, injured</h4><ul><li>{r.out}</li></ul></div>
-        <div style={{ borderColor: t?.colour }}><h4>{t?.code}, instead</h4><ul><li>{r.in}</li></ul></div>
+        <div><h4><Badge code={t?.code ?? "–"} size={34} />Injured</h4><ul><Man p={who(null, r.out)} name={r.out} /></ul></div>
+        <div><h4>Instead</h4><ul><Man p={who(null, r.in)} name={r.in} /></ul></div>
       </div>
       {children}
     </article>

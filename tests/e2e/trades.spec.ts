@@ -153,7 +153,6 @@ test("an injured player is replaced at the same price once an admin agrees", asy
   await squads();
   const [rr, kkr, admin] = await Promise.all(["RR", "KKR", "SRH"].map((t) => openRoom(browser, t)));
   await rr.getByRole("link", { name: "Squad", exact: true }).click();
-  await rr.getByRole("button", { name: /^RR/ }).click();
   await rr.getByRole("link", { name: "Replace an injured player" }).click();
   await rr.getByRole("combobox", { name: /^Injured player/ }).selectOption({ label: "Virat Kohli" });
   await rr.getByLabel(/^New player/).fill("patidar");
@@ -229,7 +228,7 @@ test("money alone buys a player, and a disqualified team's players are free at o
   await expect(admin.getByText("GT is out. Its players are unsold now.")).toBeVisible();
   await lsg.getByRole("link", { name: "Squad", exact: true }).first().click();
   await expect(lsg.getByRole("region", { name: "Teams" }).getByRole("button", { name: /^GT/ })).toContainText("Out of the game", { timeout: 5000 });
-  await lsg.getByRole("link", { name: "Leaderboard" }).click();
+  await lsg.getByRole("link", { name: "Table" }).click();
   await expect(lsg.getByRole("region", { name: "Leaderboard" }).getByRole("button", { name: /GT/ })).toContainText("Out of the game");
   await admin.getByRole("button", { name: "Bring GT back" }).click();
   await admin.getByRole("button", { name: "Tap again to confirm" }).click();

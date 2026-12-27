@@ -40,14 +40,14 @@ export function secondsLeft(ms: number | null): number | null {
   return ms === null ? null : Math.max(0, Math.ceil(ms / 1000));
 }
 
-/** Black or white, whichever reads better on a franchise colour. */
-export function textOn(hex: string): "#000" | "#fff" {
+/** Ink or white, whichever reads better on a franchise colour. */
+export function textOn(hex: string): "#14163a" | "#fff" {
   const [r, g, b] = [1, 3, 5].map((i) => {
     const c = parseInt(hex.slice(i, i + 2), 16) / 255;
     return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   });
   const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  return 1.05 / (lum + 0.05) >= (lum + 0.05) / 0.05 ? "#fff" : "#000";
+  return 1.05 / (lum + 0.05) >= (lum + 0.05) / 0.0607 ? "#fff" : "#14163a"; // 0.0607 is the ink
 }
 
 /** When this phone asks the server to close a lot whose time is up. One team at a time, so one question is usually enough. */

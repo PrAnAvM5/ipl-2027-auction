@@ -4,7 +4,7 @@
 export default function RoomError({ reset }: { reset: () => void }) {
   return (
     <main style={{ maxWidth: 480, margin: "0 auto", padding: "64px 24px", display: "flex", flexDirection: "column", gap: 16 }}>
-      <h1 style={{ margin: 0, fontSize: 26, letterSpacing: -0.5 }}>This game didn&rsquo;t load</h1>
+      <h1 style={{ margin: 0, fontSize: 30 }}>This game didn&rsquo;t load</h1>
       <p style={{ margin: 0, color: "var(--text-2)", lineHeight: 1.5 }}>
         Your squad is safe. Check your connection and try again.
       </p>

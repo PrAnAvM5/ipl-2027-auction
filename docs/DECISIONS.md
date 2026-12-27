@@ -84,6 +84,9 @@ Short records of choices that shape the project. Newest last.
 | 78 | 2026-12-27 | The platform owner can delete a game by typing its name | Test games shouldn't stay | Hiding games |
 | 79 | 2026-12-27 | RTM works in every part of the auction, also for players who come back unsold (replaces 15 and 32). Retained and RTM players share the limits: 6 in all, at most 5 capped and 2 uncapped | Owner's rule for games in the app | RTM for marquee players only |
 | 80 | 2026-12-27 | The auction can be finished at any moment, also with a player up or paused: his bids are dropped and he goes unsold | Game 1 on staging was opened again and looked stuck | Only between two players |
+| 81 | 2026-12-27 | The whole app looks like a sticker album: one bright colour per page, white cards, players as drawn stickers (replaces the black design) | Owner's choice out of seven designs. The drawings show a role and a team's colours, never a real face, so there are no image rights | Broadcast, match centre and squad builder looks; one calm colour everywhere |
+| 82 | 2026-12-27 | Rubik is served from our own site, with the rupee sign in a second small file | No other site sees who visits, and it fits the content policy | Google Fonts; system fonts |
+| 83 | 2026-12-27 | The auction shows a player's last IPL season from a file in the repo (`scripts/season/last_season.ts` makes it) | It never changes, so it needs no request during an auction | A database table |
 
 ## Staying on free plans
 
