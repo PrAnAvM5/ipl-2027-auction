@@ -54,6 +54,10 @@ jobs:
     if: inputs.what == 'game-season'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        game: ${{ fromJSON(inputs.season == 'made-up' && '[1, 2, 3, 4, 5, 6]' || '[1]') }}
     env:
       SEASON: ${{ inputs.season }}
       TEST_PASSWORD: throwaway-password-0001
@@ -71,12 +75,14 @@ jobs:
       # One request, once a day at most. When Cricsheet wants a person instead, the season is a made-up one.
       - id: day
         run: echo "day=$(date +%F)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
+        id: had
         with:
           path: ${{ runner.temp }}/cricsheet
           key: cricsheet-ipl-${{ steps.day.outputs.day }}
       - name: The season
         run: |
+          if [ "$SEASON" = made-up ]; then echo "FILE=made-up" >> "$GITHUB_ENV"; exit 0; fi
           mkdir -p "$RUNNER_TEMP/ipl" "$RUNNER_TEMP/cricsheet"; cd "$RUNNER_TEMP/cricsheet"
           unzip -tq ipl.zip 2>/dev/null || curl -sSL --max-time 90 -o ipl.zip -w "%{http_code} %{content_type} %{size_download} bytes\n" https://cricsheet.org/downloads/ipl_json.zip || true
           cd "$GITHUB_WORKSPACE"
@@ -87,6 +93,11 @@ jobs:
           else
             rm -f "$RUNNER_TEMP/cricsheet/ipl.zip"; echo "Cricsheet asked for a person, so this is a made-up season."; echo "FILE=made-up" >> "$GITHUB_ENV"
           fi
+      - uses: actions/cache/save@v4
+        if: env.FILE != 'made-up' && steps.had.outputs.cache-hit != 'true'
+        with:
+          path: ${{ runner.temp }}/cricsheet
+          key: cricsheet-ipl-${{ steps.day.outputs.day }}
       - run: |
           eval "$(supabase status -o env)"
           export DB_URL SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="${PUBLISHABLE_KEY:-$ANON_KEY}" SEASON="$FILE"

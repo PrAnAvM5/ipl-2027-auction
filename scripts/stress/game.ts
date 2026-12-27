@@ -107,8 +107,8 @@ try {
       sales.push({ n: up, name: p.name, to: by(to).code, lakh: +lakh, via, bids });
       if (+lakh >= 1500) await chat(pick([...here]), pick(["Wow", "That's a lot of money!", "Too rich for me", "Well played"]), "auction");
       if (rand(80) === 0) { await act(admin, "admin_undo_last"); sales.pop(); tell(`The admin took back the sale of ${p.name} and sold him again.`); // the wrong button, put right
-        await act(admin, "host_resume"); let again = (await act(admin, via === "rtm" ? "tick" : "host_hammer", via === "rtm" ? { p_lot_id: lot.id } : {})).data as Lot | null;
-        for (let i = 0; i < 3 && again && again.status.startsWith("rtm_"); i++) { await sleep(20_500); again = (await act(admin, "tick", { p_lot_id: lot.id })).data; }
+        let again = (await act(admin, "host_resume")).data as Lot | null; if (again?.status === "live") again = (await act(admin, "host_hammer")).data; // or his old team has to answer again
+        for (let i = 0; i < 4 && again && again.status.startsWith("rtm_"); i++) { await sleep(20_500); again = (await act(admin, "tick", { p_lot_id: lot.id })).data; }
         const [, t2, l2, v2] = psql("-c", `select status, sold_to, sold_lakh, sold_via from lots where id = ${lot.id}`).split("|"); if (t2) sales.push({ n: up, name: p.name, to: by(t2).code, lakh: +l2, via: v2, bids }); }
     } else if (status === "unsold") unsold++; else count(surprises, `ended as ${status}`);
     const v = Number(psql("-c", `select version from lots where id = ${lot.id}`)); await sleep(60);
@@ -274,7 +274,10 @@ try {
         done.push(...week); season.matches += week.length;
         const want = book(done), table = (await bots[1].must(G, "leaderboard")).rows as { participant_id: string; points: number; out: boolean }[];
         season.checked++;
-        for (const r of table) if (want.get(by(r.participant_id).code) !== r.points) { season.wrong++; console.log("TABLE", season.weeks, by(r.participant_id).code, want.get(by(r.participant_id).code), r.points); }
+        for (const r of table) if (want.get(by(r.participant_id).code) !== r.points) { season.wrong++; console.log("TABLE", season.weeks, by(r.participant_id).code, want.get(by(r.participant_id).code), r.points);
+            const app = new Map(psql("-c", `select match_id || '-' || player_id, points from _scored where game_id = ${G} and participant_id = '${r.participant_id}'`).split("\n").filter(Boolean).map((l) => l.split("|") as [string, string]));
+            for (const m of done) for (const [id, pts] of truth.get(m.cricsheet_id)!) { const mineToo = ownerAt(id, startOf.get(m.cricsheet_id)!)?.id[G] === r.participant_id, k = `${matchId(m)}-${id}`;
+              if (mineToo !== app.has(k)) console.log("  ONLY IN", mineToo ? "OURS" : "THE APP", m.cricsheet_id, m.date, m.abandoned, all.get(id)!.name, pts, JSON.stringify(own.filter((o) => o.id === id).map((o) => [o.b.code, o.from, o.to])), startOf.get(m.cricsheet_id), psql("-c", `select participant_id, acquired_via, extract(epoch from valid_from), extract(epoch from valid_to) from ownerships where game_id = ${G} and player_id = ${id}`)); } }
         season.table = table.map((r) => ({ code: by(r.participant_id).code, points: r.points, out: r.out }));
       }
     }
