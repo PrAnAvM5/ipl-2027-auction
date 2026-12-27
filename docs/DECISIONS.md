@@ -76,6 +76,9 @@ Short records of choices that shape the project. Newest last.
 | 70 | 2026-12-27 | A team can be put out by an admin at any time. When the first IPL match starts, every team under 18 players goes out by itself, once per game; an admin can bring it back as long as none of its players was taken | Owner's rule: teams tell us, or the date decides | Only showing the team as short |
 | 71 | 2026-12-27 | Players of a team that is out become unsold at once: free for injury replacements, first request wins, and for the Mini Auction. They don't come into an auction that is still running | Owner's choice | Adding them to the main auction |
 | 72 | 2026-12-27 | Money alone for a player is a trade, all season. The seller still needs 18 players afterwards | Owner's rule change, also helps a team that is one short | Money trades only before the Mini Auction |
+| 73 | 2026-12-27 | No squad minimum in a trade. The 18 players are counted once, when the first IPL match starts; the trade form says when a team would be short | Owner's choice: a team with 14 needs four trades to get there | Refusing every trade that ends under 18 |
+| 74 | 2026-12-27 | Players can't be released, not even before the Mini Auction | Owner's choice, agreed with his co-admin: simpler | A release window with refunds |
+| 75 | 2026-12-27 | The Mini Auction is shown as coming soon, with a date an admin can set. Only unsold players will be in it | Owner's choice; the auction itself comes later | Building it now |
 
 ## Staying on free plans
 

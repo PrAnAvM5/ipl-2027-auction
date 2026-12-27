@@ -160,15 +160,15 @@ try {
   check((await host.must(B, "trades_view")).open === false, "trades are closed before the auction is finished");
   await host.must(B, "admin_finish_auction");
   check((await host.must(B, "trades_view")).open === true, "trades open once it is");
-  let deals = 0, tooSmall = 0;
+  let deals = 0;
   for (let i = 0; i < 12; i++) {
     const [a, b] = [bots[rand(10)], bots[rand(10)]]; if (a === b) continue;
     const one = (x: Bot) => psql("-c", `select player_id from ownerships where participant_id = '${x.id[B]}' and valid_to is null order by random() limit 1`).split("\n").filter(Boolean).map(Number);
     const o = await a.rpc(B, "trade_offer", { p_to: b.id[B], p_give: one(a), p_get: one(b) });
-    if (o.error) { if (o.error.message === "squad_short") tooSmall++; else if (!/overseas|players_both/.test(o.error.message)) { odd++; console.log(o.error.message); } continue; }
+    if (o.error) { if (!/overseas|one_side_empty/.test(o.error.message)) { odd++; console.log(o.error.message); } continue; }
     if (!(await b.rpc(B, "trade_answer", { p_id: o.data, p_accept: true })).error) deals++;
   }
-  say(`- ${deals} trades agreed, ${tooSmall} refused because a team would have fewer than 18`);
+  say(`- ${deals} trades agreed`);
   check(psql("-c", `select count(*) from ownerships where game_id = ${B} and acquired_via = 'trade' and extract(isodow from valid_from at time zone 'Asia/Kolkata') <> 1`) === "0", "every traded player counts from a Monday");
   const h = JSON.parse(psql("-c", "select health_check()"));
   check(h.purse_mismatches === 0 && h.squads_over_max === 0 && h.overseas_over_max === 0 && h.owned_in_sets === 0, "every purse adds up, no squad is too big, nobody with a team is in a set");

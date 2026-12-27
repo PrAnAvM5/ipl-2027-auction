@@ -149,24 +149,21 @@ it("everyone without a team is unsold once the auction is over, wherever it was 
   expect(await list()).toEqual({ sold: 1, unsold: 248 });
 });
 
-describe("18 players after a trade", () => {
+describe("a squad under 18", () => {
   const squad = async (t: Team, n: number, skip: number) => g.q(`insert into ownerships (player_id, participant_id, price_lakh, acquired_via)
     select id, $1, 0, 'auction' from players where not is_overseas order by id offset $2 limit $3 returning player_id`, [g.pid(t), skip, n]).then((r) => r.map((x) => x.player_id));
-  it("lets nobody end below it, also a team that is already below", async () => {
-    const [rcb, csk, gt] = [await squad("RCB", 17, 0), await squad("CSK", 25, 17), await squad("GT", 18, 42)];
-    const offer = (from: Team, to: Team, give: number[], get: number[]) => g.err(from, `select trade_offer($1, $2, $3)`, [g.pid(to), give, get]);
-    expect(await offer("RCB", "CSK", rcb.slice(0, 1), csk.slice(0, 1))).toBe("squad_short"); // still 17
-    expect(await offer("RCB", "CSK", rcb.slice(0, 1), csk.slice(0, 2))).toBeNull(); // 18
-    expect(await offer("RCB", "GT", rcb.slice(0, 1), gt.slice(0, 2))).toBe("squad_short"); // GT would have 17
-    expect(await offer("CSK", "RCB", csk.slice(0, 8), rcb.slice(0, 1))).toBeNull(); // 25 - 8 + 1 = 18
-    expect(await offer("CSK", "GT", csk.slice(0, 9), gt.slice(0, 1))).toBe("squad_short"); // 17
-  });
-  it("is checked again when the offer is accepted", async () => {
-    const [csk, gt, rr] = [await squad("CSK", 19, 0), await squad("GT", 18, 19), await squad("RR", 18, 37)];
-    const n = await g.as<number>("CSK", `select trade_offer($1, $2, $3)`, [g.pid("GT"), csk.slice(0, 2), gt.slice(0, 1)]);
-    const m = await g.as<number>("CSK", `select trade_offer($1, $2, $3)`, [g.pid("RR"), csk.slice(2, 4), rr.slice(0, 1)]);
-    await g.as("GT", `select trade_answer($1, true)`, [n]);
-    expect(await g.err("RR", `select trade_answer($1, true)`, [m])).toBe("squad_short");
+  it("may trade step by step: one for one, and money for one player at a time", async () => {
+    const [rcb, csk, gt, kkr] = [await squad("RCB", 14, 0), await squad("CSK", 19, 14), await squad("GT", 18, 33), await squad("KKR", 20, 51)];
+    const deal = async (to: Team, give: number[], get: number[], pay = 0) =>
+      g.as(to, `select trade_answer($1, true)`, [await g.as("RCB", `select trade_offer($1, $2, $3, $4)`, [g.pid(to), give, get, pay])]);
+    const size = async (t: Team) => (await g.q(`select count(*)::int n from ownerships where participant_id = $1 and valid_to is null`, [g.pid(t)]))[0].n;
+    await deal("CSK", rcb.slice(0, 1), csk.slice(0, 1)); // still 14
+    expect(await size("RCB")).toBe(14);
+    await deal("CSK", [], csk.slice(1, 2), 500);
+    await deal("GT", [], gt.slice(0, 1), 300); // GT has 17 now, and time to repair it
+    await deal("KKR", [], kkr.slice(0, 1), 200);
+    await deal("KKR", [], kkr.slice(1, 2), 100);
+    expect([await size("RCB"), await size("GT")]).toEqual([18, 17]);
   });
 });
 
