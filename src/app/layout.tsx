@@ -1,5 +1,10 @@
 import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
 import "./globals.css";
+
+/** Rubik, served by us so no other site sees who visits. The rupee sign lives in a file of its own. */
+const rubik = localFont({ src: "./fonts/rubik.woff2", weight: "300 900", variable: "--rubik", display: "swap" });
+const rupee = localFont({ src: "./fonts/rubik-rupee.woff2", weight: "300 900", variable: "--rupee", display: "swap", adjustFontFallback: false, declarations: [{ prop: "unicode-range", value: "U+20B9" }] });
 
 export const metadata: Metadata = {
   title: "IPL 2027 Auction",
@@ -7,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#000000",
+  themeColor: "#14163a",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -16,7 +21,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${rubik.variable} ${rupee.variable}`}>
       <body>{children}</body>
     </html>
   );

@@ -1,5 +1,6 @@
 "use client";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { Face } from "@/components/Sticker";
 import { crore } from "@/lib/money";
 import { currentSet, setSummary } from "@/lib/room/sets";
 import type { AuctionRoom, Lot, SetPlayer, SetsView } from "@/lib/room/types";
@@ -67,6 +68,7 @@ function Row({ p, next, lot, team }: { p: SetPlayer; next: boolean; lot: Lot | n
   const leader = up && lot?.player_id === p.id ? team(lot.leader_id) : null;
   return (
     <li data-now={up || undefined} data-next={next || undefined} data-off={p.status === "unsold" || undefined}>
+      <i className={styles.head2}><Face name={p.name} role={p.role} /></i>
       <span>
         <b>{p.name}</b>
         <small>{[p.role, p.is_overseas && "overseas", !p.is_capped && "uncapped"].filter(Boolean).join(", ")}</small>

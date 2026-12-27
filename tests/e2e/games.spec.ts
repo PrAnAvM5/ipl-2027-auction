@@ -97,7 +97,7 @@ test("a marquee auction with RTM on three phones, then the main room, then the r
   await host.getByRole("button", { name: "Confirm" }).click();
 
   await expect(buyer.getByTestId("rtm-wait")).toContainText(`${pant.ipl_team} can use RTM`);
-  await old.getByRole("button", { name: "Use RTM" }).click();
+  await old.getByRole("button", { name: "Take him back" }).click();
   await expect(old.getByTestId("rtm-wait")).toContainText("RCB may raise the price once");
   const final = buyer.getByLabel("Your final price in crore");
   await final.fill("1");

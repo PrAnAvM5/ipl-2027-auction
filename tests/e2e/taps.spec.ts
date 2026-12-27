@@ -53,7 +53,7 @@ test("at every moment there is a button for whoever has to act, and every page o
   await host.rpc("host_hammer");
   const freeze = () => db.patch("lots", `id=eq.${lot.id}`, { deadline: new Date(Date.now() + 600_000).toISOString() }); // time to look around
   await freeze();
-  await see("RTM offered", button(holder, "Use RTM"), button(holder, "Let him go"), button(admin, "Pause"));
+  await see("RTM offered", button(holder, "Take him back"), button(holder, "Let him go"), button(admin, "Pause"));
   await host.rpc("host_pause");
   await see("RTM paused", button(admin, "Resume"), button(admin, "Finish the auction"));
   await host.rpc("host_resume");

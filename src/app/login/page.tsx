@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { Copyright } from "@/components/Copyright";
-import { CricketBall } from "@/components/CricketBall";
+import { Heroes } from "@/components/Heroes";
 import { appEnv } from "@/lib/env";
 import { LEAGUE_TEAMS } from "@/lib/franchises";
 import { getUser } from "@/lib/me";
@@ -21,12 +21,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const showTest = testLoginEnabled(appEnv(), process.env.STAGING_TEST_PASSWORD);
 
   return (
-    <main className={styles.screen}>
-      <CricketBall />
-      <div className={styles.spacer} />
+    <main className={styles.screen} data-page="login">
+      <h1 className={styles.title}>IPL 2027<br />Auction</h1>
+      <Heroes />
       <section className={styles.intro}>
-        <p className={styles.kicker}>PRIVATE FANTASY LEAGUES</p>
-        <h1 className={styles.title}>IPL 2027<br />Auction</h1>
+        <p className={styles.kicker}>Private fantasy leagues</p>
         <p className={styles.lead}>
           Buy your squad in a live auction with friends, then score with every run and wicket of the IPL. The squad with the
           most Dream11 points after the final wins.

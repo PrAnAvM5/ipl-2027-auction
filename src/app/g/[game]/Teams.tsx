@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { franchise } from "@/lib/franchises";
+import { Badge, Slots, Sticker } from "@/components/Sticker";
 import { crore } from "@/lib/money";
 import type { RoomState, Squad } from "@/lib/room/types";
 import { supabaseBrowser } from "@/lib/supabase/browser";
@@ -10,40 +10,42 @@ import styles from "./room.module.css";
 const ROLES = ["Batter", "Wicketkeeper", "All-rounder", "Bowler"] as const;
 const PLURAL: Record<string, string> = { Batter: "Batters", Wicketkeeper: "Wicketkeepers", "All-rounder": "All-rounders", Bowler: "Bowlers" };
 
-/** Every team's purse and squad size, live. Tapping a team opens its players. */
-export function Teams({ state, myId, over, trading, onChat }: { state: RoomState; myId: string | null; over: boolean; trading: boolean; onChat: (id: string) => void }) {
+/** Every team's purse and squad size, live. Tapping a team opens its players; on the squad page your own are open already. */
+export function Teams({ state, myId, over, trading, album, onChat }: { state: RoomState; myId: string | null; over: boolean; trading: boolean; album?: boolean; onChat: (id: string) => void }) {
   const [open, setOpen] = useState<string | null>(null);
+  const [mineOpen, setMineOpen] = useState(!!album);
   const { limits } = state;
   const squads = [...state.squads].sort((a, b) => Number(b.participant_id === myId) - Number(a.participant_id === myId) || a.franchise_code.localeCompare(b.franchise_code));
   return (
-    <section className={styles.panel} aria-label="Teams">
+    <section className={album ? styles.album : styles.panel} aria-label="Teams">
       {!squads.length && <p className={styles.hint}>No teams yet. They show up here once someone joins or a squad is loaded.</p>}
       <ul className={styles.teams}>
         {squads.map((s) => {
-          const f = franchise(s.franchise_code);
-          const isOpen = open === s.participant_id;
+          const mine = s.participant_id === myId, out = state.out.includes(s.participant_id);
+          const isOpen = mine ? mineOpen : open === s.participant_id;
+          const missing = limits.min_squad - s.squad_count;
           return (
-            <li key={s.participant_id}>
-              <button type="button" className={styles.teamRow} aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : s.participant_id)}>
-                <i style={{ background: f?.colour }} aria-hidden="true" />
+            <li key={s.participant_id} data-mine={mine || undefined}>
+              <button type="button" className={styles.teamRow} aria-expanded={isOpen} onClick={() => (mine ? setMineOpen(!mineOpen) : setOpen(isOpen ? null : s.participant_id))}>
+                <Badge code={s.franchise_code} size={mine ? 48 : 42} />
                 <span className={styles.teamName}>
-                  <b>{s.franchise_code}{s.participant_id === myId ? " (you)" : ""}</b>
-                  {state.out.includes(s.participant_id) ? <small data-out="true">Out of the game</small> : over && s.squad_count < limits.min_squad ? <small data-out="true">{limits.min_squad - s.squad_count} short of {limits.min_squad}</small> : <small>{s.display_name}</small>}
+                  <b>{s.franchise_code}{mine ? " (you)" : ""}</b>
+                  {out ? <small data-out="true">Out of the game</small> : over && missing > 0 ? <small data-out="true">{missing} short of {limits.min_squad}</small> : <small>{s.display_name}</small>}
                 </span>
                 <span className={styles.teamCount}>
-                  {s.squad_count}/{limits.max_squad}, {s.overseas_count} OS
-                  <span className={styles.meter} aria-hidden="true"><span style={{ width: `${(s.squad_count / limits.max_squad) * 100}%` }} /></span>
+                  <strong>₹{crore(s.purse_lakh)}</strong>
+                  <small>{s.squad_count}/{limits.max_squad}, {s.overseas_count} OS</small>
                 </span>
-                <strong>₹{crore(s.purse_lakh)}</strong>
+                <Slots count={s.squad_count} overseas={s.overseas_count} max={limits.max_squad} />
               </button>
-              {isOpen && myId && !(state.out.includes(s.participant_id) && s.participant_id === myId) && (s.participant_id === myId ? trading : state.taken.includes(s.participant_id)) && (
+              {isOpen && !out && <SquadList squad={s} min={limits.min_squad} changeKey={`${state.trades}:${state.replacements}`} />}
+              {isOpen && myId && !(out && mine) && (mine ? trading : state.taken.includes(s.participant_id)) && (
                 <div className={styles.teamDo}>
-                  {s.participant_id === myId
+                  {mine
                     ? <a href="#trades/injury">Replace an injured player</a>
-                    : <><button type="button" onClick={() => onChat(s.participant_id)}>Chat with {s.franchise_code}</button>{trading && !state.out.includes(myId) && !state.out.includes(s.participant_id) && <a href={`#trades/${s.franchise_code}`}>Offer a trade</a>}</>}
+                    : <><button type="button" onClick={() => onChat(s.participant_id)}>Chat with {s.franchise_code}</button>{trading && !state.out.includes(myId) && !out && <a href={`#trades/${s.franchise_code}`}>Offer a trade</a>}</>}
                 </div>
               )}
-              {isOpen && !state.out.includes(s.participant_id) && <SquadList squad={s} min={limits.min_squad} changeKey={`${state.trades}:${state.replacements}`} />}
             </li>
           );
         })}
@@ -61,6 +63,7 @@ interface Owned {
   player_id: number;
   name: string;
   role: string;
+  ipl_team: string;
   is_overseas: boolean;
   price_lakh: number;
   acquired_via: string;
@@ -74,7 +77,7 @@ function SquadList({ squad, min, changeKey }: { squad: Squad; min: number; chang
     let current = true;
     void supabaseBrowser()
       .from("current_squads")
-      .select("player_id, name, role, is_overseas, price_lakh, acquired_via")
+      .select("player_id, name, role, ipl_team, is_overseas, price_lakh, acquired_via")
       .eq("participant_id", squad.participant_id)
       .order("price_lakh", { ascending: false })
       .then(({ data }: { data: unknown }) => {
@@ -97,16 +100,8 @@ function SquadList({ squad, min, changeKey }: { squad: Squad; min: number; chang
         return (
           <div key={role}>
             <h3>{PLURAL[role]} ({group.length})</h3>
-            <ul>
-              {group.map((p) => (
-                <li key={p.player_id}>
-                  <span>
-                    {p.name}
-                    <small>{[p.is_overseas && "Overseas", acquired(p.acquired_via)].filter(Boolean).join(", ")}</small>
-                  </span>
-                  <span>₹{crore(p.price_lakh)}</span>
-                </li>
-              ))}
+            <ul className={styles.four}>
+              {group.map((p) => <li key={p.player_id}><Sticker name={p.name} role={p.role} code={p.ipl_team} overseas={p.is_overseas} lines={[`₹${crore(p.price_lakh)}`, acquired(p.acquired_via)]} /></li>)}
             </ul>
           </div>
         );

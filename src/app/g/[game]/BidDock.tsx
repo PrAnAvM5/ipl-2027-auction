@@ -9,9 +9,12 @@ import styles from "./room.module.css";
 /** Ignore taps this soon after the price moved, so nobody bids an amount they hadn't seen yet. */
 const JUST_CHANGED_MS = 350;
 
-export function BidDock({ lot, options, applyResult, refresh }: {
+export function BidDock({ lot, options, own, onOwn, applyResult, refresh }: {
   lot: Lot;
   options: BidOptions;
+  /** The box for another amount is open. */
+  own: boolean;
+  onOwn: () => void;
   applyResult: (lot: Lot) => void;
   refresh: () => Promise<boolean>;
 }) {
@@ -54,11 +57,14 @@ export function BidDock({ lot, options, applyResult, refresh }: {
   return (
     <div className={styles.dock}>
       {error && <p className={styles.problem} role="alert">{error}</p>}
+      <div className={styles.bidRow}>
       <button type="button" className={styles.raise} onClick={bidQuick} disabled={busy} data-testid="quick-bid">
         <span>{lot.current_lakh === null ? "Open the bidding" : `Raise +${formatCr(options.min - lot.current_lakh).slice(1)}`}</span>
         <strong>{formatCr(options.min)}</strong>
       </button>
-      <form
+      <button type="button" className={styles.own} aria-expanded={own} onClick={onOwn}>Own amount</button>
+      </div>
+      {own && <form
         className={styles.custom}
         onSubmit={(e) => {
           e.preventDefault();
@@ -84,7 +90,7 @@ export function BidDock({ lot, options, applyResult, refresh }: {
         <button type="submit" disabled={busy} data-confirm={confirming !== null}>
           {confirming !== null ? `Confirm ${formatCr(confirming)}` : "Bid"}
         </button>
-      </form>
+      </form>}
     </div>
   );
 }

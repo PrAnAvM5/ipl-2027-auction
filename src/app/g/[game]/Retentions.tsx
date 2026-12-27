@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { Sticker } from "@/components/Sticker";
 import { formatCr, parseCrInput } from "@/lib/money";
 import type { ListedPlayer } from "@/lib/room/players";
 import type { Squad } from "@/lib/room/types";
@@ -32,12 +33,23 @@ export function Retentions({ code, teamId, rtm, busy, players, fixedPrices, onSa
   return (
     <div className={own.keep} role="group" aria-label={`${code} retentions`}>
       <h3>Retained players</h3>
-      {!!chosen.length && (
+      {fixedPrices && (
+        <ol className={own.stickers}>
+          {chosen.map(({ p }, i) => (
+            <li key={p.id}>
+              <Sticker name={p.name} role={p.role} code={p.ipl_team} overseas={p.is_overseas} tone="ink" lines={[p.is_capped ? "Capped" : "Uncapped"]} foot={formatCr(p.price_lakh !== null && !changed ? p.price_lakh : fixed[i])} />
+              <button type="button" className={own.small} aria-label={`Remove ${p.name}`} onClick={() => setPicks(picks.filter((x) => x.id !== p.id))}>Remove</button>
+            </li>
+          ))}
+          {Array.from({ length: 6 - chosen.length }, (_, i) => <li key={`free${i}`} data-free="true" aria-hidden="true">{chosen.length + i + 1}</li>)}
+        </ol>
+      )}
+      {!fixedPrices && !!chosen.length && (
         <ol className={own.picks}>
           {chosen.map(({ p, price }, i) => (
             <li key={p.id}>
               <span>{p.name}<small>{p.is_capped ? "Capped" : "Uncapped"}</small></span>
-              {fixedPrices ? <b>{formatCr(p.price_lakh !== null && !changed ? p.price_lakh : fixed[i])}</b> : <label><span aria-hidden="true">₹</span><input inputMode="decimal" value={price} placeholder={String(fixed[i] / 100)} aria-label={`Price for ${p.name} in crore`} onChange={(e) => { setProblem(null); setPicks(picks.map((x) => (x.id === p.id ? { ...x, price: e.target.value } : x))); }} /></label>}
+              <label><span aria-hidden="true">₹</span><input inputMode="decimal" value={price} placeholder={String(fixed[i] / 100)} aria-label={`Price for ${p.name} in crore`} onChange={(e) => { setProblem(null); setPicks(picks.map((x) => (x.id === p.id ? { ...x, price: e.target.value } : x))); }} /></label>
               <button type="button" className={own.small} aria-label={`Remove ${p.name}`} onClick={() => setPicks(picks.filter((x) => x.id !== p.id))}>Remove</button>
             </li>
           ))}
