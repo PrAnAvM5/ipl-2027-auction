@@ -140,6 +140,15 @@ later corrections arrive by themselves. Entering another season, such as 2026, i
 - GitHub switches off scheduled workflows in a public repo after 60 days without a commit. Check Actions in early March.
 - A player Cricsheet knows but the app doesn't is listed in the run and under the match (admins only), to be linked there.
 
+**Match night.** From March to June the same workflow runs every half hour from 6:40 PM to 2:40 AM in India, only for
+[CricketData](https://cricketdata.org) scorecards (secret `CRICKETDATA_KEY`). They are stored as provisional points: right for
+runs, wickets and fielding, without dot balls, and without the 4 points of someone who played but never batted, bowled or
+caught. `_import_provisional` never touches a match that has Cricsheet's points or that an admin marked. When a card is empty or
+doesn't add up, it is tried three times and then left to Cricsheet. Without the key nothing happens.
+
+Checked in December 2026 on six IPL 2026 matches: five were right except for one catch given to another fielder, and one
+had no scorecard at all.
+
 Match data: [Cricsheet](https://cricsheet.org), Open Data Commons Attribution License.
 
 ## Stress test

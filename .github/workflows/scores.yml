@@ -3,16 +3,20 @@ name: Scores
 # Fetches finished IPL matches from Cricsheet (free, usually a day or two after a match) and stores
 # everyone's Dream11 points. March to June only. Each run repeats all matches, so later corrections
 # at Cricsheet come through by themselves and a missed run doesn't matter.
+# On match nights it also fetches the scorecard from CricketData and stores it as provisional points, without dot balls.
+# Cricsheet's points always replace those, never the other way round.
 on:
   schedule:
     - cron: "41 1,5,9,13,17,21 * 3-6 *"
+    # Match nights, 6:40 PM to 2:40 AM in India: scorecards only.
+    - cron: "11,41 13-20 * 3-6 *"
   workflow_dispatch:
     inputs:
       season:
         description: "IPL season. Anything but 2027 is a practice run that stores nothing."
         default: "2027"
 
-concurrency: scores
+concurrency: scores-${{ github.event.schedule == '11,41 13-20 * 3-6 *' && 'cards' || 'cricsheet' }}
 
 permissions:
   contents: read
@@ -23,6 +27,7 @@ env:
 jobs:
   staging:
     name: Import scores (staging)
+    if: github.event.schedule != '11,41 13-20 * 3-6 *'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: staging
@@ -44,7 +49,7 @@ jobs:
     name: Import scores (live site)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    if: vars.PROD_APP_URL != '' && github.ref == 'refs/heads/main'
+    if: vars.PROD_APP_URL != '' && github.ref == 'refs/heads/main' && github.event.schedule != '11,41 13-20 * 3-6 *'
     permissions:
       contents: read
       id-token: write
@@ -59,3 +64,70 @@ jobs:
         run: |
           DRY=$([ "$SEASON" = "2027" ] || echo --dry-run)
           node --experimental-strip-types scripts/import_scores.ts "$SEASON" $DRY
+
+  cards:
+    name: Scorecards of match night
+    if: github.event.schedule == '11,41 13-20 * 3-6 *' || (github.event_name == 'workflow_dispatch' && inputs.season == '2027')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      # Kept between runs, so every scorecard is asked for once. A cache, because an artifact here can be downloaded by anyone.
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/cards
+          key: cards-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: cards-
+      - run: node --experimental-strip-types scripts/fetch_cards.ts "$RUNNER_TEMP/cards" 2027
+        env:
+          CRICKETDATA_KEY: ${{ secrets.CRICKETDATA_KEY }}
+      - uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/cards
+          key: cards-${{ github.run_id }}-${{ github.run_attempt }}
+
+  cards-staging:
+    name: Provisional scores (staging)
+    needs: cards
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: staging
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/cards
+          key: cards-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: cards-
+      - run: node --experimental-strip-types scripts/store_provisional.ts "$RUNNER_TEMP/cards"
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+
+  cards-production:
+    name: Provisional scores (live site)
+    needs: cards
+    if: vars.PROD_APP_URL != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/cards
+          key: cards-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: cards-
+      - run: node --experimental-strip-types scripts/store_provisional.ts "$RUNNER_TEMP/cards"
+        env:
+          SITE_URL: ${{ vars.PROD_APP_URL }}

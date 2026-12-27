@@ -12,6 +12,8 @@ export interface BoardRow {
 export interface Leaderboard {
   matches_done: number;
   last_day: string | null;
+  /** Matches whose points come from a scorecard and still miss dot balls. */
+  provisional: Pick<Match, "match_no" | "stage" | "home" | "away">[];
   rows: BoardRow[];
 }
 export interface TeamPlayer {
@@ -31,6 +33,7 @@ export interface Match {
   starts_at: string;
   venue: string | null;
   status: "scheduled" | "done" | "abandoned";
+  provisional: boolean;
   locked: boolean;
   unlinked: { id: string; name: string; team: string }[];
   cards: { participant_id: string; kind: "surge" | "kill"; target: string | null }[];
@@ -49,6 +52,15 @@ export interface MatchPlayer {
   calculated?: number | null;
   points?: number;
   breakdown?: Breakdown | null;
+}
+
+/** "Match 12, RCB v GT" */
+export const matchName = (m: Pick<Match, "match_no" | "stage" | "home" | "away">) => [m.stage ?? (m.match_no ? `Match ${m.match_no}` : null), `${m.home} v ${m.away}`].filter(Boolean).join(", ");
+/** "Provisional: Match 12, RCB v GT. Dot balls…", or null when every point is final. */
+export function provisionalLine(list: Leaderboard["provisional"] | undefined): string | null {
+  if (!list?.length) return null;
+  const names = list.length > 3 ? `the last ${list.length} matches` : list.map(matchName).join("; ");
+  return `Provisional score for ${names}. Dot balls are still to come, so bowlers will get more.`;
 }
 
 /** Position on the table; teams level on points share it. */
