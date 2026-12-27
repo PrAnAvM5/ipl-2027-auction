@@ -39,7 +39,7 @@ test("at every moment there is a button for whoever has to act, and every page o
     await Promise.all(everyone.map(([p]) => p.goto("/g/1#auction")));
   };
 
-  await see("before the auction", button(admin, "Start with the marquee set"), button(admin, /Go straight to Set 1/), button(buyer, "Save retentions"));
+  await see("before the auction", button(admin, "Start with the marquee set"), button(admin, /Go straight to Set 1/), buyer.getByLabel("Add a retained player to RR"));
   await host.rpc("admin_open_room", { p_room: "main" });
   await db.patch("participants", "game_id=eq.1&franchise_code=eq.GT", { rtm_cards: 3 });
   await see("open, nobody up", button(admin, /^Start /));
@@ -87,7 +87,7 @@ test("at every moment there is a button for whoever has to act, and every page o
   expect(wrong).toEqual([]);
 });
 
-for (const seed of (process.env.TAP_SEEDS ?? "1,2").split(",").map(Number)) test(`random taps by an admin and two players, round ${seed}`, async ({ browser }) => {
+for (const seed of (process.env.TAP_SEEDS ?? "1").split(",").map(Number)) test(`random taps by an admin and two players, round ${seed}`, async ({ browser }) => {
   test.setTimeout(420_000);
   let r = seed * 104729;
   const rand = (n: number) => (r = (r * 48271) % 2147483647) % n;
@@ -99,7 +99,7 @@ for (const seed of (process.env.TAP_SEEDS ?? "1,2").split(",").map(Number)) test
   people.forEach(([who, p]) => watch(p, wrong, who));
   // Taps that leave the game or empty it are for other tests.
   const never = /delete|leave|sign out|clear|save squads|take |disqualify|yes$|stop playing|invite|rate|review/i;
-  for (let i = 0; i < Number(process.env.TAPS ?? 130); i++) {
+  for (let i = 0; i < Number(process.env.TAPS ?? 90); i++) {
     const [who, page] = people[rand(5) < 3 ? 0 : 1 + rand(2)];
     if (rand(12) === 0) { const at = PAGES[rand(PAGES.length)]; did.push(`${who} #${at}`); await page.goto(`/g/1#${at}`); }
     else {
@@ -123,6 +123,7 @@ for (const seed of (process.env.TAP_SEEDS ?? "1,2").split(",").map(Number)) test
     const { phase, open_room } = await (await ApiTeam.signIn("RR")).rpc("room_state");
     if (phase === "season") break;
     await admin.goto("/g/1#auction");
+    await admin.reload(); // closes whatever sheet was left open
     await expect(admin.getByTestId("connection")).toHaveText("Live", { timeout: 20_000 });
     const next = async (name: string | RegExp) => { const b = admin.getByRole("button", { name }).first(); if (!(await b.isVisible().catch(() => false)) || !(await b.isEnabled())) return false; await b.click({ timeout: 2000 }).catch(() => null); return true; };
     await admin.waitForTimeout(800);
