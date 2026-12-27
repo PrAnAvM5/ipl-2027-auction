@@ -12,7 +12,6 @@ export interface Scorecard {
     inning: string;
     batting?: { batsman: { name: string }; "dismissal-text"?: string; r: number; b: number; "4s": number; "6s": number }[];
     bowling?: { bowler: { name: string }; o: number; m: number; r: number; w: number }[];
-    catching?: { catcher?: { name?: string }; catch?: number; cb?: number; stumped?: number; runout?: number }[];
   }[];
 }
 export interface ProvisionalMatch {
@@ -66,7 +65,7 @@ export function toProvisional(card: Scorecard, league: LeaguePlayer[]): { match:
   if (!card.matchEnded) return { problem: "not finished" };
   const innings = (card.scorecard ?? []).filter((i) => !/super/i.test(i.inning)), totals = (card.score ?? []).filter((s) => !/super/i.test(s.inning));
   if (innings.length !== 2 || totals.length !== 2) return { problem: `${innings.length} innings` }; // washed out: Cricsheet or an admin decides
-  const lines = new Map<string, Line>(), subs = new Set<string>();
+  const lines = new Map<string, Line>();
   const of = (name: string) => {
     const l = lines.get(name) ?? { id: "", name, runs: 0, balls: 0, fours: 0, sixes: 0, out: false, legal_balls: 0, conceded: 0, dots: 0, maidens: 0,
       wickets: 0, bowled_lbw: 0, catches: 0, stumpings: 0, direct_run_outs: 0, shared_run_outs: 0 };
@@ -82,31 +81,22 @@ export function toProvisional(card: Scorecard, league: LeaguePlayer[]): { match:
     if (batting.reduce((n, b) => n + b.r, 0) > total.r) return { problem: `runs don't add up in ${inn.inning}` };
     for (const b of batting) Object.assign(of(b.batsman.name), { runs: b.r, balls: b.b, fours: b["4s"], sixes: b["6s"], out: outs.includes(b) });
     for (const b of bowling) Object.assign(of(b.bowler.name), { legal_balls: ballsIn(b.o), conceded: b.r, maidens: b.m, wickets: b.w });
-    const runOuts = new Map<string, { direct: number; shared: number }>();
+    // Fielders come from the dismissal texts: the card's own list of catches leaves out some run-outs.
+    const known = (name: string) => [...lines.keys()].find((n) => plain(n) === plain(name)) ?? name;
     for (const b of outs) {
-      const text = b["dismissal-text"]!.trim();
-      for (const s of text.matchAll(/\(sub\)\s*([^/()]+?)(?= b |[/)]|$)/gi)) subs.add(plain(s[1]));
-      const by = text.match(/^(?:b|lbw b) (.+)$/i)?.[1];
-      const bowler = by && bowling.find((x) => plain(x.bowler.name) === plain(by));
-      if (bowler) of(bowler.bowler.name).bowled_lbw++;
-      const who = text.match(/^run out \((.+)\)$/i)?.[1].split("/").map((n) => n.replace(/\(sub\)/gi, "").trim()).filter(Boolean) ?? [];
-      for (const n of who.slice(-2)) {
-        const x = runOuts.get(plain(n)) ?? { direct: 0, shared: 0 };
-        runOuts.set(plain(n), who.length === 1 ? { ...x, direct: x.direct + 1 } : { ...x, shared: x.shared + 1 });
-      }
-    }
-    for (const c of inn.catching ?? []) {
-      const name = c.catcher?.name;
-      if (!name || (subs.has(plain(name)) && !lines.has(name))) continue; // a substitute fielder earns nothing
-      const l = of(name), direct = Math.min(runOuts.get(plain(name))?.direct ?? 0, c.runout ?? 0);
-      l.catches += (c.catch ?? 0) + (c.cb ?? 0);
-      l.stumpings += c.stumped ?? 0;
-      l.direct_run_outs += direct;
-      l.shared_run_outs += (c.runout ?? 0) - direct;
+      const text = b["dismissal-text"]!.trim(), sub = (n: string) => /\(sub\)|^sub\b/i.test(n); // a substitute fielder earns nothing
+      const caughtBowled = text.match(/^c (?:and|&) b (.+)$/i), caught = !caughtBowled && text.match(/^c (.+) b (.+)$/i), stumped = text.match(/^st (.+) b (.+)$/i), by = text.match(/^(?:lbw )?b (.+)$/i), ran = text.match(/^run out \((.+)\)$/i);
+      if (by) of(known(by[1])).bowled_lbw++;
+      if (caughtBowled) of(known(caughtBowled[1])).catches++;
+      if (caught && !sub(caught[1])) of(known(caught[1])).catches++;
+      if (stumped && !sub(stumped[1])) of(known(stumped[1])).stumpings++;
+      const who = ran ? ran[1].split("/").map((n) => n.trim()).filter(Boolean) : [];
+      for (const n of who.slice(-2)) if (!sub(n)) of(known(n))[who.length === 1 ? "direct_run_outs" : "shared_run_outs"]++;
     }
   }
   const { ids, unknown } = linkNames([...lines.keys()], league.filter((p) => teams.includes(p.ipl_team)));
   const start = new Date(`${card.dateTimeGMT.replace(/Z$/, "")}Z`);
+  if (start.getUTCHours() === 0) start.setUTCHours(14); // some cards have no time: 7:30 PM in India
   return {
     match: {
       date: new Date(start.getTime() + 5.5 * 3_600_000).toISOString().slice(0, 10), starts_at: start.toISOString(),
