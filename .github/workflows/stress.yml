@@ -45,7 +45,7 @@ jobs:
           SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
           DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           SITE_URL: ${{ vars.PROD_APP_URL }}
-          APP_URL: ${{ vars.STAGING_APP_URL }}
+          APP_URL: ${{ vars.STAGING_DOMAIN && format('https://{0}', vars.STAGING_DOMAIN) }}
 
   season:
     name: A real season

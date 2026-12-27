@@ -6,10 +6,10 @@ const first = JSON.parse(psql("-f", "scripts/stress/setup.sql").split("\n").at(-
 let phones: Phone[] = [];
 const list = (a: number[]) => show(a).replaceAll(" | ", ", ");
 try {
-  // Eight games: the two from the usual setup and six more, all with the same ten bots.
+  // Nine games: the two from the usual setup and seven more, all with the same ten bots.
   const more = psql("-c", `do $$ declare g int; c text; i int := 0; begin
       perform set_config('request.jwt.claim.sub', (select id::text from auth.users where email = 'csk@ipl2027.test'), true);
-      foreach c in array array['yellow','blue','violet','green','orange','yellow'] loop
+      foreach c in array array['yellow','blue','violet','green','orange','yellow','blue'] loop
         i := i + 1; g := owner_create_game('Load test ' || i, c);
         update participants p set user_id = u.id, display_name = 'Bot ' || p.franchise_code, is_admin = p.franchise_code = 'CSK'
         from auth.users u where p.game_id = g and u.email = lower(p.franchise_code) || '@bots.ipl2027.test';
@@ -20,7 +20,7 @@ try {
   const plain: number[] = []; for (let i = 0; i < 10; i++) plain.push((await host.rpc(games[0], "rulebook")).ms);
 
   // After the auction: messages, trades and injuries, measured until the other person can read it.
-  const g = more[5], [a, b] = [bots[1], bots[2]], free = psql("-c", "select id from players where not is_overseas order by id limit 60").split("\n").map(Number);
+  const g = more[6], [a, b] = [bots[1], bots[2]], free = psql("-c", "select id from players where not is_overseas order by id limit 60").split("\n").map(Number);
   await host.must(g, "host_start_lot"); await host.must(g, "host_hammer");
   await host.must(g, "admin_finish_auction");
   await host.must(g, "admin_load_squads", { p: { teams: Object.fromEntries([a, b].map((x, i) => [x.code, { players: free.slice(i * 18, i * 18 + 18).map((player_id) => ({ player_id, price_lakh: 50 })) }])) } });
