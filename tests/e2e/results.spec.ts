@@ -46,7 +46,7 @@ test("an admin pastes the auction result, fixes a mistake, saves, and everyone s
   }
   await page.goto("/g/1/admin");
   await other.getByRole("link", { name: /^Auction/ }).click(); // the finished auction, as a recap
-  const recap = other.getByRole("region", { name: "Auction" });
+  const recap = other.getByRole("region", { name: "Auction", exact: true });
   await expect(recap.getByRole("listitem").filter({ hasText: "Suryakumar Yadav" }).first()).toContainText("₹14.5 Cr");
   await recap.getByLabel("Team").selectOption({ label: "Chennai Super Kings" });
   await expect(recap).toContainText("Marquee set");

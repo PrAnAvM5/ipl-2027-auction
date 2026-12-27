@@ -10,6 +10,7 @@ const ERRORS: Record<string, string> = {
   lot_in_progress: "A player is up right now. Finish that sale first.",
   auction_already_started: "The first player is already up, so the sets can’t change any more. Clear the auction to start over.",
   auction_over: "This game’s auction has already been held.",
+  invalid_date: "Choose a day in the coming year.",
   invalid_sets: "Choose between 1 and 20 sets.",
   no_sets: "There are no players left for this part.",
   marquee_started: "The auction has started, so the marquee list can’t change.",

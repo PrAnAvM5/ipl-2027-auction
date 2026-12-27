@@ -132,10 +132,9 @@ describe("the first IPL match", () => {
 });
 
 describe("money for a player", () => {
-  it("is a trade: the buyer grows, the seller keeps at least 18", async () => {
-    await squads({ RCB: 17, GT: 19, KKR: 18 });
+  it("is a trade, and can be reversed", async () => {
+    await squads({ RCB: 17, GT: 19 });
     const [p] = await ids("GT"), [rcb, gt] = [await g.purse("RCB"), await g.purse("GT")];
-    expect(await g.err("RCB", `select trade_offer($1, '{}', $2, 800)`, [g.pid("KKR"), [(await ids("KKR"))[0]]])).toBe("squad_short"); // KKR would have 17
     const n = await g.as("RCB", `select trade_offer($1, '{}', $2, 800)`, [g.pid("GT"), [p]]);
     await g.as("GT", `select trade_answer($1, true)`, [n]);
     expect([(await ids("RCB")).length, (await ids("GT")).length]).toEqual([18, 18]);
@@ -148,4 +147,32 @@ describe("money for a player", () => {
     await g.as("RCB", `select trade_answer($1, true)`, [m]);
     expect(await ids("RCB")).toContain(p);
   });
+});
+
+describe("the Mini Auction", () => {
+  it("has a date only admins set, and shows how many are unsold", async () => {
+    const set = (t: Team, sql: string) => g.err(t, `select admin_set_mini(${sql})`);
+    await g.q(`update auction_state set open_room = null where game_id = 1`);
+    expect((await room("GT")).mini).toBeNull(); // the main auction comes first
+    await squads({ RR: 18, GT: 18 });
+    expect((await room("GT")).mini).toEqual({ at: null, unsold: 249 - 36 });
+    expect(await set("GT", `now() + interval '9 days'`)).toBe("admin_only");
+    expect(await set("SRH", `now() - interval '1 day'`)).toBe("invalid_date");
+    expect(await set("SRH", `'2027-05-02 20:00+05:30'`)).toBeNull();
+    expect(new Date((await room("GT")).mini.at).toISOString()).toBe("2027-05-02T14:30:00.000Z");
+    await out("CSK", "RR");
+    expect((await room("GT")).mini.unsold).toBe(249 - 18);
+    expect(await set("SRH", `null`)).toBeNull();
+    expect((await room("GT")).mini.at).toBeNull();
+  });
+});
+
+it("the rulebook says what the app does, in the first game and in new ones", async () => {
+  const id = await g.as<number>("CSK", `select owner_create_game('New', 'green')`);
+  for (const text of [await g.as<string>("CSK", `select rulebook()`, [], 1), await g.as<string>("CSK", `select rulebook()`, [], id)]) {
+    expect(text).toContain("players for players, or money for a player");
+    expect(text).toContain("when the first IPL match starts is out");
+    expect(text).toContain("Only unsold players are in it");
+    expect(text).not.toMatch(/release|Player-for-player/i);
+  }
 });

@@ -46,7 +46,7 @@ export interface Side {
 }
 
 /** Why this offer can't be sent, or null. The database checks the same things again. */
-export function tradeProblem(me: Side, them: Side, max = { min: 18, squad: 25, overseas: 8 }): string | null {
+export function tradeProblem(me: Side, them: Side, max = { squad: 25, overseas: 8 }): string | null {
   if (!me.out.length && !them.out.length) return "Pick at least one player.";
   for (const s of [me, them]) {
     if (s.money === null) return "Type the money in crore, like 2 or 0.5.";
@@ -55,8 +55,6 @@ export function tradeProblem(me: Side, them: Side, max = { min: 18, squad: 25, o
   if (me.money && them.money) return "Only one team can add money.";
   for (const s of [me, them]) if (!s.out.length && !s.money) return `${s.code} gives nothing yet. Add a player or money.`;
   for (const [s, o] of [[me, them], [them, me]]) {
-    const after = s.squad - s.out.length + o.out.length;
-    if (after < max.min) return `${s.code} would have ${after} player${after === 1 ? "" : "s"}. Every team needs at least ${max.min} after a trade.`;
     const over = (l: { is_overseas: boolean }[]) => l.filter((p) => p.is_overseas).length;
     if (o.out.length > s.out.length && s.squad - s.out.length + o.out.length > max.squad) return `${s.code} would have more than ${max.squad} players.`;
     if (over(o.out) > over(s.out) && s.overseas - over(s.out) + over(o.out) > max.overseas) return `${s.code} would have more than ${max.overseas} overseas players.`;
@@ -64,12 +62,17 @@ export function tradeProblem(me: Side, them: Side, max = { min: 18, squad: 25, o
   return null;
 }
 
+/** Allowed, but good to know before sending: teams that would still be, or end up, too small. */
+export function tooSmall(me: Side, them: Side, min: number): string | null {
+  const short = [[me, them], [them, me]].flatMap(([s, o]) => { const n = s.squad - s.out.length + o.out.length; return n < min ? [`${s.code} would have ${n} player${n === 1 ? "" : "s"}`] : []; });
+  return short.length ? `${short.join(" and ")}. A team needs ${min} when the first IPL match starts.` : null;
+}
+
 const ERRORS: Record<string, string> = {
   trades_closed: "Trades are closed while an auction is on.",
   nobody_there: "Nobody runs that team yet, so there’s no one to answer.",
   not_enough_money: "Not enough money left for this.",
   player_moved_on: "This player isn’t with that team any more.",
-  squad_short: "This team would have fewer than 18 players.",
   squad_full: "This team would have more than 25 players.",
   too_many_overseas: "This team would have more than 8 overseas players.",
   one_side_empty: "Both teams have to give something, a player or money.",

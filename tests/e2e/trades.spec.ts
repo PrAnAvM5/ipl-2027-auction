@@ -186,15 +186,30 @@ test("match scores can't be sent to the site by anyone but the scores job", asyn
   }
 });
 
-test("a trade that leaves a team with fewer than 18 players is stopped", async ({ browser }) => {
+test("a trade that leaves a team with fewer than 18 players says so, and goes through; the Mini Auction gets a date", async ({ browser }) => {
   await squads();
   await serviceRest()!.patch("game_settings", "game_id=eq.1", { min_squad: 18 });
   const rr = await openRoom(browser, "RR");
   await rr.goto("/g/1#trades/GT");
   await rr.getByLabel("Add a player you give").selectOption({ label: "Virat Kohli" });
   await rr.getByLabel("Add a player from GT").selectOption({ label: "Rajat Patidar" });
+  await expect(rr.getByText("RR would have 2 players and GT would have 1 player. A team needs 18 when the first IPL match starts.")).toBeVisible();
   await rr.getByRole("button", { name: "Send the offer" }).click();
-  await expect(rr.locator("p[role=alert]")).toContainText("Every team needs at least 18 after a trade.");
+  await expect(rr.getByRole("region", { name: "Your offers" })).toContainText("Waiting for GT");
+
+  await rr.goto("/g/1#auction");
+  const mini = rr.getByRole("region", { name: "Mini Auction" });
+  await expect(mini).toContainText("Coming soon");
+  await expect(mini.getByRole("button")).toHaveCount(0);
+  const admin = await openRoom(browser, "CSK");
+  await admin.goto("/g/1#auction");
+  await admin.getByRole("button", { name: "Set the date" }).click();
+  const year = new Date().getFullYear(), next = `${year + (new Date().getMonth() > 9 ? 1 : 0)}-${new Date().getMonth() > 9 ? "05" : "12"}-02`;
+  await admin.getByLabel("Date and time in India").fill(`${next}T20:00`);
+  await admin.getByRole("button", { name: "Save the date" }).click();
+  await expect(mini).toContainText("8:00 PM, India time", { timeout: 5000 });
+  await admin.getByRole("button", { name: "Remove the date" }).click();
+  await expect(mini).toContainText("About halfway through the IPL", { timeout: 5000 });
 });
 
 test("money alone buys a player, and a disqualified team's players are free at once", async ({ browser }) => {

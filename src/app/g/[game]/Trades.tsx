@@ -3,7 +3,7 @@ import { useState } from "react";
 import { parseCrInput } from "@/lib/money";
 import { filterPlayers, type ListedPlayer } from "@/lib/room/players";
 import type { RoomState } from "@/lib/room/types";
-import { explainTrade, gives, type Replacement, type Side, type Trade, tradeProblem, type TradesView } from "@/lib/season/trades";
+import { explainTrade, gives, type Replacement, type Side, type Trade, tooSmall, tradeProblem, type TradesView } from "@/lib/season/trades";
 import { useRpc } from "@/lib/season/useRpc";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { fullTime } from "@/lib/when";
@@ -252,10 +252,12 @@ function NewTrade({ start, state, myId, busy, onSend }: { start: string; state: 
   const summary = (id: string, typed: string) => [...out(id).map((p) => p.name), ...(lakh(typed) ? [`₹${lakh(typed)! / 100} Cr`] : [])].join(" + ") || "nothing yet";
   const send = () => {
     if (!them) return setProblem("Choose a team first.");
-    const p = tradeProblem(side(me, money.me), side(them, money.them), { min: state.limits.min_squad, squad: state.limits.max_squad, overseas: state.limits.max_overseas });
+    const p = tradeProblem(side(me, money.me), side(them, money.them), { squad: state.limits.max_squad, overseas: state.limits.max_overseas });
     if (p) return setProblem(p);
     onSend({ p_to: other, p_give: out(myId).map((x) => x.id), p_get: out(other).map((x) => x.id), p_give_lakh: lakh(money.me), p_get_lakh: lakh(money.them) }, them.franchise_code);
   };
+  // Only until the first match: after that nobody goes out for it.
+  const small = them && picked.length > 0 && !(state.first_match && Date.parse(state.first_match) <= state.server_now) ? tooSmall(side(me, money.me), side(them, money.them), state.limits.min_squad) : null;
   const half = (s: typeof me, which: "me" | "them") => (
     <fieldset className={styles.half}>
       <legend>{which === "me" ? "You give" : `You get from ${s.franchise_code}`}</legend>
@@ -279,7 +281,7 @@ function NewTrade({ start, state, myId, busy, onSend }: { start: string; state: 
   );
   return (
     <form className={styles.form} aria-label="New trade" onSubmit={(e) => { e.preventDefault(); send(); }}>
-      <p>Players for players, or money for a player. Both teams must agree. The old teams keep the points up to Sunday, and the new ones score from Monday. Every team needs at least {state.limits.min_squad} players afterwards.</p>
+      <p>Players for players, or money for a player. Both teams must agree. The old teams keep the points up to Sunday, and the new ones score from Monday.</p>
       <label>Trade with
         <select value={other} onChange={(e) => { clear(); setPicked(picked.filter((x) => out(myId).some((p) => p.id === x))); setMoney({ ...money, them: "" }); setOther(e.target.value); }}>
           <option value="">Choose a team</option>
@@ -291,6 +293,7 @@ function NewTrade({ start, state, myId, busy, onSend }: { start: string; state: 
           {half(me, "me")}
           {half(them, "them")}
           <p className={styles.sum}>You give <b>{summary(myId, money.me)}</b> and get <b>{summary(other, money.them)}</b>.</p>
+          {small && <p>{small}</p>}
         </>
       )}
       {problem && <p className={styles.note} data-ok={false} role="alert">{problem}</p>}
