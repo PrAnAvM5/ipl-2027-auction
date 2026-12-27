@@ -426,8 +426,8 @@ describe("realtime and chat", () => {
   });
 
   it("rejects empty or very long chat messages", async () => {
-    expect(await g.err("GT", `select send_chat('   ')`)).toMatch(/check constraint/);
-    expect(await g.err("GT", `select send_chat($1)`, ["x".repeat(501)])).toMatch(/check constraint/);
+    expect(await g.err("GT", `select send_chat('   ')`)).toMatch(/invalid_message/);
+    expect(await g.err("GT", `select send_chat($1)`, ["x".repeat(501)])).toMatch(/invalid_message/);
   });
 });
 

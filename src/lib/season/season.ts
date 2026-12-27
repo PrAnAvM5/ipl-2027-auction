@@ -71,6 +71,7 @@ const ERRORS: Record<string, string> = {
   none_left: "You have none left.",
   already_declared: "You’ve already used a Power Surge on this match.",
   already_targeted: "Another team got to that player first. Pick someone else.",
+  team_out: "Your team is out of the game.",
   own_player: "You can’t use it on your own player.",
   not_in_this_match: "He isn’t in this match.",
   nobody_owns_him: "Nobody owns him.",

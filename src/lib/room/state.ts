@@ -1,22 +1,22 @@
-import type { Lot, RoomState, Squad } from "./types.ts";
+import type { Bid, Lot, RoomState, Squad } from "./types.ts";
 
 export const OPEN_STATUSES = ["live", "paused", "rtm_offer", "rtm_raise", "rtm_decide"];
 
+/** What the server says about a lot: the row itself, its last bids, and what Undo would take back. */
+export type LotMessage = Lot & { server_now?: number; bids?: Bid[]; undo?: RoomState["undo"] };
+
 /**
- * Applies a live 'lot' message straight away, so a new price shows without waiting for the
- * follow-up room_state() call. Messages about another lot, or older than what is on screen,
- * are ignored; the follow-up call brings those up to date.
+ * Applies a live 'lot' message straight away. Messages about another lot, or older than what is on screen, are
+ * ignored; the room is read again for those.
  */
-export function applyLot(state: RoomState, msg: Lot & { server_now?: number }): RoomState {
-  if (!state.lot || msg.id !== state.lot.id || msg.version <= state.lot.version) return state;
-  const isNewBid =
-    msg.status === "live" && msg.leader_id !== null && msg.current_lakh !== null &&
-    msg.current_lakh > (state.lot.current_lakh ?? 0);
-  const bids = isNewBid
-    ? [{ id: (state.bids[0]?.id ?? 0) + 1, participant_id: msg.leader_id!, amount_lakh: msg.current_lakh! }, ...state.bids].slice(0, 4)
-    : state.bids;
-  return { ...state, lot: { ...state.lot, ...msg }, bids };
+export function applyLot(state: RoomState, { bids, undo, ...lot }: LotMessage): RoomState {
+  if (!state.lot || lot.id !== state.lot.id || lot.version <= state.lot.version) return state;
+  return { ...state, lot: { ...state.lot, ...lot }, bids: bids ?? state.bids, undo: undo === undefined ? state.undo : undo };
 }
+
+/** A bid changes nothing but what its message holds. Everything else, like a sale, needs the whole room again. */
+export const isPlainBid = (shown: Lot | null, msg: LotMessage): boolean =>
+  !!msg.bids && shown?.id === msg.id && shown.status === "live" && msg.status === "live";
 
 /** True if a room_state() answer was read before a live message we have already shown. */
 export function isBehind(answer: RoomState, shown: RoomState): boolean {
@@ -48,4 +48,10 @@ export function textOn(hex: string): "#000" | "#fff" {
   });
   const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
   return 1.05 / (lum + 0.05) >= (lum + 0.05) / 0.05 ? "#fff" : "#000";
+}
+
+/** When this phone asks the server to close a lot whose time is up. One team at a time, so one question is usually enough. */
+export function closingDelay(state: RoomState, myId: string | null, random: number): number {
+  const place = state.squads.findIndex((s) => s.participant_id === myId);
+  return 50 + (place < 0 ? 1500 : place * 150) + random * 100;
 }

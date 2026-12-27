@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import type { ChatMessage } from "./chat";
 import { ServerClock } from "./clock";
-import { applyLot, applySquad, isBehind, remainingMs, secondsLeft } from "./state";
+import { applyLot, applySquad, closingDelay, isBehind, isPlainBid, type LotMessage, remainingMs, secondsLeft } from "./state";
 import type { Lot, RoomState, Squad } from "./types";
 
 export type ChatListener = (m: Omit<ChatMessage, "key">) => void;
@@ -65,9 +65,10 @@ export function useRoom(initial: RoomState, gameId: number, myId: string | null)
 
     const channel = supabase
       .channel(`auction:${gameId}`, { config: { private: true } })
-      .on("broadcast", { event: "lot" }, ({ payload }: { payload: Lot }) => {
+      .on("broadcast", { event: "lot" }, ({ payload }: { payload: LotMessage }) => {
+        const whole = isPlainBid(latest.current.lot, payload);
         update(applyLot(latest.current, payload));
-        refreshSoon();
+        if (!whole) refreshSoon();
       })
       .on("broadcast", { event: "room" }, refreshSoon)
       .on("broadcast", { event: "chat" }, ({ payload }: { payload: ChatMessage }) => chat.current.forEach((fn) => fn(payload)))
@@ -116,18 +117,18 @@ export function useRoom(initial: RoomState, gameId: number, myId: string | null)
   // once, and only if time is really up. The random delay spreads the requests out.
   useEffect(() => {
     let askedAt = 0;
-    const jitter = 50 + Math.random() * 250;
+    const random = Math.random();
     const t = setInterval(() => {
       const lot = latest.current.lot;
       const ms = remainingMs(lot, clock.current.now(Date.now()));
       setSeconds(secondsLeft(ms));
-      if (lot && lot.status !== "paused" && ms !== null && ms < -jitter && Date.now() - askedAt > 1500) {
+      if (lot && lot.status !== "paused" && ms !== null && ms < -closingDelay(latest.current, myId, random) && Date.now() - askedAt > 1500) {
         askedAt = Date.now();
         void supabaseBrowser().rpc("tick", { p_lot_id: lot.id }).then(refresh);
       }
     }, 200);
     return () => clearInterval(t);
-  }, [refresh]);
+  }, [refresh, myId]);
 
   return { state, connection, seconds, ring, refresh, applyResult, listenToChat };
 }
