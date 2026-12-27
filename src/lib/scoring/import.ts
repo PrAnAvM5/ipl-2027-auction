@@ -18,7 +18,7 @@ export interface ImportMatch {
   unlinked: { id: string; name: string; team: string }[];
 }
 
-const TEAM: Record<string, string> = {
+export const TEAM: Record<string, string> = {
   "Chennai Super Kings": "CSK", "Delhi Capitals": "DC", "Gujarat Titans": "GT", "Kolkata Knight Riders": "KKR",
   "Lucknow Super Giants": "LSG", "Mumbai Indians": "MI", "Punjab Kings": "PBKS", "Rajasthan Royals": "RR",
   "Royal Challengers Bengaluru": "RCB", "Sunrisers Hyderabad": "SRH",

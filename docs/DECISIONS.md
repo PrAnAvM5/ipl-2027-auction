@@ -96,6 +96,8 @@ Short records of choices that shape the project. Newest last.
 | 90 | 2026-12-28 | A match can belong to one practice game (`matches.game_id`), which then sees only its own matches | Try out the season pages without touching the real games | Fake scores for all games |
 | 91 | 2026-12-28 | Sounds are recordings made by `scripts/sounds/make.py` | Fuller sound than tones made on the phone, no licence needed | Stock music |
 | 92 | 2026-12-28 | Figures on stickers: latest IPL season, else the latest other T20 league, from Cricsheet, stored in the app | No lookups while bidding | Asking a paid service |
+| 93 | 2026-12-28 | Scoring stays as it is after a check against Dream11's IPL 2026 season page. That page is worked out from Cricsheet too, with shortcuts of its own: no dots for byes and leg byes, strike-rate points for bowlers, a substitute's catch counts, and a rate of exactly 7, 11 or 12 (economy) or 70, 150 or 170 (strike) falls in the next band. With those shortcuts we get 40 of its 40 players exactly; Dream11's official rules say otherwise on each of them | Owner's rule: Dream11's official points | Copying the page's shortcuts |
+| 94 | 2026-12-28 | Provisional points on match night from CricketData's scorecard, which has no dot balls. Order: Dream11's figure entered by an admin, then Cricsheet, then provisional; the database enforces it | Owner's wish to see points the same day. Free: 100 requests a day, 1 for the list and 10 a scorecard, asked for once for both sites | Guessing the dot balls (off by 2 a match on average); reading ESPNcricinfo or the IPL site without permission |
 
 ## Staying on free plans
 
