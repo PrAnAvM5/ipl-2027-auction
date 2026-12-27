@@ -36,7 +36,30 @@ export function Settings({ initial, rulebook, players }: { initial: AdminGame; r
         <button type="button" disabled={busy || rules === rulebook} onClick={() => run("admin_save_rulebook", { p_text: rules }, "Rulebook saved.")}>Save the rulebook</button>
         <Twice busy={busy} label="Go back to the standard rulebook" onSure={async () => { if (await run("admin_save_rulebook", { p_text: "" })) window.location.reload(); }} />
       </Section>
+      {g.is_owner && <DeleteGame g={g} run={run} busy={busy} />}
     </main>
+  );
+}
+
+/** For good, so it asks for the name. */
+function DeleteGame({ g, run, busy }: { g: AdminGame; run: Run; busy: boolean }) {
+  const [text, setText] = useState("");
+  const [open, setOpen] = useState(false);
+  if (!open) return <Section title="Delete this game"><button type="button" className={own.small} onClick={() => setOpen(true)}>Delete {g.name}</button></Section>;
+  return (
+    <Section title="Delete this game">
+      <form onSubmit={async (e) => {
+        e.preventDefault();
+        if (await run("owner_delete_game", { p_game: g.id, p_name: text })) window.location.replace("/");
+      }}>
+        <p>Every squad, trade, chat and point of {g.name} goes for everyone in it, and it can’t be undone. Your other games stay.</p>
+        <label className={own.field}>Type {g.name} to confirm<input value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" /></label>
+        <div className={own.row}>
+          <button type="submit" data-armed="true" disabled={busy || text.trim().toLowerCase() !== g.name.trim().toLowerCase()}>Delete for good</button>
+          <button type="button" className={own.small} onClick={() => setOpen(false)}>Keep it</button>
+        </div>
+      </form>
+    </Section>
   );
 }
 

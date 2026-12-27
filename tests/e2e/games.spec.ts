@@ -169,6 +169,39 @@ test("retentions from an AI's answer, then changed by hand", async ({ browser })
   await expect(keep).toContainText("1 retained for ₹18 Cr, 5 RTM cards.");
 });
 
+test("in a new game everyone keeps their own players, and its owner can delete it by name", async ({ browser }) => {
+  const page = await newPhone(browser);
+  await signInAs(page, "CSK");
+  await page.goto("/");
+  await page.getByRole("button", { name: "Create a game" }).click();
+  await page.getByLabel("Name").fill("Practice");
+  await page.getByRole("button", { name: "Create", exact: true }).click();
+  await expect(page).toHaveURL(/\/g\/\d+\/admin$/);
+  const home = page.url().replace("/admin", "");
+  await page.goto(home);
+  await page.getByRole("combobox", { name: "Your team" }).selectOption({ label: "Chennai Super Kings" });
+  await page.getByRole("button", { name: "Play as this team" }).click();
+  const own = page.getByRole("region", { name: "Your retentions" });
+  await own.getByLabel("Add a retained player to CSK").selectOption({ label: "Sanju Samson" });
+  await own.getByLabel("Add a retained player to CSK").selectOption({ label: "Shivam Dube" });
+  await expect(own.getByRole("textbox")).toHaveCount(0); // the prices are fixed
+  await own.getByRole("button", { name: "Save retentions" }).click();
+  await expect(own.getByRole("status")).toHaveText("Your retentions are saved.");
+  await expect(own).toContainText("2 retained for ₹32 Cr, 4 RTM cards.");
+
+  await page.goto(`${home}/admin/settings`);
+  await page.getByRole("button", { name: "Delete Practice" }).click();
+  const sure = page.getByRole("button", { name: "Delete for good" });
+  await page.getByLabel("Type Practice to confirm").fill("Prac");
+  await expect(sure).toBeDisabled();
+  await page.getByLabel("Type Practice to confirm").fill("practice");
+  await sure.click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("button", { name: "Create a game" })).toBeVisible();
+  await expect(page.getByText("Practice")).toHaveCount(0);
+  expect(await serviceRest()!.get("games", "name=eq.Practice&select=id")).toEqual([]);
+});
+
 test("an admin without a team can chat, and picks a team to bid", async ({ browser }) => {
   const page = await newPhone(browser);
   const errors = watchErrors(page);

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { Game } from "./harness";
+import { Game, type Team } from "./harness";
 
 let g: Game;
 beforeEach(async () => {
@@ -167,5 +167,27 @@ describe("Supabase API compatibility", () => {
         .map((x: string) => `${f.proname}: ${x}`),
     );
     expect(bad).toEqual([]);
+  });
+});
+
+describe("everyone keeps their own players", () => {
+  const of = async (t: string, n: number, capped = true) => (await g.q(`select id from players where ipl_team = $1 and is_capped = $2 order by id limit $3`, [t, capped, n])).map((r) => r.id as number);
+  const keep = (t: Team, ids: number[]) => g.err(t, `select keep_players($1)`, [ids]);
+  it("at the fixed prices, until the first player is up, and never another team's", async () => {
+    await g.q(`update auction_state set open_room = null where game_id = 1`);
+    const rr = await of("RR", 2), gt = await of("GT", 1);
+    expect(await keep("RR", rr)).toBeNull();
+    expect(await g.purse("RR")).toBe(12000 - 1800 - 1400);
+    expect(await keep("RR", [...rr].reverse())).toBeNull(); // changed his mind
+    expect(await keep("RR", gt)).toBe("not_from_own_franchise");
+    expect(await keep("RR", [...await of("RR", 7), ...await of("RR", 7, false)])).toBe("too_many_retentions");
+    expect(await g.err("RR", `select admin_record_retentions($1, $2)`, [g.pid("GT"), gt])).toBe("admin_only");
+    expect((await g.q(`select participant_id from ownerships where valid_to is null`)).map((r) => r.participant_id)).toEqual([g.pid("RR"), g.pid("RR")]);
+    await g.as("CSK", `select admin_make_sets(3)`);
+    await g.as("CSK", `select admin_open_room('main')`);
+    await g.as("CSK", `select host_start_lot()`);
+    expect(await keep("RR", [])).toMatch(/lot_in_progress|retentions_locked/);
+    await g.as("CSK", `select host_hammer()`);
+    expect(await keep("RR", [])).toBe("retentions_locked");
   });
 });

@@ -1,10 +1,9 @@
 "use client";
 import { type ReactNode, useState } from "react";
-import { formatCr, parseCrInput } from "@/lib/money";
 import type { ListedPlayer } from "@/lib/room/players";
-import { retentionPrices } from "@/lib/squads";
+import { Retentions } from "../Retentions";
 import { Twice } from "./Twice";
-import type { AdminGame, AdminTeam } from "./types";
+import type { AdminGame } from "./types";
 import { type Run, useAdminGame } from "./useAdmin";
 import styles from "./admin.module.css";
 import own from "./manage.module.css";
@@ -121,7 +120,7 @@ function Teams({ g, run, busy, players }: Part & { players: ListedPlayer[] }) {
             <button type="button" className={own.small} aria-expanded={open === t.participant_id} aria-label={`Change ${t.code}`} onClick={() => setOpen(open === t.participant_id ? null : t.participant_id)}>{open === t.participant_id ? "Close" : "Change"}</button>
             {open === t.participant_id && (
               <div>
-                {t.out ? <p>{t.code} is out. Its players are unsold.</p> : g.phase === "setup" ? <Retentions key={players.filter((p) => p.owner_id === t.participant_id && p.via === "retained").map((p) => `${p.id}:${p.price_lakh}`).join()} t={t} run={run} busy={busy} players={players} /> : <p>The auction has started, so {t.code}’s retentions are settled.</p>}
+                {t.out ? <p>{t.code} is out. Its players are unsold.</p> : g.phase === "setup" ? <Retentions key={players.filter((p) => p.owner_id === t.participant_id && p.via === "retained").map((p) => `${p.id}:${p.price_lakh}`).join()} code={t.code} teamId={t.participant_id} rtm={t.rtm_cards} busy={busy} players={players} onSave={(ids, prices) => void run("admin_record_retentions", { p_participant: t.participant_id, p_players: ids, p_prices: prices }, `${t.code}’s retentions are saved.`)} /> : <p>The auction has started, so {t.code}’s retentions are settled.</p>}
                 {g.is_owner && t.taken && <Twice busy={busy} label={t.is_admin ? "Stop being admin" : "Make admin"} onSure={() => run("owner_set_admin", { p_participant: t.participant_id, p_admin: !t.is_admin })} />}
                 {!t.out && (t.taken || t.players > 0) && <Twice busy={busy} label={`Disqualify ${t.code}`} sure="Tap again: all its players become unsold" onSure={() => run("admin_disqualify", { p_participant: t.participant_id }, `${t.code} is out. Its players are unsold now.`)} />}
                 {t.out && <Twice busy={busy} label={`Bring ${t.code} back`} onSure={() => run("admin_undo_disqualify", { p_participant: t.participant_id }, `${t.code} is back with its players.`)} />}
@@ -132,51 +131,5 @@ function Teams({ g, run, busy, players }: Part & { players: ListedPlayer[] }) {
         ))}
       </ul>
     </Section>
-  );
-}
-
-/** One team's retentions, changeable at any time. The order sets the price, unless you type another one. */
-function Retentions({ t, run, busy, players }: { t: AdminTeam; run: Run; busy: boolean; players: ListedPlayer[] }) {
-  const saved = players.filter((p) => p.owner_id === t.participant_id && p.via === "retained").sort((a, b) => (b.price_lakh ?? 0) - (a.price_lakh ?? 0));
-  const start = () => {
-    const fixed = retentionPrices(saved);
-    return saved.map((p, i) => ({ id: p.id, price: p.price_lakh === fixed[i] ? "" : String((p.price_lakh ?? 0) / 100) }));
-  };
-  const [picks, setPicks] = useState(start);
-  const [problem, setProblem] = useState<string | null>(null);
-  const pool = players.filter((p) => p.ipl_team === t.code && (!p.owner_id || saved.includes(p)));
-  const chosen = picks.flatMap((x) => { const p = pool.find((y) => y.id === x.id); return p ? [{ p, price: x.price }] : []; });
-  const fixed = retentionPrices(chosen.map((x) => x.p));
-  const changed = JSON.stringify(picks) !== JSON.stringify(start());
-  const save = () => {
-    const prices = chosen.map((x) => (x.price.trim() ? parseCrInput(x.price) : null));
-    const wrong = chosen.find((x, i) => x.price.trim() && prices[i] === null);
-    if (wrong) return setProblem(`${wrong.p.name}: type a price in crore, like 14.3.`);
-    void run("admin_record_retentions", { p_participant: t.participant_id, p_players: chosen.map((x) => x.p.id), p_prices: prices }, `${t.code}’s retentions are saved.`);
-  };
-  return (
-    <div className={own.keep} role="group" aria-label={`${t.code} retentions`}>
-      <h3>Retained players</h3>
-      {!!chosen.length && (
-        <ol className={own.picks}>
-          {chosen.map(({ p, price }, i) => (
-            <li key={p.id}>
-              <span>{p.name}<small>{p.is_capped ? "Capped" : "Uncapped"}</small></span>
-              <label><span aria-hidden="true">₹</span><input inputMode="decimal" value={price} placeholder={String(fixed[i] / 100)} aria-label={`Price for ${p.name} in crore`} onChange={(e) => { setProblem(null); setPicks(picks.map((x) => (x.id === p.id ? { ...x, price: e.target.value } : x))); }} /></label>
-              <button type="button" className={own.small} aria-label={`Remove ${p.name}`} onClick={() => setPicks(picks.filter((x) => x.id !== p.id))}>Remove</button>
-            </li>
-          ))}
-        </ol>
-      )}
-      {picks.length < 6 && (
-        <select value="" onChange={(e) => setPicks([...picks, { id: Number(e.target.value), price: "" }])} aria-label={`Add a retained player to ${t.code}`}>
-          <option value="">{picks.length ? "Add another player" : "Add a player"}</option>
-          {pool.filter((p) => !picks.some((x) => x.id === p.id)).map((p) => <option key={p.id} value={p.id}>{p.name}{p.is_capped ? "" : " (uncapped)"}</option>)}
-        </select>
-      )}
-      {problem && <p className={styles.error} role="alert">{problem}</p>}
-      {changed && <button type="button" className={own.yes} disabled={busy} onClick={save}>Save retentions</button>}
-      {!changed && !!chosen.length && <p>{chosen.length} retained for {formatCr(saved.reduce((n, p) => n + (p.price_lakh ?? 0), 0))}, {t.rtm_cards} RTM card{t.rtm_cards === 1 ? "" : "s"}.</p>}
-    </div>
   );
 }

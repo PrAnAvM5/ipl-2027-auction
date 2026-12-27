@@ -78,7 +78,10 @@ Short records of choices that shape the project. Newest last.
 | 72 | 2026-12-27 | Money alone for a player is a trade, all season. The seller still needs 18 players afterwards | Owner's rule change, also helps a team that is one short | Money trades only before the Mini Auction |
 | 73 | 2026-12-27 | No squad minimum in a trade. The 18 players are counted once, when the first IPL match starts; the trade form says when a team would be short | Owner's choice: a team with 14 needs four trades to get there | Refusing every trade that ends under 18 |
 | 74 | 2026-12-27 | Players can't be released, not even before the Mini Auction | Owner's choice, agreed with his co-admin: simpler | A release window with refunds |
-| 75 | 2026-12-27 | The Mini Auction is shown as coming soon, with a date an admin can set. Only unsold players will be in it | Owner's choice; the auction itself comes later | Building it now |
+| 75 | 2026-12-27 | No Mini Auction in the app, and none in the standard rulebook. Players of teams that are out are only used as injury replacements | Owner's choice: it would confuse people once others use the app | A Mini Auction halfway through the season |
+| 76 | 2026-12-27 | When players are swapped, the difference between their auction prices moves between the purses by itself (replaces 44). Either team can add extra money. For money alone only the agreed amount moves. A player's price never changes, also not when he is sold for another amount | Owner's rule, checked with his co-admin | Only the money two teams agree on; a new price after a sale |
+| 77 | 2026-12-27 | Everyone sets their own team's retentions until the first player is up, at the fixed prices. Admins can still do it for a team, with another price if needed | Less that only an admin can do | Admins only |
+| 78 | 2026-12-27 | The platform owner can delete a game by typing its name | Test games shouldn't stay | Hiding games |
 
 ## Staying on free plans
 

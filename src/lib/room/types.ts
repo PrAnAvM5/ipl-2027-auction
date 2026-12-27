@@ -39,6 +39,7 @@ export interface Squad {
   display_name: string;
   franchise_code: string;
   purse_lakh: number;
+  rtm_cards: number;
   squad_count: number;
   overseas_count: number;
 }
@@ -86,8 +87,6 @@ export interface RoomState {
   first_match: string | null;
   /** That moment has come and squads under the minimum haven't been checked yet. */
   check_due: boolean;
-  /** The Mini Auction's date, if an admin chose one, and who would be in it. Null until the main auction is over. */
-  mini: { at: string | null; unsold: number } | null;
   /** Teams with a person behind them. */
   taken: string[];
   steps: BidStep[];

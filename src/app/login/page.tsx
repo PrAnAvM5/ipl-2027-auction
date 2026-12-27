@@ -35,7 +35,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <ul className={styles.facts}>
         <li><span>Auctions</span><span>Marquee and main, live</span></li>
         <li><span>Scoring</span><span>Dream11 points, every player</span></li>
-        <li><span>Mini Auction</span><span>Midway through the season</span></li>
+        <li><span>Trades</span><span>Players and money, all season</span></li>
       </ul>
       <div className={styles.actions}>
         {error && ERRORS[error] && <p className={styles.error} role="alert">{ERRORS[error]}</p>}

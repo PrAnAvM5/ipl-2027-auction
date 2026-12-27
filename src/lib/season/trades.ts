@@ -5,6 +5,8 @@ export interface Trade {
   to_id: string;
   from_lakh: number;
   to_lakh: number;
+  /** What `from` pays because it gets the more expensive players; below zero, `to` pays. The two amounts above come on top. */
+  diff_lakh: number;
   status: TradeStatus;
   created_at: string;
   ends_at: string;
@@ -21,6 +23,7 @@ export interface TradesView {
 export const gives = (t: Trade, side: "from" | "to") => ({
   players: t.players.filter((p) => p.giver_id === (side === "from" ? t.from_id : t.to_id)).map((p) => p.name),
   lakh: side === "from" ? t.from_lakh : t.to_lakh,
+  diff: Math.max(0, side === "from" ? t.diff_lakh : -t.diff_lakh),
 });
 
 export interface Replacement {
@@ -40,32 +43,31 @@ export interface Side {
   squad: number;
   overseas: number;
   /** Players picked to go. */
-  out: { is_overseas: boolean }[];
+  out: { is_overseas: boolean; price: number }[];
   /** Money typed in, in lakh. Null when it can't be read. */
   money: number | null;
 }
 
+/** Swapped players are worth their prices: what `me` pays for the difference, below zero when `them` pays. Money for a player has none. */
+export const priceDifference = (me: Pick<Side, "out">, them: Pick<Side, "out">): number => {
+  const worth = (s: Pick<Side, "out">) => s.out.reduce((n, p) => n + p.price, 0);
+  return me.out.length && them.out.length ? worth(them) - worth(me) : 0;
+};
+
 /** Why this offer can't be sent, or null. The database checks the same things again. */
 export function tradeProblem(me: Side, them: Side, max = { squad: 25, overseas: 8 }): string | null {
   if (!me.out.length && !them.out.length) return "Pick at least one player.";
-  for (const s of [me, them]) {
-    if (s.money === null) return "Type the money in crore, like 2 or 0.5.";
-    if (s.money > s.purse) return `${s.code} has only ₹${s.purse / 100} Cr left.`;
-  }
+  if (me.money === null || them.money === null) return "Type the money in crore, like 2 or 0.5.";
   if (me.money && them.money) return "Only one team can add money.";
   for (const s of [me, them]) if (!s.out.length && !s.money) return `${s.code} gives nothing yet. Add a player or money.`;
+  const net = me.money - them.money + priceDifference(me, them);
+  for (const [s, pays] of [[me, net], [them, -net]] as const) if (pays > s.purse) return `${s.code} would pay ₹${pays / 100} Cr and has only ₹${s.purse / 100} Cr left.`;
   for (const [s, o] of [[me, them], [them, me]]) {
     const over = (l: { is_overseas: boolean }[]) => l.filter((p) => p.is_overseas).length;
     if (o.out.length > s.out.length && s.squad - s.out.length + o.out.length > max.squad) return `${s.code} would have more than ${max.squad} players.`;
     if (over(o.out) > over(s.out) && s.overseas - over(s.out) + over(o.out) > max.overseas) return `${s.code} would have more than ${max.overseas} overseas players.`;
   }
   return null;
-}
-
-/** Allowed, but good to know before sending: teams that would still be, or end up, too small. */
-export function tooSmall(me: Side, them: Side, min: number): string | null {
-  const short = [[me, them], [them, me]].flatMap(([s, o]) => { const n = s.squad - s.out.length + o.out.length; return n < min ? [`${s.code} would have ${n} player${n === 1 ? "" : "s"}`] : []; });
-  return short.length ? `${short.join(" and ")}. A team needs ${min} when the first IPL match starts.` : null;
 }
 
 const ERRORS: Record<string, string> = {
@@ -75,6 +77,7 @@ const ERRORS: Record<string, string> = {
   player_moved_on: "This player isn’t with that team any more.",
   squad_full: "This team would have more than 25 players.",
   too_many_overseas: "This team would have more than 8 overseas players.",
+  prices_changed: "The amount isn’t right any more. Make a new offer.",
   one_side_empty: "Both teams have to give something, a player or money.",
   team_out: "This team is out of the game.",
   too_many_offers: "You have 20 open offers. Take one back first.",

@@ -35,3 +35,6 @@
 .picked { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .picked li { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 16px; font-weight: 600; }
 .list > section > h3 { margin: 24px 0 10px; font-size: 15px; }
+.total { padding: 12px 14px; border-radius: 12px; border: 1px solid #333; display: flex; flex-direction: column; gap: 6px; }
+.total p { margin: 0; font-size: 15px; line-height: 1.45; color: var(--text-2); }
+.total b { color: var(--text); }
