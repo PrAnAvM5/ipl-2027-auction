@@ -161,7 +161,7 @@ try {
     if (o.error) return false;
     const from = monday(), gain = give.reduce((n, i) => n + worth(b, i), 0) - get.reduce((n, i) => n + worth(b, i), 0) + (pay - ask + diff) * 0.6;
     const small = squad(b).length <= 18 && get.length > give.length;
-    if (gain < 0 || small) { await act(b, "team_send", { p_to: a.id[G], p_body: small ? "I can't miss anyone now." : pick(["No thanks.", "He stays with me.", "Add something and we can talk."]) }); await act(b, "trade_answer", { p_id: o.data, p_accept: false }); return false; }
+    if (gain < -60 || small) { await act(b, "team_send", { p_to: a.id[G], p_body: small ? "I can't miss anyone now." : pick(["No thanks.", "He stays with me.", "Add something and we can talk."]) }); await act(b, "trade_answer", { p_id: o.data, p_accept: false }); return false; }
     const r = await act(b, "trade_answer", { p_id: o.data, p_accept: true });
     if (r.error) return false;
     const net = pay - ask + diff;
@@ -189,7 +189,7 @@ try {
     const b = pick(rich), id = squad(b).sort((p, q) => worth(b, p) - worth(b, q))[rand(3)];
     await trade(a, b, [], [id], Math.min(purse(a), Math.max(30, Math.round(worth(b, id) * 1.8 / 5) * 5)), 0);
   }
-  await market(30);
+  await market(45);
   const last = deals.length ? Number(psql("-c", `select coalesce(max(id), 0) from trades where game_id = ${G} and status = 'accepted'`)) : 0;
   tell(`After the first trades: ${offers} offers, ${deals.length} agreed. Squads: ${Object.entries(sizes()).map(([c, n]) => `${c} ${n}`).join(", ")}.`);
   check(badMoney === 0, `after every trade both purses were exactly right (${deals.length} trades)`);
@@ -222,6 +222,7 @@ try {
     const seen = new Map<string, number>(), startOf = new Map<string, number>();
     const rows = list.map((m, i) => { const d = new Date(Date.parse(m.date) + move).toISOString().slice(0, 10), n = (seen.get(d) ?? 0) + 1; seen.set(d, n);
       const two = list.filter((x) => x.date === m.date).length > 1, at = `${d}T${two && n === 1 ? "15:30" : "19:30"}:00+05:30`; startOf.set(m.cricsheet_id, Date.parse(at)); return { match_no: i + 1, home: m.teams[0], away: m.teams[1], starts_at: at, stage: m.stage ?? "" }; });
+    psql("-c", `insert into platform_owners (email, user_id) select email, id from auth.users where email = 'csk@bots.ipl2027.test'`); // only the owner of the app loads the schedule
     await act(admin, "admin_load_fixtures", { p_rows: rows });
     const idOf = new Map(psql("-c", "select match_no, id from matches where match_no is not null").split("\n").map((r) => r.split("|").map(Number) as [number, number]));
     const matchId = (m: M) => idOf.get(list.indexOf(m) + 1)!;
@@ -258,7 +259,7 @@ try {
           if (rival) { const r = await act(b, "declare_power", { p_match_id: matchId(m), p_kind: "kill", p_target: rival.id }); if (!r.error) { season.kills++; plays.push({ m: m.cricsheet_id, b, kind: "kill", target: rival.id }); tell(`Week ${season.weeks}: ${b.code} used its Kill Switch on ${all.get(rival.id)!.name}.`); } } }
       }
       // Seven days go by.
-      for (const c of ["ownerships valid_from valid_to", "trades created_at ends_at answered_at counts_from", "replacements created_at decided_at", "matches starts_at", "chat_messages created_at", "team_messages created_at", "power_cards created_at"]) { const [t, ...cols] = c.split(" "); psql("-c", `update ${t} set ${cols.map((x) => `${x} = ${x} - interval '7 days'`).join(", ")}`); }
+      for (const c of ["ownerships valid_from valid_to", "trades created_at ends_at answered_at counts_from", "replacements created_at decided_at", "matches starts_at", "chat_messages created_at", "team_messages created_at", "power_cards declared_at"]) { const [t, ...cols] = c.split(" "); psql("-c", `update ${t} set ${cols.map((x) => `${x} = ${x} - interval '7 days'`).join(", ")}`); }
       gone += 7 * DAY; move -= 7 * DAY;
       if (week.length && !season.outs.length && season.weeks <= 2) { // the first match has started: the first phones to notice ask for the check
         const due = (await admin.must(G, "room_state")).check_due as boolean;
