@@ -230,7 +230,7 @@ try {
     const plays: { m: string; b: Bot; kind: "surge" | "kill"; target?: number }[] = [];
     const ownerAt = (id: number, t: number) => own.find((o) => o.id === id && o.from <= t && t < o.to)?.b;
     const book = (done: M[]) => { const sum = new Map(bots.map((b) => [b.code, 0]));
-      for (const m of done) for (const [id, pts] of truth.get(m.cricsheet_id)!) { const b = ownerAt(id, startOf.get(m.cricsheet_id)!); if (!b || plays.some((c) => c.m === m.cricsheet_id && c.kind === "kill" && c.target === id)) continue;
+      for (const m of done.filter((x) => !x.abandoned)) for (const [id, pts] of truth.get(m.cricsheet_id)!) { const b = ownerAt(id, startOf.get(m.cricsheet_id)!); if (!b || plays.some((c) => c.m === m.cricsheet_id && c.kind === "kill" && c.target === id)) continue;
         sum.set(b.code, sum.get(b.code)! + pts * (plays.some((c) => c.m === m.cricsheet_id && c.kind === "surge" && c.b === b) ? 2 : 1)); }
       return sum; };
     const short = bots.filter((b) => squad(b).length < 18 && b !== early).map((b) => b.code);
@@ -276,7 +276,7 @@ try {
         season.checked++;
         for (const r of table) if (want.get(by(r.participant_id).code) !== r.points) { season.wrong++; console.log("TABLE", season.weeks, by(r.participant_id).code, want.get(by(r.participant_id).code), r.points);
             const app = new Map(psql("-c", `select match_id || '-' || player_id, points from _scored where game_id = ${G} and participant_id = '${r.participant_id}'`).split("\n").filter(Boolean).map((l) => l.split("|") as [string, string]));
-            for (const m of done) for (const [id, pts] of truth.get(m.cricsheet_id)!) { const mineToo = ownerAt(id, startOf.get(m.cricsheet_id)!)?.id[G] === r.participant_id, k = `${matchId(m)}-${id}`;
+            for (const m of done.filter((x) => !x.abandoned)) for (const [id, pts] of truth.get(m.cricsheet_id)!) { const mineToo = ownerAt(id, startOf.get(m.cricsheet_id)!)?.id[G] === r.participant_id, k = `${matchId(m)}-${id}`;
               if (mineToo !== app.has(k)) console.log("  ONLY IN", mineToo ? "OURS" : "THE APP", m.cricsheet_id, m.date, m.abandoned, all.get(id)!.name, pts, JSON.stringify(own.filter((o) => o.id === id).map((o) => [o.b.code, o.from, o.to])), startOf.get(m.cricsheet_id), psql("-c", `select participant_id, acquired_via, extract(epoch from valid_from), extract(epoch from valid_to) from ownerships where game_id = ${G} and player_id = ${id}`)); } }
         season.table = table.map((r) => ({ code: by(r.participant_id).code, points: r.points, out: r.out }));
       }

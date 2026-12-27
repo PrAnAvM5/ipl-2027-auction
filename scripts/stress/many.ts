@@ -74,6 +74,8 @@ try {
     for (const g of now) {
       const got = await Promise.all(bots.map((b) => { const read = reader(g, b), put = hear(g); return Phone.open(b, g, (l) => { put(l); read(l); }); }));
       got.forEach((p) => at.set(p, g)); phones.push(...got); await sleep(500);
+      // The level before may have ended with a player still up.
+      for (let i = 0; i < 4 && psql("-c", `select count(*) from lots where game_id = ${g} and status in ('live', 'paused', 'rtm_offer', 'rtm_raise', 'rtm_decide')`) !== "0"; i++) await host.rpc(g, "admin_undo_last");
       current.set(g, await host.must(g, "host_start_lot"));
     }
     const before = { bid: dbTime("place_bid"), screen: dbTime("room_state") };
