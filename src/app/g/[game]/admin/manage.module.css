@@ -34,3 +34,4 @@
 .picks label > span { flex: none; color: var(--muted); }
 .picks input { width: 68px; min-height: 44px; padding: 0 8px; border-radius: 10px; border: 1px solid #333; background: #0d0d0d; color: var(--text); font: inherit; font-size: 16px; }
 .picks .small.small { padding: 0 10px; font-size: 13px; }
+.keep select { width: 100%; min-height: 48px; padding: 0 12px; border-radius: 12px; border: 1px solid #333; background: #0d0d0d; color: var(--text); font: inherit; font-size: 16px; }
