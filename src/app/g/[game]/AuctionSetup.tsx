@@ -62,7 +62,16 @@ function Finish({ x, plain }: { x: Setup; plain?: boolean }) {
 export function NextStep({ state, refresh }: Pick<Props, "state" | "refresh">) {
   const x = useSetup({ state, refresh });
   const up = !!state.lot && !["queued", "sold", "unsold"].includes(state.lot.status);
-  if (!x.data || up) return null;
+  if (!x.data) return null;
+  // A game left like this, or opened again by mistake, needs a way out that nobody has to look for.
+  if (state.lot?.status === "paused") return (
+    <section className={styles.step} aria-label="Next step">
+      {x.note && !x.note.ok && <p className={admin.error} role="alert">{x.note.text}</p>}
+      <p>The auction is paused with {state.player?.name} up. Resume it, or finish it to open the trades.</p>
+      <Twice busy={x.busy} label="Finish the auction" sure={`${state.player?.name} and everyone still waiting go unsold. Tap again`} onSure={() => void x.run("admin_finish_auction", {}, "The auction is finished. Trades are open.")} />
+    </section>
+  );
+  if (up) return null;
   const { marquee, main, begun, busy, note, open } = x;
   const problem = note && !note.ok && <p className={admin.error} role="alert">{note.text}</p>;
   if (state.open_room === "marquee" && main > 0) {

@@ -58,6 +58,10 @@ export function LoadSquads({ gameId, gameName, backup, players, teams }: { gameI
         <button type="button" className={own.small} onClick={async () => setError(await saveSquads(gameName))}>Save squads to a file</button>
         {backup && <Twice busy={undoing} label={backup === "clear" ? "Undo the last clear" : "Undo the last load"} onSure={() => run("admin_restore_squads", {}, "The earlier squads are back.")} />}
       </div>
+      <section aria-label="Squads now">
+        <h2>Squads now</h2>
+        <p>{teams.some((t) => t.players) ? teams.filter((t) => t.players).map((t) => `${t.code} ${t.players}`).join(", ") : "No players yet"}. <a href={`/g/${gameId}#squad`}>See the squads</a></p>
+      </section>
       <p>Paste retentions or whole squads here, for one team or all of them. JSON works, and so do rows copied from a spreadsheet.</p>
       <label className={styles.file}>
         Choose a file

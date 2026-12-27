@@ -83,6 +83,7 @@ Short records of choices that shape the project. Newest last.
 | 77 | 2026-12-27 | Everyone sets their own team's retentions until the first player is up, at the fixed prices. Admins can still do it for a team, with another price if needed | Less that only an admin can do | Admins only |
 | 78 | 2026-12-27 | The platform owner can delete a game by typing its name | Test games shouldn't stay | Hiding games |
 | 79 | 2026-12-27 | RTM works in every part of the auction, also for players who come back unsold (replaces 15 and 32). Retained and RTM players share the limits: 6 in all, at most 5 capped and 2 uncapped | Owner's rule for games in the app | RTM for marquee players only |
+| 80 | 2026-12-27 | The auction can be finished at any moment, also with a player up or paused: his bids are dropped and he goes unsold | Game 1 on staging was opened again and looked stuck | Only between two players |
 
 ## Staying on free plans
 
