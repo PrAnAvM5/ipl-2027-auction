@@ -152,9 +152,11 @@ test("players: search and filters, and the list follows the auction", async ({ b
   await expect(page.getByText("On now")).toHaveCount(1);
   await page.getByLabel("Search players").fill("");
   await expect(page.getByText("249 players")).toBeVisible();
-  for (const p of [6000, 12000, 18000, 24000]) { await page.evaluate((y) => window.scrollTo(0, y), p); await page.waitForTimeout(150); }
-  await expect(page.getByText("On now")).toHaveCount(1); // and it does get to the end
-  await expect(page.getByRole("region", { name: "Players" }).getByRole("listitem")).toHaveCount(249);
+  await expect(async () => { // scrolling down brings everyone
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect(page.getByRole("region", { name: "Players" }).getByRole("listitem")).toHaveCount(249, { timeout: 200 });
+  }).toPass({ timeout: 10_000 });
+  await expect(page.getByText("On now")).toHaveCount(1);
   await kkr.bid(lot.id, 700);
   await csk.rpc("host_hammer");
   await page.getByLabel("Status").selectOption("sold");

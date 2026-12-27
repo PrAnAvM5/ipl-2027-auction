@@ -20,7 +20,7 @@ export function needed(k: Kept, key: string, now: number, fresh: number): boolea
 
 /** Something changed that this answer, or the one on its way, may not know about. */
 export function outdate(k: Kept) {
-  k.at = 0;
+  k.at = -Infinity;
   k.asking = null;
 }
 
