@@ -4,6 +4,7 @@ name: Stress test
 #   auction: simultaneous bids, live delay, many people at once, and one whole game
 #   many:    1, 2, 4 and 8 auctions at the same time, then chat, trades and injuries between two phones
 #   phone:   the staging site in a browser slowed down like an old phone on weak mobile data
+#   pages:   what every page loads, and where the database spends its time
 #   game:    the Game by bots on staging, up to the trades; the game stays there to look at
 #   game-season: the same, and then a whole IPL season, on a database of its own
 #   season:  a real IPL season from Cricsheet through our scoring and a bot league, every point worked out twice
@@ -13,7 +14,7 @@ on:
       what:
         description: Which test
         type: choice
-        options: [auction, many, phone, season, game, game-season]
+        options: [auction, many, phone, pages, season, game, game-season]
         default: auction
       season:
         description: "IPL season for the season test"
@@ -40,7 +41,7 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npx playwright install --with-deps chromium
-        if: inputs.what == 'phone'
+        if: inputs.what == 'phone' || inputs.what == 'pages'
       - run: node --experimental-transform-types "scripts/stress/$SCRIPT.ts"
         env:
           SCRIPT: ${{ inputs.what == 'auction' && 'run' || inputs.what }}
