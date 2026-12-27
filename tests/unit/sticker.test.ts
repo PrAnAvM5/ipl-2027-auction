@@ -24,6 +24,7 @@ describe("stickers", () => {
   });
   it("shows whole names, so two Sharmas can be told apart", () => {
     expect(splitName("Rohit Sharma")).toEqual({ first: "Rohit", last: "Sharma" });
+    expect(splitName("Quinton de Kock")).toEqual({ first: "Quinton", last: "de Kock" });
     expect(splitName("Naveen")).toEqual({ first: "", last: "Naveen" });
     for (const n of names) expect([splitName(n).first, splitName(n).last].filter(Boolean).join(" ")).toBe(n);
   });
