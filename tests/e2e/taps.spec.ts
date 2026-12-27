@@ -105,10 +105,12 @@ test("a player who kept his page open through a clear can bid, and an admin can 
     await host.rpc("host_start_lot", { p_lot_id: lot.id });
   };
   const [admin, friend] = await Promise.all(["CSK", "KKR"].map((t) => openRoom(browser, t)));
-  const bid = friend.getByTestId("quick-bid"), twice = async (name: string) => { await admin.getByRole("button", { name, exact: true }).click(); await admin.getByRole("button", { name: "Confirm" }).click(); };
+  // A tap in the first moment after the price changed doesn't count, so people never bid an amount they had not seen.
+  const bid = async (p = friend) => { const b = p.getByTestId("quick-bid"); await expect(b).toBeVisible(); await p.waitForTimeout(500); await b.click(); };
+  const twice = async (name: string) => { await admin.getByRole("button", { name, exact: true }).click(); await admin.getByRole("button", { name: "Confirm" }).click(); };
   await start();
   await expect(friend.getByTestId("player")).toHaveText(mine.name);
-  await bid.click();
+  await bid();
   await expect(friend.getByTestId("bid-reason")).toContainText("You have the highest bid");
   await twice("Sold");
   await expect(friend.getByTestId("rtm-wait")).toContainText("Bidding is over. GT can use RTM");
@@ -120,12 +122,13 @@ test("a player who kept his page open through a clear can bid, and an admin can 
   await host.rpc("admin_clear_auction", { p_word: "YES" });
   await start();
   await expect(friend.getByTestId("lot")).toHaveAttribute("data-status", "live");
-  await admin.getByTestId("quick-bid").click();
+  await bid(admin);
+  await expect(friend.getByTestId("leader")).toContainText("Chennai Super Kings");
   await twice("Sold");
   await expect(friend.getByTestId("rtm-wait")).toBeVisible();
   await twice("Back to bidding");
   await admin.getByRole("button", { name: "Resume" }).click();
-  await bid.click();
+  await bid();
   await expect(friend.getByTestId("bid-reason")).toContainText("You have the highest bid");
 });
 
