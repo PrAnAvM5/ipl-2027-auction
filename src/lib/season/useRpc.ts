@@ -1,23 +1,60 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
+import { gameIdFrom } from "@/lib/game";
 import { supabaseBrowser } from "@/lib/supabase/browser";
+import { type Answer, type Kept, newKept, needed, question } from "./kept";
+import { useFirst } from "./first";
 
-/** Reads one database function and reads it again when `key` changes. Keeps showing the old answer meanwhile. */
-export function useRpc<T>(fn: string, args: Record<string, unknown>, key: unknown = null) {
-  const [data, setData] = useState<T | null>(null);
-  const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
-  const [again, setAgain] = useState(0);
-  const params = JSON.stringify(args);
+/** Answers are kept for as long as the page is open, so going back to a tab shows it at once while a new answer is on its way. */
+const store = new Map<string, Kept>();
+const LOADING: Answer = { data: null, state: "loading" };
+const keptFor = (id: string) => {
+  let k = store.get(id);
+  if (!k) store.set(id, (k = newKept(LOADING)));
+  return k;
+};
+function show(k: Kept, answer: Answer) {
+  k.answer = answer;
+  k.listeners.forEach((l) => l());
+}
+function load(id: string, fn: string, params: string, key: string) {
+  const k = keptFor(id), turn = ++k.turn;
+  k.asking = key;
+  void supabaseBrowser().rpc(fn, JSON.parse(params)).then(({ data, error }: { data: unknown; error: unknown }) => {
+    if (turn !== k.turn) return; // a newer question is on its way
+    k.asking = null;
+    if (error) return show(k, { data: k.answer.data, state: "failed" });
+    k.key = key;
+    k.at = Date.now();
+    show(k, { data, state: "ready" });
+  });
+}
+
+/**
+ * Reads one database function and reads it again when `key` changes. Keeps showing the old answer meanwhile. Parts of the
+ * page that ask the same thing share one question. `fresh`: for how long an earlier answer is good enough, in ms.
+ */
+export function useRpc<T>(fn: string, args: Record<string, unknown>, key: unknown = null, fresh = 800) {
+  const params = JSON.stringify(args), wanted = JSON.stringify(key);
+  const id = `${typeof window === "undefined" ? "" : gameIdFrom(window.location.pathname)}|${fn}|${params}`;
+  const first = useFirst()[question(fn, args)] as T | undefined;
+  const { data, state } = useSyncExternalStore(
+    useCallback((l: () => void) => { const k = keptFor(id); k.listeners.add(l); return () => void k.listeners.delete(l); }, [id]),
+    () => keptFor(id).answer,
+    () => LOADING,
+  );
   useEffect(() => {
-    let current = true;
-    void supabaseBrowser().rpc(fn, JSON.parse(params)).then(({ data, error }: { data: unknown; error: unknown }) => {
-      if (!current) return;
-      setState(error ? "failed" : "ready");
-      if (!error) setData(data as T);
-    });
-    return () => {
-      current = false;
-    };
-  }, [fn, params, key, again]);
-  return { data, state, reload: useCallback(() => setAgain((n) => n + 1), []) };
+    const k = keptFor(id);
+    if (first !== undefined && k.answer.data === null && k.turn === 0) { // it came with the page a moment ago
+      k.turn = 1; k.key = wanted; k.at = Date.now();
+      show(k, { data: first, state: "ready" });
+      return;
+    }
+    if (needed(k, wanted, Date.now(), fresh)) load(id, fn, params, wanted);
+  }, [id, fn, params, wanted, fresh, first]);
+  return {
+    data: (data ?? first ?? null) as T | null,
+    state: data === null && first !== undefined ? "ready" as const : state,
+    reload: useCallback(() => load(id, fn, params, wanted), [id, fn, params, wanted]),
+  };
 }

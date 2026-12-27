@@ -33,6 +33,7 @@ export interface TeamPlayer {
   player_id: number;
   name: string;
   ipl_team: string;
+  role: string;
   matches: number;
   points: number;
   owned: boolean;

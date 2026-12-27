@@ -272,7 +272,7 @@ function Abandon({ m, run, busy }: { m: Match; run: Run; busy: boolean }) {
 
 /** Someone in the match the importer didn't recognise. Harmless unless a team owns him. */
 function Unlinked({ list, run }: { list: Match["unlinked"]; run: Run }) {
-  const { data } = useRpc<ListedPlayer[]>("player_list", {});
+  const { data } = useRpc<ListedPlayer[]>("player_list", {}, null, 60_000);
   const [pick, setPick] = useState<Record<string, string>>({});
   return (
     <section className={styles.unlinked} aria-label="Unknown players">

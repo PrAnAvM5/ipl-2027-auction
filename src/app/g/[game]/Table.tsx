@@ -91,13 +91,12 @@ export function Table({ myId, team }: { myId: string | null; team: TeamOf }) {
 /** Your best player on a yellow banner, and the three after him. */
 function Best({ id, day }: { id: string; day: string | null }) {
   const { data } = useRpc<TeamPlayer[]>("team_points", { p_participant: id }, day);
-  const { data: list } = useRpc<ListedPlayer[]>("player_list", {});
   const best = (data ?? []).filter((p) => p.points > 0).sort((a, b) => b.points - a.points).slice(0, 4);
   if (!best.length) return null;
   return (
     <section className={styles.best} aria-label="Your best players">
       <h3>Your best players</h3>
-      <ul className={room.four}>{best.map((p) => <li key={p.player_id}><Sticker name={p.name} role={list?.find((x) => x.id === p.player_id)?.role} code={p.ipl_team} lines={[`${p.points} points`]} /></li>)}</ul>
+      <ul className={room.four}>{best.map((p) => <li key={p.player_id}><Sticker name={p.name} role={p.role} code={p.ipl_team} lines={[`${p.points} points`]} /></li>)}</ul>
     </section>
   );
 }
@@ -124,15 +123,12 @@ function TeamPoints({ id }: { id: string }) {
 
 /** Pre-season estimates. Kept apart from the leaderboard so nobody takes them for real points. */
 function ForecastPanel({ started }: { started: boolean }) {
-  const { data } = useRpc<Forecast | null>("forecast_view", {});
-  const { data: list } = useRpc<ListedPlayer[]>("player_list", {});
-  const [who, setWho] = useState("");
+  const { data } = useRpc<Forecast | null>("forecast_view", {}, null, 60_000);
   if (!data) return null;
   const teams = [...data.teams].sort((a, b) => b.p_first - a.p_first);
   const top = Math.max(...teams.map((t) => t.p90));
   const low = Math.min(...teams.map((t) => t.p10));
   const at = (v: number) => (top > low ? ((v - low) / (top - low)) * 100 : 50);
-  const code = who || (teams[0]?.team ?? "");
   const percent = (p: number) => (p < 0.005 ? "<1" : String(Math.round(p * 100)));
   const k = (n: number) => `${(n / 1000).toFixed(1)}k`;
   return (
@@ -158,26 +154,41 @@ function ForecastPanel({ started }: { started: boolean }) {
         ))}
       </ol>
       <p className={room.hint}>The percentage is the chance to win. The bar shows the likely points in the 14 league matches, the mark the average. Estimates from before the season, not points.{data.trades_since > 0 && ` Made before the last ${data.trades_since === 1 ? "trade" : `${data.trades_since} trades`}.`}</p>
-      {data.players && (
-        <details aria-label="Player forecast" className={styles.privateBox}>
-          <summary>Player forecast</summary>
-          <p>Only you can see this part. The big number is the expected points.</p>
-          <select value={code} onChange={(e) => setWho(e.target.value)} aria-label="Team">
-            {teams.map((t) => <option key={t.team}>{t.team}</option>)}
-          </select>
-          <ul className={room.players}>
-            {data.players.filter((p) => p.team === code).sort((a, b) => b.mean - a.mean).map((p) => {
-              const x = list?.find((y) => y.name === p.player);
-              return (
-                <li key={p.player}>
-                  <Sticker name={p.player} role={x?.role} code={x?.ipl_team} overseas={x?.is_overseas} tone="ink" lines={[`${p.p10} to ${p.p90}`]} foot={p.mean} />
-                  {p.injury_risk && <small data-risk="true">{Math.round(p.injury_risk.prob_miss_start * 100)}% chance of missing {p.injury_risk.matches_missed} matches</small>}
-                </li>
-              );
-            })}
-          </ul>
-        </details>
-      )}
+      {data.players && <PlayerForecast players={data.players} teams={teams.map((t) => t.team)} />}
     </details>
+  );
+}
+
+/** For the owner alone, and only read and drawn when he asks for it. */
+function PlayerForecast({ players, teams }: { players: NonNullable<Forecast["players"]>; teams: string[] }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details aria-label="Player forecast" className={styles.privateBox} onToggle={(e) => { e.stopPropagation(); setOpen(e.currentTarget.open); }}>
+      <summary>Player forecast</summary>
+      {open && <Forecasts players={players} teams={teams} />}
+    </details>
+  );
+}
+function Forecasts({ players, teams }: { players: NonNullable<Forecast["players"]>; teams: string[] }) {
+  const { data: list } = useRpc<ListedPlayer[]>("player_list", {}, null, 60_000);
+  const [code, setCode] = useState(teams[0] ?? "");
+  return (
+    <>
+      <p>Only you can see this part. The big number is the expected points.</p>
+      <select value={code} onChange={(e) => setCode(e.target.value)} aria-label="Team">
+        {teams.map((t) => <option key={t}>{t}</option>)}
+      </select>
+      <ul className={room.players}>
+        {players.filter((p) => p.team === code).sort((a, b) => b.mean - a.mean).map((p) => {
+          const x = list?.find((y) => y.name === p.player);
+          return (
+            <li key={p.player}>
+              <Sticker name={p.player} role={x?.role} code={x?.ipl_team} overseas={x?.is_overseas} tone="ink" lines={[`${p.p10} to ${p.p90}`]} foot={p.mean} />
+              {p.injury_risk && <small data-risk="true">{Math.round(p.injury_risk.prob_miss_start * 100)}% chance of missing {p.injury_risk.matches_missed} matches</small>}
+            </li>
+          );
+        })}
+      </ul>
+    </>
   );
 }

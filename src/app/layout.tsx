@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { preconnect } from "react-dom";
+import { supabasePublicConfig } from "@/lib/env";
 import "./globals.css";
 
 /** Rubik, served by us so no other site sees who visits. The rupee sign lives in a file of its own. */
@@ -20,6 +22,9 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  // Phones talk to the database themselves; shaking hands early saves them that wait.
+  const db = supabasePublicConfig()?.url;
+  if (db) preconnect(db, { crossOrigin: "anonymous" });
   return (
     <html lang="en" className={`${rubik.variable} ${rupee.variable}`}>
       <body>{children}</body>
