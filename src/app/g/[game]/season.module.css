@@ -18,7 +18,9 @@
 .step .latest { order: 2; padding-bottom: 14px; }
 .podium li:nth-child(1) .latest { padding-bottom: 62px; }
 .podium li:nth-child(2) .latest { padding-bottom: 30px; }
-.podium li:nth-child(1) .rank { background: var(--yellow); padding-bottom: 6px; }
+.podium .step > .rank { background: var(--team, #fff); color: var(--on-team, var(--ink)); padding-bottom: 6px; }
+.podium li:nth-child(1) .rank { font-size: 42px; }
+.podium li[data-gap] .rank { box-shadow: inset 0 0 0 4px var(--red); }
 .step[aria-expanded="true"] .name b { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 3px; }
 .white { padding: 14px 14px 16px; background: #fff; }
 .heads { margin: 0; padding: 0 2px 6px; display: flex; gap: 14px; font-size: 13px; font-weight: 500; color: var(--muted); }
@@ -134,3 +136,28 @@
 .provisional { margin: 10px 0; padding: 10px 14px; border-radius: 14px; background: var(--yellow); color: var(--ink); font-size: 14px; line-height: 1.4; font-weight: 500; }
 .board > .provisional { margin: 0 16px 6px; }
 .tag { margin-right: 8px; padding: 3px 9px; border-radius: 9px; background: var(--yellow); color: var(--ink); font-style: normal; font-size: 13px; font-weight: 700; }
+
+.tag[data-is="final"] { background: var(--green); }
+.tag[data-is="incomplete"], .tag[data-is="late"] { background: var(--bad); color: #fff; }
+.tag[data-is="abandoned"] { background: var(--surface-2); }
+/* Somebody's points are missing: said plainly, to everyone. */
+.incomplete { padding: 11px 14px; border-radius: 14px; border: 3px solid var(--bad); background: var(--bad-bg); color: var(--bad); font-size: 14px; line-height: 1.4; font-weight: 500; }
+.incomplete b { font-weight: 900; }
+.incomplete ul { margin: 4px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.incomplete button { min-height: 44px; margin: 6px 8px 0 0; padding: 0 14px; border: 2px solid var(--bad); border-radius: 12px; background: #fff; color: var(--ink); font-size: 14px; font-weight: 700; }
+.incomplete form { display: flex; gap: 8px; }
+.incomplete input { flex: 1; min-width: 0; min-height: 44px; margin-top: 6px; padding: 0 12px; border-radius: 12px; border: 2px solid var(--line-2); font: inherit; font-size: 16px; }
+.board > .incomplete { margin: 0 16px 6px; }
+.totals li[data-gap] { background: var(--bad); color: #fff; font-weight: 700; }
+.rows li[data-gap] { box-shadow: inset 5px 0 0 var(--bad); }
+
+/* Which matches, and which page of them. */
+.tabs { margin: 4px 0 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tabs button { min-height: 48px; border: none; border-radius: 16px; background: #fff; color: var(--ink); font-size: 15px; font-weight: 700; }
+.tabs button[aria-pressed="true"] { background: var(--yellow); }
+.pick { width: 100%; min-height: 48px; margin-bottom: 14px; padding: 0 12px; border: none; border-radius: 14px; background: #fff; color: var(--ink); font: inherit; font-size: 16px; font-weight: 500; }
+.pages { margin: 18px 0 0; display: flex; justify-content: center; flex-wrap: wrap; gap: 7px; }
+.pages button, .pages span { min-width: 44px; min-height: 48px; padding: 0 8px; display: flex; align-items: center; justify-content: center; border: none; border-radius: 14px; background: #fff; color: var(--ink); font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pages span { min-width: 14px; padding: 0; background: none; color: var(--on-page); }
+.pages button[aria-current] { background: var(--yellow); }
+.pages button:disabled { opacity: 0.45; }

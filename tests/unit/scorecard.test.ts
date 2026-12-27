@@ -56,7 +56,7 @@ it("says which matches are provisional", () => {
   const m = (match_no: number | null, stage: string | null = null) => ({ match_no, stage, home: "RCB", away: "GT" });
   expect(provisionalLine([])).toBeNull();
   expect(provisionalLine(undefined)).toBeNull();
-  expect(provisionalLine([m(12)])).toMatch(/^Provisional score for Match 12, RCB v GT\. Dot balls/);
+  expect(provisionalLine([m(12)])).toBe("Provisional score for Match 12, RCB v GT.");
   expect(provisionalLine([m(null, "Final"), m(3)])).toContain("Final, RCB v GT; Match 3, RCB v GT");
   expect(provisionalLine([m(1), m(2), m(3), m(4)])).toContain("the last 4 matches");
 });

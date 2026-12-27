@@ -11,6 +11,9 @@ export interface HealthReport {
   purse_mismatches: number;
   /** Missing on a site that runs an older release. */
   owned_in_sets?: number;
+  /** Real IPL matches without points after 12 hours, or not final after 5 days. */
+  late_matches?: number;
+  incomplete_matches?: number;
 }
 
 export interface Thresholds {
@@ -39,5 +42,7 @@ export function evaluate(
   if (report.overseas_over_max > 0) problems.push(`${report.overseas_over_max} squad(s) are over the overseas limit.`);
   if (report.purse_mismatches > 0) problems.push(`${report.purse_mismatches} purse(s) do not match their ledger.`);
   if ((report.owned_in_sets ?? 0) > 0) problems.push(`${report.owned_in_sets} player(s) with a team are still waiting in an auction set.`);
+  if ((report.late_matches ?? 0) > 0) problems.push(`${report.late_matches} IPL match(es) still wait for points. See Manage, Season.`);
+  if ((report.incomplete_matches ?? 0) > 0) problems.push(`${report.incomplete_matches} IPL match(es) have fewer than eleven players of a team.`);
   return problems;
 }

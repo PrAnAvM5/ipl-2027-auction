@@ -1,5 +1,6 @@
 import { type Line, score } from "./dream11.ts";
 import { type LeaguePlayer, TEAM } from "./import.ts";
+import { alike, plain } from "./names.ts";
 
 /** What we use of one CricketData scorecard (api.cricapi.com, match_scorecard). It has no dot balls. */
 export interface Scorecard {
@@ -22,26 +23,8 @@ export interface ProvisionalMatch {
   players: { player_id: number; points: number; breakdown: object }[];
 }
 
-const plain = (s: string) => s.normalize("NFD").toLowerCase().replace(/[^a-z ]/g, "").replace(/ +/g, " ").trim();
 const ballsIn = (overs: number) => Math.floor(overs + 1e-9) * 6 + Math.round((overs % 1) * 10);
 const NOT_OUT = /^(|not out|batting|retired hurt.*|retired not out.*|did not bat|absent.*)$/;
-
-/** How many letters to change, add or drop to get from one to the other. */
-function apart(a: string, b: string): number {
-  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i++) {
-    const next = [i];
-    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-    row = next;
-  }
-  return row[b.length];
-}
-/** The same person spelled differently: "Varun Chakaravarthy", "Auqib Nabi Dar". */
-function alike(a: string, b: string): boolean {
-  const [x, y] = [a.split(" "), b.split(" ")], [few, many] = x.length <= y.length ? [x, y] : [y, x];
-  if (few.length > 1 && few.every((w) => many.includes(w))) return true;
-  return Math.min(a.length, b.length) >= 8 && x[0][0] === y[0][0] && apart(a, b) <= 2;
-}
 
 /** Links the names on a card to our players of these two IPL teams. A name that fits nobody, or two people, stays out. */
 export function linkNames(names: string[], league: LeaguePlayer[]): { ids: Map<string, LeaguePlayer>; unknown: string[] } {
