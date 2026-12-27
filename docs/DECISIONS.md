@@ -92,6 +92,10 @@ Short records of choices that shape the project. Newest last.
 | 86 | 2026-12-28 | A squad below 18 shows its number in red, without a message on every page (replaces the reminder line) | Owner's choice: the message was always in the way | A line on top until the squad is complete |
 | 87 | 2026-12-28 | Players for a trade or an injury are chosen as stickers from the team's album; retentions by tapping an empty place | Owner's choice: names in a list looked plain | Drop-down lists |
 | 88 | 2026-12-28 | The walk-out tune and all sounds are our own notes, played by the phone (`src/lib/room/tune.ts`) | No rights to clear and nothing to download. Switching the sound on plays the tune, so you hear that it works | A licensed music file |
+| 89 | 2026-12-28 | An admin can cancel an RTM at any step; the buyer pays his last bid and no card is used. During RTM the undo button says "Back to bidding" | Owner's choice; an undone sale used to land in RTM again, where nobody can bid | Only undo |
+| 90 | 2026-12-28 | A match can belong to one practice game (`matches.game_id`), which then sees only its own matches | Try out the season pages without touching the real games | Fake scores for all games |
+| 91 | 2026-12-28 | Sounds are recordings made by `scripts/sounds/make.py` | Fuller sound than tones made on the phone, no licence needed | Stock music |
+| 92 | 2026-12-28 | Figures on stickers: latest IPL season, else the latest other T20 league, from Cricsheet, stored in the app | No lookups while bidding | Asking a paid service |
 
 ## Staying on free plans
 

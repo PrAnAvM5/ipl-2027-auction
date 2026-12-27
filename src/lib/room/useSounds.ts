@@ -1,6 +1,5 @@
 "use client";
 import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
-import { DRUMS, NEXT_UP, type Note, SOLD, UNSOLD, WALK_OUT } from "./tune";
 import type { RoomState } from "./types";
 
 const KEY = "ipl2027.muted";
@@ -18,53 +17,51 @@ function readMuted() {
   return mutedNow;
 }
 
-/** Everything is made on the phone itself, so there is nothing to download. */
+const FILES = { walkOut: "walk-out", bid: "bid", tick: "tick", next: "next", sold: "sold", unsold: "unsold" } as const;
+type Sound = keyof typeof FILES;
 let ctx: AudioContext | null = null;
-let playing: GainNode | null = null;
-const BEAT = 0.42;
+let playing: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
+const loaded = new Map<Sound, Promise<AudioBuffer | null>>();
 
-function tone(freq: number, at: number, length: number, volume: number, type: OscillatorType = "triangle", to?: AudioNode, slideTo?: number) {
-  if (!ctx || ctx.state !== "running") return;
-  const t = ctx.currentTime + at;
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = type;
-  osc.frequency.setValueAtTime(freq, t);
-  if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + length);
-  gain.gain.setValueAtTime(0.0001, t);
-  gain.gain.exponentialRampToValueAtTime(volume, t + 0.012); // no click at the start
-  gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
-  osc.connect(gain).connect(to ?? ctx.destination);
-  osc.start(t);
-  osc.stop(t + length + 0.02);
+/** Our own recordings (scripts/sounds/make.py). Fetched once, the first time the page is touched. */
+function load(sound: Sound): Promise<AudioBuffer | null> {
+  const had = loaded.get(sound);
+  if (had) return had;
+  const wait = fetch(`/sounds/${FILES[sound]}.mp3`)
+    .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+    .then((b) => ctx!.decodeAudioData(b))
+    .catch(() => (loaded.delete(sound), null)); // tried again next time
+  loaded.set(sound, wait);
+  return wait;
 }
-/** Two voices an octave apart, so small phone speakers carry it too. */
-const melody = (notes: Note[], beat: number, volume: number, to?: AudioNode) => notes.forEach(([hz, at, beats]) => {
-  tone(hz, at * beat, beats * beat + 0.15, volume, "sawtooth", to);
-  tone(hz * 2, at * beat, beats * beat + 0.1, volume * 0.5, "triangle", to);
-});
-const knock = (at: number) => tone(210, at, 0.12, 0.6, "square", undefined, 70);
-
+/** Browsers only allow sound after the person has touched the page. */
+function unlock() {
+  ctx ??= new AudioContext();
+  const ready = ctx.state === "running" ? Promise.resolve() : ctx.resume();
+  if (!readMuted()) (Object.keys(FILES) as Sound[]).forEach((s) => void load(s));
+  return ready;
+}
 function hush() {
-  if (ctx && playing) playing.gain.setTargetAtTime(0, ctx.currentTime, 0.03);
+  if (!ctx || !playing) return;
+  playing.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
+  playing.source.stop(ctx.currentTime + 0.3);
   playing = null;
 }
-function walkOut() {
+const VOLUME: Record<Sound, number> = { walkOut: 0.9, bid: 0.7, tick: 0.5, next: 0.8, sold: 0.9, unsold: 0.7 };
+async function play(sound: Sound) {
   if (!ctx) return;
-  hush();
-  const out = (playing = ctx.createGain());
-  out.connect(ctx.destination);
-  melody(WALK_OUT, BEAT, 0.16, out);
-  DRUMS.low.forEach((b) => tone(150, b * BEAT, 0.2, 0.55, "sine", out, 55));
-  DRUMS.high.forEach((b) => tone(420, b * BEAT, 0.07, 0.22, "square", out, 260));
+  const asked = Date.now();
+  const buffer = await load(sound);
+  // Too late to make sense, or switched off in the meantime.
+  if (!buffer || ctx.state !== "running" || readMuted() || Date.now() - asked > (sound === "walkOut" ? 5000 : 700)) return;
+  if (sound !== "tick" && sound !== "bid") hush(); // one tune at a time
+  const source = ctx.createBufferSource(), gain = ctx.createGain();
+  source.buffer = buffer;
+  gain.gain.value = VOLUME[sound];
+  source.connect(gain).connect(ctx.destination);
+  source.start();
+  if (sound !== "tick" && sound !== "bid") playing = { source, gain };
 }
-const SOUNDS = {
-  bid: () => { tone(660, 0, 0.12, 0.35); tone(990, 0.07, 0.14, 0.3); },
-  tick: () => tone(980, 0, 0.06, 0.3, "square"),
-  next: () => melody(NEXT_UP, 0.2, 0.16),
-  sold: () => { knock(0); knock(0.16); melody(SOLD, 0.24, 0.15); },
-  unsold: () => melody(UNSOLD, 0.24, 0.12),
-};
 
 /** The walk-out tune when a part of the auction opens or the sound is switched on; then a sound for a new player, a bid, each of the last 5 seconds, and a sale. */
 export function useSounds(state: RoomState, seconds: number | null, myId: string | null) {
@@ -75,14 +72,10 @@ export function useSounds(state: RoomState, seconds: number | null, myId: string
   );
   const before = useRef<{ room?: string | null; lotId?: number; price: number | null; status?: string; seconds: number | null }>({ price: null, seconds: null });
 
-  // Browsers only allow sound after the person has touched the page.
   useEffect(() => {
-    const unlock = () => {
-      ctx ??= new AudioContext();
-      if (ctx.state !== "running") void ctx.resume();
-    };
-    window.addEventListener("pointerdown", unlock);
-    return () => window.removeEventListener("pointerdown", unlock);
+    const touched = () => void unlock();
+    window.addEventListener("pointerdown", touched);
+    return () => window.removeEventListener("pointerdown", touched);
   }, []);
 
   useEffect(() => {
@@ -90,14 +83,14 @@ export function useSounds(state: RoomState, seconds: number | null, myId: string
     const lot = state.lot;
     before.current = { room: state.open_room, lotId: lot?.id, price: lot?.current_lakh ?? null, status: lot?.status, seconds };
     if (muted) return;
-    if (state.open_room && was.room === null) return walkOut();
+    if (state.open_room && was.room === null) return void play("walkOut");
     if (!lot) return;
-    if (lot.status === "live" && was.lotId && (was.lotId !== lot.id || was.status === "queued")) return SOUNDS.next();
+    if (lot.status === "live" && was.lotId && (was.lotId !== lot.id || was.status === "queued")) return void play("next");
     if (was.lotId !== lot.id) return;
-    if (lot.status === "sold" && was.status !== "sold") SOUNDS.sold();
-    else if (lot.status === "unsold" && was.status !== "unsold") SOUNDS.unsold();
-    else if (lot.status === "live" && (lot.current_lakh ?? 0) > (was.price ?? 0) && lot.leader_id !== myId) SOUNDS.bid();
-    else if (lot.status === "live" && seconds !== null && seconds !== was.seconds && seconds >= 1 && seconds <= 5) SOUNDS.tick();
+    if (lot.status === "sold" && was.status !== "sold") void play("sold");
+    else if (lot.status === "unsold" && was.status !== "unsold") void play("unsold");
+    else if (lot.status === "live" && (lot.current_lakh ?? 0) > (was.price ?? 0) && lot.leader_id !== myId) void play("bid");
+    else if (lot.status === "live" && seconds !== null && seconds !== was.seconds && seconds >= 1 && seconds <= 5) void play("tick");
   }, [state.lot, state.open_room, seconds, muted, myId]);
 
   const toggle = useCallback(() => {
@@ -110,8 +103,7 @@ export function useSounds(state: RoomState, seconds: number | null, myId: string
     listeners.forEach((l) => l());
     if (mutedNow) return hush();
     // Switched on: play the tune, so nobody has to wait for a bid to know that it works.
-    ctx ??= new AudioContext();
-    void ctx.resume().then(walkOut);
+    void unlock().then(() => play("walkOut"));
   }, []);
   return { muted, toggle };
 }

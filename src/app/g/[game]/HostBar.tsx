@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { undoLabel } from "@/lib/room/bidding";
 import type { Lot, RoomState } from "@/lib/room/types";
+import { inRtm } from "@/lib/room/rtm";
 import { useAction } from "@/lib/room/useAction";
 import styles from "./room.module.css";
 
@@ -29,6 +30,7 @@ export function HostBar({ state, applyResult, refresh }: {
     action();
   };
   const soldKey = `sold:${lot?.id}:${lot?.current_lakh}`;
+  const rtmKey = `rtm:${lot?.id}`;
   const undoKey = `undo:${undo?.event_id}`;
 
   return (
@@ -60,6 +62,11 @@ export function HostBar({ state, applyResult, refresh }: {
         {undo && (
           <button type="button" disabled={busy} data-armed={armed === undoKey} onClick={() => twice(undoKey, () => run("admin_undo_last", { p_event_id: undo.event_id }))}>
             {armed === undoKey ? "Confirm" : undoLabel(undo.kind)}
+          </button>
+        )}
+        {running && inRtm(lot) && (
+          <button type="button" className={styles.strong} disabled={busy} data-armed={armed === rtmKey} onClick={() => twice(rtmKey, () => run("admin_cancel_rtm"))}>
+            {armed === rtmKey ? "Confirm" : "Cancel RTM"}
           </button>
         )}
         {lot?.status === "live" && (
