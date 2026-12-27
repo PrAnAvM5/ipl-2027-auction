@@ -1,10 +1,10 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Face } from "@/components/Sticker";
-import { franchise } from "@/lib/franchises";
+import { franchise, FRANCHISES } from "@/lib/franchises";
 import { textOn } from "@/lib/room/state";
 import { shortName } from "@/lib/sticker";
-import { closesAt, explainPoints, explainSeason, type Leaderboard, type Match, type MatchPlayer } from "@/lib/season/season";
+import { closesAt, explainPoints, explainSeason, type Gap, type Leaderboard, type Match, type MatchPlayer, pageNumbers, type Standing, standing, WHY } from "@/lib/season/season";
 import { useRpc } from "@/lib/season/useRpc";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import type { ListedPlayer } from "@/lib/room/players";
@@ -22,6 +22,8 @@ function counts(playing: ListedPlayer[], myId: string, team: TeamOf, hidden: num
   const others = [...by].filter(([id]) => id !== myId).sort((a, b) => b[1] - a[1]).map(([id, n]) => `${team(id)?.code} ${n}`);
   return [`Yours ${by.get(myId) ?? 0}${hidden ? ` (${hidden} not shown)` : ""}`, ...others].join(", ");
 }
+const PER_PAGE = 6;
+const STANDING: Partial<Record<Standing, string>> = { final: "Final", provisional: "Provisional", incomplete: "Incomplete", late: "No points yet", abandoned: "Abandoned" };
 const CARD = { surge: "Power Surge", kill: "Kill Switch" } as const;
 
 /** Upcoming matches, where the cards are played, and finished ones with everyone's points. */
@@ -29,7 +31,10 @@ export function Matches({ myId, isAdmin, isOwner, team, changeKey }: { myId: str
   const { data, state, reload } = useRpc<Match[]>("match_list", {}, changeKey);
   const { data: players } = useRpc<ListedPlayer[]>("player_list", {}, changeKey);
   const [open, setOpen] = useState<number | null>();
-  const [all, setAll] = useState(false);
+  const [tab, setTab] = useState<"next" | "over" | null>(null);
+  const [only, setOnly] = useState(""); // an IPL team, "mine" or "check"
+  const [page, setPage] = useState(1);
+  const top = useRef<HTMLElement>(null);
   if (!data) return <section className={room.panel}><p className={room.hint}>{state === "failed" ? "Couldn’t load the matches. Reload the page to try again." : "Loading…"}</p></section>;
   if (!data.length)
     return (
@@ -37,26 +42,33 @@ export function Matches({ myId, isAdmin, isOwner, team, changeKey }: { myId: str
         <p className={room.hint}>The IPL 2027 fixtures aren’t out yet. Once they are, you can play your Power Surges and Kill Switch here.</p>
       </section>
     );
-  const next = data.filter((m) => m.status === "scheduled");
-  const over = data.filter((m) => m.status !== "scheduled").reverse();
+  const check = data.filter((m) => standing(m) === "incomplete" || m.late);
+  const waiting = data.filter((m) => m.status === "scheduled"), over = data.filter((m) => m.status !== "scheduled").reverse();
+  const part = tab ?? (waiting.length ? "next" : "over");
+  const teams = new Set((players ?? []).filter((p) => p.owner_id === myId).map((p) => p.ipl_team));
+  const filtered = only === "check" ? check : (part === "next" ? waiting : over).filter((m) => !only || (only === "mine" ? teams.has(m.home) || teams.has(m.away) : m.home === only || m.away === only));
+  const pages = Math.max(1, Math.ceil(filtered.length / PER_PAGE)), now = Math.min(page, pages);
+  const turn = (n: number) => { setPage(n); setOpen(undefined); top.current?.scrollIntoView(); };
+  const next = waiting;
   // The next match you can still play a card on is open already.
-  const shownOpen = open === undefined ? (myId ? next.find((m) => !m.locked)?.id ?? null : null) : open;
+  const shownOpen = open === undefined ? (myId && now === 1 && !only ? next.find((m) => !m.locked)?.id ?? null : null) : open;
   const row = (m: Match) => {
     const [home, away] = [m.home, m.away].map((c) => franchise(c)?.colour ?? "#8b93b8");
     const playing = m.status === "scheduled" ? (players ?? []).filter((p) => p.owner_id && (p.ipl_team === m.home || p.ipl_team === m.away)) : [];
     const mine = playing.filter((p) => p.owner_id === myId);
     const isOpen = shownOpen === m.id;
     const info = [m.stage ?? (m.match_no ? `Match ${m.match_no}` : null), when(m.starts_at)].filter(Boolean).join(", ");
-    const result = m.status === "abandoned" ? "Abandoned" : m.status === "done" ? (myId ? `You ${m.totals[myId] ?? 0}` : null) : m.locked ? "Waiting for scores" : null;
+    const result = m.status === "abandoned" ? "Abandoned" : m.status === "done" ? (myId ? `You ${m.totals[myId] ?? 0}` : null) : m.late ? "No points yet" : m.locked ? "Waiting for scores" : null;
+    const is = standing(m);
     return (
       <li key={m.id} className={styles.card2} style={{ "--home": home, "--away": away } as React.CSSProperties}>
-        <button type="button" className={styles.match} aria-expanded={isOpen} aria-label={[title(m), info, result, m.provisional && "provisional"].filter(Boolean).join(", ")} onClick={() => setOpen(isOpen ? null : m.id)}>
+        <button type="button" className={styles.match} aria-expanded={isOpen} aria-label={[title(m), info, result, is !== "abandoned" && STANDING[is]].filter(Boolean).join(", ")} onClick={() => setOpen(isOpen ? null : m.id)}>
           <b style={{ color: textOn(home) }}>{m.home}</b>
           <span>{result ?? shortWhen(m.starts_at)}</span>
           <b style={{ color: textOn(away) }}>{m.away}</b>
         </button>
         <div className={styles.inside}>
-          <p>{m.provisional && <em className={styles.tag}>Provisional</em>}{info}{m.venue ? `, ${m.venue}` : ""}</p>
+          <p>{STANDING[is] && <em className={styles.tag} data-is={is}>{STANDING[is]}</em>}{info}{m.venue ? `, ${m.venue}` : ""}</p>
           {m.status === "scheduled" && myId && players && (
             <>
               {mine.length > 0 && <ul className={styles.faces} aria-hidden="true">{mine.slice(0, 6).map((p) => <li key={p.id}><i><Face name={p.name} role={p.role} code={p.ipl_team} /></i>{shortName(p.name)}</li>)}</ul>}
@@ -74,13 +86,26 @@ export function Matches({ myId, isAdmin, isOwner, team, changeKey }: { myId: str
     );
   };
   return (
-    <section className={styles.matches} aria-label="Matches">
+    <section ref={top} className={styles.matches} aria-label="Matches">
       <h2 className={room.title}>Matches</h2>
-      {next.length > 0 && <h3 className={styles.head}>Coming up</h3>}
-      <ul className={styles.list}>{(all ? next : next.slice(0, 6)).map(row)}</ul>
-      {!all && next.length > 6 && <button type="button" className={styles.more} onClick={() => setAll(true)}>Show all {next.length} matches</button>}
-      {over.length > 0 && <h3 className={styles.head}>Finished</h3>}
-      <ul className={styles.list}>{over.map(row)}</ul>
+      <div className={styles.tabs} role="group" aria-label="Which matches">
+        <button type="button" aria-pressed={part === "next" && only !== "check"} onClick={() => { setTab("next"); setPage(1); setOpen(undefined); if (only === "check") setOnly(""); }}>Coming up ({waiting.length})</button>
+        <button type="button" aria-pressed={part === "over" && only !== "check"} onClick={() => { setTab("over"); setPage(1); setOpen(undefined); if (only === "check") setOnly(""); }}>Finished ({over.length})</button>
+      </div>
+      <select className={styles.pick} value={only} aria-label="Filter" onChange={(e) => { setOnly(e.target.value); setPage(1); setOpen(undefined); }}>
+        <option value="">All IPL teams</option>
+        {teams.size > 0 && <option value="mine">With players of mine</option>}
+        {check.length > 0 && <option value="check">Points missing ({check.length})</option>}
+        {FRANCHISES.map((f) => <option key={f.code} value={f.code}>{f.name}</option>)}
+      </select>
+      {filtered.length ? <ul className={styles.list}>{filtered.slice((now - 1) * PER_PAGE, now * PER_PAGE).map(row)}</ul> : <p className={styles.head}>No matches here.</p>}
+      {pages > 1 && (
+        <nav className={styles.pages} aria-label="Pages of matches">
+          <button type="button" aria-label="Previous page" disabled={now === 1} onClick={() => turn(now - 1)}>‹</button>
+          {pageNumbers(now, pages).map((n, i) => n ? <button key={n} type="button" aria-label={`Page ${n}`} aria-current={n === now ? "page" : undefined} onClick={() => turn(n)}>{n}</button> : <span key={`gap${i}`}>…</span>)}
+          <button type="button" aria-label="Next page" disabled={now === pages} onClick={() => turn(now + 1)}>›</button>
+        </nav>
+      )}
     </section>
   );
 }
@@ -107,9 +132,11 @@ function Detail({ m, myId, isAdmin, isOwner, team, onChange }: { m: Match; myId:
     <div className={styles.detail}>
       {error && <p className={room.problem} role="alert">{error}</p>}
       {m.status === "scheduled" && !m.locked && myId && <Cards m={m} players={data} myId={myId} team={team} run={run} busy={busy} />}
-      {m.status === "scheduled" && m.locked && <p className={room.hint}>Power Surge and Kill Switch are closed. Provisional points come on match night when possible, the final ones usually a day or two later.</p>}
+      {m.late && m.status === "scheduled" && <p className={styles.incomplete} role="note"><b>No points yet.</b> The match started more than 12 hours ago and neither source has it.{isOwner ? " See Manage, Season, for what the jobs reported." : ""}</p>}
+      {m.status === "scheduled" && m.locked && !m.late && <p className={room.hint}>Power Surge and Kill Switch are closed. Provisional points come on match night when possible, the final ones usually a day or two later.</p>}
       {m.status === "abandoned" && <p className={room.hint}>Officially abandoned. No points count, and every Power Surge and Kill Switch used here was given back.</p>}
-      {m.provisional && <p className={styles.provisional} role="note">Provisional score, from the scorecard. Dot balls are still to come, so bowlers will get more. The final points replace it by themselves.</p>}
+      {m.provisional && <p className={styles.provisional} role="note">Provisional score for {title(m)}. The final points replace it by themselves.</p>}
+      {m.gaps.length > 0 && <Missing gaps={m.gaps} m={m} isAdmin={isAdmin} isOwner={isOwner} team={team} run={run} busy={busy} />}
       {m.status === "done" && <Points m={m} players={data} myId={myId} isAdmin={isAdmin} team={team} run={run} />}
       {isOwner && (m.status !== "scheduled" || m.locked) && <Abandon m={m} run={run} busy={busy} />}
       {isOwner && m.unlinked.length > 0 && <Unlinked list={m.unlinked} run={run} />}
@@ -172,7 +199,7 @@ function Points({ m, players, myId, isAdmin, team, run }: { m: Match; players: M
   const totals = Object.entries(m.totals).sort((a, b) => b[1] - a[1]);
   return (
     <>
-      <ul className={styles.totals} aria-label="Team points">{totals.map(([id, n]) => <li key={id}><i style={{ background: team(id)?.colour }} aria-hidden="true" />{team(id)?.code} <b>{n}</b></li>)}</ul>
+      <ul className={styles.totals} aria-label="Team points">{totals.map(([id, n]) => <li key={id} data-gap={m.gaps.some((g) => g.participant_id === id) || undefined}><i style={{ background: team(id)?.colour }} aria-hidden="true" />{team(id)?.code} <b>{n}</b></li>)}</ul>
       <ul className={styles.points}>
         {shown.map((p) => (
           <li key={p.player_id}>
@@ -200,6 +227,35 @@ function Points({ m, players, myId, isAdmin, team, run }: { m: Match; players: M
   );
 }
 
+/** Everyone sees whose points are missing; the admins can put it right. */
+function Missing({ gaps, m, isAdmin, isOwner, team, run, busy }: { gaps: Gap[]; m: Match; isAdmin: boolean; isOwner: boolean; team: TeamOf; run: Run; busy: boolean }) {
+  const [edit, setEdit] = useState<number | null>(null);
+  const [value, setValue] = useState("");
+  return (
+    <div className={styles.incomplete} role="note" aria-label="Points missing">
+      <b>Not complete yet</b>
+      <ul>
+        {gaps.map((g) => (
+          <li key={g.player_id}>
+            {team(g.participant_id)?.code}: the points of {g.player} are missing, because {WHY[g.why]}.
+            {isAdmin && (edit === g.player_id ? (
+              <form onSubmit={async (e) => { e.preventDefault(); if (await run("admin_correct_points", { p_match_id: m.id, p_player_id: g.player_id, p_points: Number(value) })) setEdit(null); }}>
+                <input value={value} onChange={(e) => setValue(e.target.value)} inputMode="text" pattern="-?\d{1,3}" required aria-label={`Dream11 points for ${g.player}`} />
+                <button type="submit" disabled={busy}>Save</button>
+              </form>
+            ) : (
+              <div>
+                <button type="button" onClick={() => { setEdit(g.player_id); setValue(""); }}>Enter his points</button>
+                {isOwner && <button type="button" disabled={busy} onClick={() => run("admin_not_played", { p_match_id: m.id, p_player_id: g.player_id })}>He didn’t play</button>}
+              </div>
+            ))}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function Abandon({ m, run, busy }: { m: Match; run: Run; busy: boolean }) {
   const [armed, setArmed] = useState(false);
   const undo = m.status === "abandoned";
@@ -216,7 +272,7 @@ function Abandon({ m, run, busy }: { m: Match; run: Run; busy: boolean }) {
 
 /** Someone in the match the importer didn't recognise. Harmless unless a team owns him. */
 function Unlinked({ list, run }: { list: Match["unlinked"]; run: Run }) {
-  const { data } = useRpc<ListedPlayer[]>("player_list", {});
+  const { data } = useRpc<ListedPlayer[]>("player_list", {}, null, 60_000);
   const [pick, setPick] = useState<Record<string, string>>({});
   return (
     <section className={styles.unlinked} aria-label="Unknown players">

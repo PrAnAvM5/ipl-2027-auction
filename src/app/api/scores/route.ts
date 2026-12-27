@@ -27,5 +27,10 @@ async function pass(request: Request, fn: string, args: object) {
 export const GET = (request: Request) => pass(request, "scores_players", {});
 /** Scorecards of match night, as provisional points. Never replaces what POST stored. */
 export const PUT = async (request: Request) => pass(request, "scores_provisional", { p: await request.json().catch(() => []) });
+/** How a run of the job went, so a failure is seen in the app too. */
+export const PATCH = async (request: Request) => {
+  const r = (await request.json().catch(() => null)) as { source?: string; ok?: boolean; note?: string } | null;
+  return pass(request, "scores_run", { p_source: r?.source ?? "", p_ok: !!r?.ok, p_note: String(r?.note ?? "") });
+};
 /** Every finished match with its points. Repeating it is harmless. */
 export const POST = async (request: Request) => pass(request, "scores_import", { p: await request.json().catch(() => []) });

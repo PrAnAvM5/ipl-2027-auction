@@ -1,3 +1,4 @@
+import { pageNumbers, standing } from "../../src/lib/season/season.ts";
 import { describe, expect, it } from "vitest";
 import { parseDate, parseFixtures, parseTime } from "../../src/lib/season/fixtures.ts";
 import { readForecast } from "../../src/lib/season/forecast.ts";
@@ -46,4 +47,22 @@ describe("the table", () => {
   });
   it("closes the cards an hour before the start", () => expect(closesAt("2027-03-27T19:30:00+05:30").toISOString()).toBe("2027-03-27T13:00:00.000Z"));
   it("says where points came from", () => expect(explainPoints({ duck: -2, runs: 12, lineup: 4 })).toBe("played 4, runs 12, duck -2"));
+});
+
+describe("the matches page", () => {
+  it("shows the first, the last and the pages around the current one", () => {
+    expect(pageNumbers(1, 1)).toEqual([1]);
+    expect(pageNumbers(1, 10)).toEqual([1, 2, 0, 10]);
+    expect(pageNumbers(5, 10)).toEqual([1, 0, 4, 5, 6, 0, 10]);
+    expect(pageNumbers(3, 4)).toEqual([1, 2, 3, 4]);
+  });
+  it("calls a match final only when nobody is missing", () => {
+    const m = { status: "done", provisional: false, gaps: [], late: false } as Parameters<typeof standing>[0];
+    expect(standing(m)).toBe("final");
+    expect(standing({ ...m, gaps: [{}] as never })).toBe("incomplete");
+    expect(standing({ ...m, provisional: true })).toBe("provisional");
+    expect(standing({ ...m, status: "scheduled" })).toBe("soon");
+    expect(standing({ ...m, status: "scheduled", late: true })).toBe("late");
+    expect(standing({ ...m, status: "abandoned", late: true })).toBe("abandoned");
+  });
 });

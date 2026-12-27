@@ -6,7 +6,7 @@ import type { Forecast } from "@/lib/season/forecast";
 import { ordinal } from "@/lib/game";
 import type { ListedPlayer } from "@/lib/room/players";
 import { textOn } from "@/lib/room/state";
-import { type Leaderboard, provisionalLine, rankOf, type TeamPlayer } from "@/lib/season/season";
+import { type Leaderboard, matchName, provisionalLine, rankOf, type TeamPlayer } from "@/lib/season/season";
 import { useRpc } from "@/lib/season/useRpc";
 import room from "./room.module.css";
 import styles from "./season.module.css";
@@ -25,19 +25,22 @@ export function Table({ myId, team }: { myId: string | null; team: TeamOf }) {
   const at = board.rows.findIndex((r) => r.participant_id === myId && !r.out);
   const rank = at < 0 ? 0 : rankOf(board.rows, at);
   const [first, second] = board.rows;
+  const gaps = board.gaps ?? [];
   const place = rank === 1 ? `You are in front${second && second.points < first.points ? `, by ${(first.points - second.points).toLocaleString("en-IN")} points` : ""}` : rank ? `You are ${ordinal(rank)}, ${(first.points - board.rows[at].points).toLocaleString("en-IN")} points behind ${team(first.participant_id)?.code}` : null;
   const row = (r: Leaderboard["rows"][number], i: number, up: boolean) => {
     const t = team(r.participant_id);
     const isOpen = open === r.participant_id;
     const mine = r.participant_id === myId;
+    const missing = gaps.filter((g) => g.participant_id === r.participant_id).length;
     return (
-      <li key={r.participant_id} data-mine={mine || undefined}>
+      <li key={r.participant_id} data-mine={mine || undefined} data-gap={missing > 0 || undefined} style={up && t ? { "--team": t.colour, "--on-team": textOn(t.colour) } as React.CSSProperties : undefined}>
         <button type="button" className={up ? styles.step : styles.row} aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : r.participant_id)}>
           {up && <Badge code={t?.code ?? "–"} size={i ? 62 : 74} />}
           <span className={styles.rank}>{started && !r.out ? rankOf(board.rows, i) : "–"}</span>
           {!up && <Badge code={t?.code ?? "–"} size={42} />}
           <span className={styles.name}>
             <b>{up ? (mine ? "You" : t?.code) : <>{t?.code}{mine ? " (you)" : ""}</>}</b>
+            {missing > 0 && <small data-out="true">Points missing for {missing} player{missing === 1 ? "" : "s"}</small>}
             {r.out ? <small data-out="true">Out of the game</small> : <small>{cards(r.surges_left, r.kills_left)}</small>}
           </span>
           {started && <span className={styles.latest}>{signed(r.last_day_points)}</span>}
@@ -59,6 +62,12 @@ export function Table({ myId, team }: { myId: string | null; team: TeamOf }) {
           {started ? `After ${board.matches_done} match${board.matches_done === 1 ? "" : "es"}. Latest points are from ${day(board.last_day!)}.` : "No matches played yet, so everyone starts on 0."}
         </p>
         {provisionalLine(board.provisional) && <p className={styles.provisional} role="note">{provisionalLine(board.provisional)}</p>}
+        {gaps.length > 0 && (
+          <div className={styles.incomplete} role="note">
+            <b>Not complete yet</b>
+            <ul>{gaps.map((g) => <li key={`${g.match_id}-${g.player_id}`}>{team(g.participant_id)?.code}: {g.player}’s points are missing in {matchName(g)}.</li>)}</ul>
+          </div>
+        )}
         {podium && <ol className={styles.podium}>{three.map((r, i) => row(r, i, true))}</ol>}
         <div className={styles.white}>
           {chosen && (
@@ -82,13 +91,12 @@ export function Table({ myId, team }: { myId: string | null; team: TeamOf }) {
 /** Your best player on a yellow banner, and the three after him. */
 function Best({ id, day }: { id: string; day: string | null }) {
   const { data } = useRpc<TeamPlayer[]>("team_points", { p_participant: id }, day);
-  const { data: list } = useRpc<ListedPlayer[]>("player_list", {});
   const best = (data ?? []).filter((p) => p.points > 0).sort((a, b) => b.points - a.points).slice(0, 4);
   if (!best.length) return null;
   return (
     <section className={styles.best} aria-label="Your best players">
       <h3>Your best players</h3>
-      <ul className={room.four}>{best.map((p) => <li key={p.player_id}><Sticker name={p.name} role={list?.find((x) => x.id === p.player_id)?.role} code={p.ipl_team} lines={[`${p.points} points`]} /></li>)}</ul>
+      <ul className={room.four}>{best.map((p) => <li key={p.player_id}><Sticker name={p.name} role={p.role} code={p.ipl_team} lines={[`${p.points} points`]} /></li>)}</ul>
     </section>
   );
 }
@@ -115,15 +123,12 @@ function TeamPoints({ id }: { id: string }) {
 
 /** Pre-season estimates. Kept apart from the leaderboard so nobody takes them for real points. */
 function ForecastPanel({ started }: { started: boolean }) {
-  const { data } = useRpc<Forecast | null>("forecast_view", {});
-  const { data: list } = useRpc<ListedPlayer[]>("player_list", {});
-  const [who, setWho] = useState("");
+  const { data } = useRpc<Forecast | null>("forecast_view", {}, null, 60_000);
   if (!data) return null;
   const teams = [...data.teams].sort((a, b) => b.p_first - a.p_first);
   const top = Math.max(...teams.map((t) => t.p90));
   const low = Math.min(...teams.map((t) => t.p10));
   const at = (v: number) => (top > low ? ((v - low) / (top - low)) * 100 : 50);
-  const code = who || (teams[0]?.team ?? "");
   const percent = (p: number) => (p < 0.005 ? "<1" : String(Math.round(p * 100)));
   const k = (n: number) => `${(n / 1000).toFixed(1)}k`;
   return (
@@ -149,26 +154,41 @@ function ForecastPanel({ started }: { started: boolean }) {
         ))}
       </ol>
       <p className={room.hint}>The percentage is the chance to win. The bar shows the likely points in the 14 league matches, the mark the average. Estimates from before the season, not points.{data.trades_since > 0 && ` Made before the last ${data.trades_since === 1 ? "trade" : `${data.trades_since} trades`}.`}</p>
-      {data.players && (
-        <details aria-label="Player forecast" className={styles.privateBox}>
-          <summary>Player forecast</summary>
-          <p>Only you can see this part. The big number is the expected points.</p>
-          <select value={code} onChange={(e) => setWho(e.target.value)} aria-label="Team">
-            {teams.map((t) => <option key={t.team}>{t.team}</option>)}
-          </select>
-          <ul className={room.players}>
-            {data.players.filter((p) => p.team === code).sort((a, b) => b.mean - a.mean).map((p) => {
-              const x = list?.find((y) => y.name === p.player);
-              return (
-                <li key={p.player}>
-                  <Sticker name={p.player} role={x?.role} code={x?.ipl_team} overseas={x?.is_overseas} tone="ink" lines={[`${p.p10} to ${p.p90}`]} foot={p.mean} />
-                  {p.injury_risk && <small data-risk="true">{Math.round(p.injury_risk.prob_miss_start * 100)}% chance of missing {p.injury_risk.matches_missed} matches</small>}
-                </li>
-              );
-            })}
-          </ul>
-        </details>
-      )}
+      {data.players && <PlayerForecast players={data.players} teams={teams.map((t) => t.team)} />}
     </details>
+  );
+}
+
+/** For the owner alone, and only read and drawn when he asks for it. */
+function PlayerForecast({ players, teams }: { players: NonNullable<Forecast["players"]>; teams: string[] }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details aria-label="Player forecast" className={styles.privateBox} onToggle={(e) => { e.stopPropagation(); setOpen(e.currentTarget.open); }}>
+      <summary>Player forecast</summary>
+      {open && <Forecasts players={players} teams={teams} />}
+    </details>
+  );
+}
+function Forecasts({ players, teams }: { players: NonNullable<Forecast["players"]>; teams: string[] }) {
+  const { data: list } = useRpc<ListedPlayer[]>("player_list", {}, null, 60_000);
+  const [code, setCode] = useState(teams[0] ?? "");
+  return (
+    <>
+      <p>Only you can see this part. The big number is the expected points.</p>
+      <select value={code} onChange={(e) => setCode(e.target.value)} aria-label="Team">
+        {teams.map((t) => <option key={t}>{t}</option>)}
+      </select>
+      <ul className={room.players}>
+        {players.filter((p) => p.team === code).sort((a, b) => b.mean - a.mean).map((p) => {
+          const x = list?.find((y) => y.name === p.player);
+          return (
+            <li key={p.player}>
+              <Sticker name={p.player} role={x?.role} code={x?.ipl_team} overseas={x?.is_overseas} tone="ink" lines={[`${p.p10} to ${p.p90}`]} foot={p.mean} />
+              {p.injury_risk && <small data-risk="true">{Math.round(p.injury_risk.prob_miss_start * 100)}% chance of missing {p.injury_risk.matches_missed} matches</small>}
+            </li>
+          );
+        })}
+      </ul>
+    </>
   );
 }

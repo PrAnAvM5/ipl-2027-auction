@@ -1,13 +1,14 @@
-import { requireGame } from "@/lib/me";
-import type { RoomState } from "@/lib/room/types";
-import { supabaseServer } from "@/lib/supabase/server";
+import { openGame } from "@/lib/me";
+import { FirstData } from "@/lib/season/first";
 import { Room } from "./Room";
 
 export const dynamic = "force-dynamic";
 
 export default async function GamePage({ params }: { params: Promise<{ game: string }> }) {
-  const game = await requireGame(params);
-  const { data, error } = await (await supabaseServer(game.id)).rpc("room_state");
-  if (error || !data) throw new Error(`room_state failed: ${error?.message ?? "no data"}`);
-  return <Room initial={data as RoomState} game={game} />;
+  const { game, room, first } = await openGame(params);
+  return (
+    <div data-colour={game.colour}>
+      <FirstData value={first}><Room initial={room} game={game} /></FirstData>
+    </div>
+  );
 }

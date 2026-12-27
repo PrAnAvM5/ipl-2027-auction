@@ -149,6 +149,11 @@ doesn't add up, it is tried three times and then left to Cricsheet. Without the 
 Checked in December 2026 on six IPL 2026 matches: five were right except for one catch given to another fielder, and one
 had no scorecard at all.
 
+**When something is missing.** Both jobs report how they went (`score_runs`), also when they fail. Manage, Season shows the last
+success, what is late, and a log of every change of points. A match counts as final only when nobody is missing; otherwise the
+leaderboard and the match say in red which team and player. The hourly monitor fails, and opens an issue, when a match has no
+points after 12 hours or isn't final after 5 days.
+
 Match data: [Cricsheet](https://cricsheet.org), Open Data Commons Attribution License.
 
 ## Stress test

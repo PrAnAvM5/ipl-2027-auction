@@ -5,7 +5,7 @@ import room from "./room.module.css";
 import styles from "./game.module.css";
 
 export function Rulebook({ gameId, isAdmin }: { gameId: number; isAdmin: boolean }) {
-  const { data, state } = useRpc<string>("rulebook", {});
+  const { data, state } = useRpc<string>("rulebook", {}, null, 60_000);
   return (
     <section className={room.panel} aria-label="Rulebook">
       <h2 className={styles.page}>Rulebook</h2>

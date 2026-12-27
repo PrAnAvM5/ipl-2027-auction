@@ -14,12 +14,26 @@ export interface Leaderboard {
   last_day: string | null;
   /** Matches whose points come from a scorecard and still miss dot balls. */
   provisional: Pick<Match, "match_no" | "stage" | "home" | "away">[];
+  /** Finished matches where an owned player very likely played, but has no points. */
+  gaps: Gap[];
   rows: BoardRow[];
+}
+export interface Gap {
+  match_id: number;
+  match_no: number | null;
+  stage: string | null;
+  home: string;
+  away: string;
+  participant_id: string;
+  player_id: number;
+  player: string;
+  why: "name" | "card" | "team";
 }
 export interface TeamPlayer {
   player_id: number;
   name: string;
   ipl_team: string;
+  role: string;
   matches: number;
   points: number;
   owned: boolean;
@@ -34,6 +48,9 @@ export interface Match {
   venue: string | null;
   status: "scheduled" | "done" | "abandoned";
   provisional: boolean;
+  gaps: Gap[];
+  /** No points after 12 hours, or not final after 5 days. */
+  late: boolean;
   locked: boolean;
   unlinked: { id: string; name: string; team: string }[];
   cards: { participant_id: string; kind: "surge" | "kill"; target: string | null }[];
@@ -56,11 +73,30 @@ export interface MatchPlayer {
 
 /** "Match 12, RCB v GT" */
 export const matchName = (m: Pick<Match, "match_no" | "stage" | "home" | "away">) => [m.stage ?? (m.match_no ? `Match ${m.match_no}` : null), `${m.home} v ${m.away}`].filter(Boolean).join(", ");
-/** "Provisional: Match 12, RCB v GT. Dot balls…", or null when every point is final. */
+/** Null when every point is final. */
 export function provisionalLine(list: Leaderboard["provisional"] | undefined): string | null {
   if (!list?.length) return null;
   const names = list.length > 3 ? `the last ${list.length} matches` : list.map(matchName).join("; ");
-  return `Provisional score for ${names}. Dot balls are still to come, so bowlers will get more.`;
+  return `Provisional score for ${names}.`;
+}
+
+export type Standing = "final" | "provisional" | "incomplete" | "late" | "abandoned" | "soon";
+/** How much a match's points can be trusted. Final only when nobody is missing. */
+export function standing(m: Pick<Match, "status" | "provisional" | "gaps" | "late">): Standing {
+  if (m.status === "abandoned") return "abandoned";
+  if (m.status === "scheduled") return m.late ? "late" : "soon";
+  if (m.provisional) return "provisional";
+  return m.gaps.length ? "incomplete" : "final";
+}
+export const WHY: Record<Gap["why"], string> = {
+  name: "the match data has a player who looks like him, under a name we don’t know",
+  card: "he was on the scorecard, but isn’t in the match data",
+  team: "the match data has fewer than eleven players of his IPL team",
+};
+/** The page numbers to show: the first, the last, and those around the current one. 0 is a gap. */
+export function pageNumbers(page: number, pages: number): number[] {
+  const near = Array.from({ length: pages }, (_, i) => i + 1).filter((n) => n === 1 || n === pages || Math.abs(n - page) <= 1);
+  return near.flatMap((n, i) => (i && n - near[i - 1] > 1 ? [0, n] : [n]));
 }
 
 /** Position on the table; teams level on points share it. */
