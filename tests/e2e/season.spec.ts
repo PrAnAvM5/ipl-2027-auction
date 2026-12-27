@@ -183,8 +183,8 @@ async function friendSees(browser: Browser, team: string) {
   const body = await (await page.goto("/g/1"))!.text(); // the forecast comes with the page
   await expect(page.getByText("Pre-season forecast")).toBeVisible();
   await expect(page.getByText("Live", { exact: true })).toBeAttached();
-  await page.waitForTimeout(1500);
-  expect(asked).toEqual([]); // everything came along: a phone has nothing left to ask
+  await expect.poll(() => asked).toContain("room_state"); // one look at what may have happened just before the live connection began
+  expect(asked.filter((f) => f !== "admin_game")).toEqual(["room_state"]); // everything else came along (this team is a co-admin)
   expect(body).toContain("PBKS");
   await page.goto("/g/1/admin/season");
   await expect(page).toHaveURL(/\/g\/1\/admin$/); // an admin, but not the platform owner
