@@ -14,12 +14,13 @@ function savedRead(key: string) {
 }
 
 /** One of a game's two chats: loaded once, extended live, and read again whenever this phone may have missed something. */
-export function useChat(room: ChatRoom, gameId: number, state: RoomState, myId: string | null, open: boolean, listen: (fn: ChatListener) => () => void) {
+export function useChat(room: ChatRoom, gameId: number, state: RoomState, myId: string | null, open: boolean, listen: (fn: ChatListener) => () => void, first?: FeedItem[]) {
   const key = `ipl2027.read.${gameId}.${room}`;
   const last = state.last_chat[room];
-  const [feed, setFeed] = useState<FeedItem[]>([]);
+  const [feed, setFeed] = useState<FeedItem[]>(first ?? []);
   const [readUpTo, setReadUpTo] = useState(0);
-  const known = useRef(0);
+  const known = useRef(lastId(first ?? []));
+  const came = useRef(!!first); // with the page, so the first reading can be skipped
 
   const load = useCallback(async () => {
     const { data } = await supabaseBrowser().rpc("chat_feed", { p_room: room }).abortSignal(AbortSignal.timeout(8000));
@@ -42,6 +43,7 @@ export function useChat(room: ChatRoom, gameId: number, state: RoomState, myId: 
   const { lot } = state;
   const outcome = lot && (lot.status === "sold" || lot.status === "unsold") ? `${lot.id}:${lot.version}` : `${lot?.id}:open`;
   useEffect(() => {
+    if (came.current) return void (came.current = false);
     const t = setTimeout(load, 0);
     return () => clearTimeout(t);
   }, [outcome, load]);
