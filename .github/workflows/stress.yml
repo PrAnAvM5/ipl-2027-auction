@@ -153,6 +153,8 @@ jobs:
         with:
           path: ${{ runner.temp }}/cricsheet
           key: cricsheet-ipl-${{ steps.day.outputs.day }}
+      - name: Every player's last season, for the auction screen
+        run: node --experimental-strip-types scripts/season/last_season.ts "$RUNNER_TEMP/ipl" 2026
       - name: Compare IPL 2026 with the totals Dream11 publishes
         run: node --experimental-strip-types scripts/season/compare_dream11.ts "$RUNNER_TEMP/ipl"
       - name: Work out every point twice, and see how fast Cricsheet was
