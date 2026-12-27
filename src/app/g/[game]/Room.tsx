@@ -5,12 +5,13 @@ import { franchise } from "@/lib/franchises";
 import type { GameHeader } from "@/lib/game";
 import { formatCr } from "@/lib/money";
 import { bidOptions } from "@/lib/room/bidding";
-import { chatOrder, type TeamChat } from "@/lib/room/chat";
+import { chatOrder, type FeedItem, type TeamChat } from "@/lib/room/chat";
 import { isRtm } from "@/lib/room/rtm";
 import type { RoomState } from "@/lib/room/types";
 import { useChat } from "@/lib/room/useChat";
 import { type Connection, useRoom } from "@/lib/room/useRoom";
 import type { Replacement, TradesView } from "@/lib/season/trades";
+import { useCame } from "@/lib/season/first";
 import { useRpc } from "@/lib/season/useRpc";
 import { useOnline } from "@/lib/room/useOnline";
 import { useSounds } from "@/lib/room/useSounds";
@@ -54,8 +55,9 @@ export function Room({ initial, game }: { initial: RoomState; game: GameHeader }
   const { view, part } = useView(room || !season ? "auction" : "leaderboard");
   const [chat, setChat] = useState<string | null>(null); // "main", "auction" or the other team
   const [sheet, setSheet] = useState<"sets" | "teams" | null>(null);
-  const mainChat = useChat("main", game.id, state, myId, chat === "main", listenToChat);
-  const auctionChat = useChat("auction", game.id, state, myId, chat === "auction", listenToChat);
+  const { first } = useCame();
+  const mainChat = useChat("main", game.id, state, myId, chat === "main", listenToChat, first.chat_main as FeedItem[] | undefined);
+  const auctionChat = useChat("auction", game.id, state, myId, chat === "auction", listenToChat, first.chat_auction as FeedItem[] | undefined);
   const { muted, toggle } = useSounds(state, seconds, myId);
   const online = useOnline(game.id, myId);
   const [tools, setTools] = useState(false);

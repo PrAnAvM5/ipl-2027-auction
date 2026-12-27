@@ -22,7 +22,7 @@ type Who = (id: number | null, name: string) => ListedPlayer | undefined;
 
 /** Offers between two teams, injury replacements, and everything that was agreed. `part` is the open form: "new", a team, or "injury". */
 export function Trades({ view, swaps, part, online, state, myId, isAdmin, team, reload }: { view: TradesView | null; swaps: Replacement[]; part: string; online: ReadonlySet<string>; state: RoomState; myId: string | null; isAdmin: boolean; team: TeamOf; reload: () => void }) {
-  const { data: list } = useRpc<ListedPlayer[]>("player_list", {});
+  const { data: list } = useRpc<ListedPlayer[]>("player_list", {}, null, 60_000);
   const who: Who = (id, name) => list?.find((p) => (id === null ? p.name === name : p.id === id));
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);

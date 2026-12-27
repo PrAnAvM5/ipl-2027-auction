@@ -70,6 +70,14 @@ describe("live lot messages", () => {
     expect(applyLot(s, lot({ id: 2, version: 9 }))).toBe(s);
     expect(applyLot(room({ lot: null }), lot()).lot).toBeNull();
   });
+  it("shows the next player at once when the message brings him along", () => {
+    const up = { player: { id: 10 } as RoomState["player"], set: { ordinal: 2 } as RoomState["set"] };
+    const sold = room({ lot: lot({ status: "sold", sold_to: "a" }), bids: [{ id: 1, participant_id: "a", amount_lakh: 200 }], next: [{ lot_id: 2 }, { lot_id: 3 }] as RoomState["next"] });
+    const s = applyLot(sold, { ...lot({ id: 2, player_id: 10 }), up });
+    expect(s).toMatchObject({ lot: { id: 2 }, player: { id: 10 }, set: { ordinal: 2 }, bids: [], next: [{ lot_id: 3 }] });
+    const busy = room();
+    expect(applyLot(busy, { ...lot({ id: 2 }), up })).toBe(busy); // never over a player who is still up
+  });
   it("spots an answer that was read before a message already on screen", () => {
     const shown = room({ lot: lot({ version: 5 }) });
     expect(isBehind(room({ lot: lot({ version: 4 }) }), shown)).toBe(true);

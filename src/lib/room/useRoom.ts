@@ -10,8 +10,11 @@ export type ChatListener = (m: Omit<ChatMessage, "key">) => void;
 export type Connection = "connecting" | "live" | "reconnecting";
 
 /** While live updates are down the room asks for changes itself; while they work this is only a safety net. */
-const POLL_LIVE_MS = 15_000;
+const POLL_AUCTION_MS = 15_000;
+const POLL_QUIET_MS = 60_000;
 const POLL_DOWN_MS = 2_000;
+/** A sale tells every phone to read the room again. Spread out, so the database doesn't get all questions in one instant. */
+const SPREAD_MS = 300;
 
 export function useRoom(initial: RoomState, gameId: number, myId: string | null) {
   const [state, setState] = useState(initial);
@@ -56,11 +59,11 @@ export function useRoom(initial: RoomState, gameId: number, myId: string | null)
   // Live updates.
   useEffect(() => {
     const supabase = supabaseBrowser();
-    let stopped = false;
+    let stopped = false, was = false;
     let soon: ReturnType<typeof setTimeout> | undefined;
     const refreshSoon = () => {
       clearTimeout(soon);
-      soon = setTimeout(refresh, 120);
+      soon = setTimeout(refresh, 80 + Math.random() * SPREAD_MS);
     };
 
     const channel = supabase
@@ -85,7 +88,9 @@ export function useRoom(initial: RoomState, gameId: number, myId: string | null)
       channel.subscribe((status: string) => {
         if (stopped) return;
         setConnection(status === "SUBSCRIBED" ? "live" : "reconnecting");
-        refreshSoon(); // catch up on anything missed while disconnected
+        // Catch up on anything missed while disconnected. Outside an auction the page itself is new enough the first time.
+        if (was || latest.current.open_room) refreshSoon();
+        was = true;
       });
     });
 
@@ -108,10 +113,13 @@ export function useRoom(initial: RoomState, gameId: number, myId: string | null)
   }, [state.check_due, refresh]);
 
   // Safety net, faster while live updates are down.
+  const auction = !!state.open_room;
   useEffect(() => {
-    const t = setInterval(refresh, connection === "live" ? POLL_LIVE_MS : POLL_DOWN_MS);
+    // A phone in a pocket asks nothing; it catches up when it comes back.
+    const ask = () => document.visibilityState === "visible" && void refresh();
+    const t = setInterval(ask, connection !== "live" ? POLL_DOWN_MS : auction ? POLL_AUCTION_MS : POLL_QUIET_MS);
     return () => clearInterval(t);
-  }, [connection, refresh]);
+  }, [connection, auction, refresh]);
 
   // Countdown. When it reaches zero, every phone asks the server to close the lot; the server acts
   // once, and only if time is really up. The random delay spreads the requests out.

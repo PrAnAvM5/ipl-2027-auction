@@ -1,10 +1,11 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { shortFigures } from "@/lib/room/figures";
 import { Sticker } from "@/components/Sticker";
 import { crore } from "@/lib/money";
 import { acquired, filterPlayers, type ListedPlayer, STATUS_FILTERS, type StatusFilter } from "@/lib/room/players";
-import { supabaseBrowser } from "@/lib/supabase/browser";
+import { useMore } from "@/lib/useMore";
+import { useRpc } from "@/lib/season/useRpc";
 import styles from "./room.module.css";
 
 const ROLES = [
@@ -16,26 +17,14 @@ const ROLES = [
 
 /** Everyone in the league: who is still to come, who went where and for how much. */
 export function Players({ changeKey, team }: { changeKey: string; team: (id: string | null) => { code: string; colour: string } | null }) {
-  const [players, setPlayers] = useState<ListedPlayer[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const { data: players, state } = useRpc<ListedPlayer[]>("player_list", {}, changeKey); // read again whenever a lot starts or ends
+  const failed = state === "failed";
   const [text, setText] = useState("");
   const [role, setRole] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
 
-  // Read again whenever a lot starts or ends.
-  useEffect(() => {
-    let current = true;
-    void supabaseBrowser().rpc("player_list").then(({ data }: { data: unknown }) => {
-      if (!current) return;
-      setFailed(!data);
-      if (data) setPlayers(data as ListedPlayer[]);
-    });
-    return () => {
-      current = false;
-    };
-  }, [changeKey]);
-
   const shown = players ? filterPlayers(players, { text, role, status }) : [];
+  const { first: some, more } = useMore(shown, `${text}|${role}|${status}`);
   return (
     <section className={styles.panel} aria-label="Players">
       <input className={styles.search} type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Search players" aria-label="Search players" />
@@ -56,7 +45,7 @@ export function Players({ changeKey, team }: { changeKey: string; team: (id: str
         {players ? `${shown.length} player${shown.length === 1 ? "" : "s"}` : failed ? "Couldn’t load the players. Go back and try again." : "Loading…"}
       </p>
       <ul className={styles.players}>
-        {shown.map((p) => (
+        {some.map((p) => (
           <li key={p.id}>
             <Sticker name={p.name} role={p.role} code={p.ipl_team} overseas={p.is_overseas} tone={p.status === "live" ? "now" : p.status === "sold" || p.status === "unsold" ? "ink" : "plain"}
               lines={[`${p.role === "Wicketkeeper" ? "Keeper" : p.role}, ${p.ipl_team}`, [!p.is_capped && "Uncapped", p.status === "sold" ? acquired(p.via) : p.status === "marquee" ? "settled offline" : p.status === "upcoming" ? p.set ?? "no set yet" : null].filter(Boolean).join(", "), shortFigures(p.name, p.role)]}
@@ -64,6 +53,7 @@ export function Players({ changeKey, team }: { changeKey: string; team: (id: str
           </li>
         ))}
       </ul>
+      {more}
     </section>
   );
 }

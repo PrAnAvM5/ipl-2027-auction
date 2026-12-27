@@ -3,13 +3,16 @@ import type { Bid, Lot, RoomState, Squad } from "./types.ts";
 export const OPEN_STATUSES = ["live", "paused", "rtm_offer", "rtm_raise", "rtm_decide"];
 
 /** What the server says about a lot: the row itself, its last bids, and what Undo would take back. */
-export type LotMessage = Lot & { server_now?: number; bids?: Bid[]; undo?: RoomState["undo"] };
+export type LotMessage = Lot & { server_now?: number; bids?: Bid[]; undo?: RoomState["undo"]; up?: { player: RoomState["player"]; set: RoomState["set"] } | null };
 
 /**
- * Applies a live 'lot' message straight away. Messages about another lot, or older than what is on screen, are
+ * Applies a live 'lot' message straight away. Other messages about another lot, or older than what is on screen, are
  * ignored; the room is read again for those.
  */
-export function applyLot(state: RoomState, { bids, undo, ...lot }: LotMessage): RoomState {
+export function applyLot(state: RoomState, { bids, undo, up, ...lot }: LotMessage): RoomState {
+  // Somebody new is up, and the message says who.
+  if (up && state.lot && lot.id !== state.lot.id && !OPEN_STATUSES.includes(state.lot.status))
+    return { ...state, lot, player: up.player, set: up.set, bids: [], undo: undo === undefined ? state.undo : undo, next: state.next.filter((n) => n.lot_id !== lot.id) };
   if (!state.lot || lot.id !== state.lot.id || lot.version <= state.lot.version) return state;
   return { ...state, lot: { ...state.lot, ...lot }, bids: bids ?? state.bids, undo: undo === undefined ? state.undo : undo };
 }
