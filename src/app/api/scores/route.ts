@@ -25,5 +25,7 @@ async function pass(request: Request, fn: string, args: object) {
 
 /** The player list, for matching Cricsheet's names. */
 export const GET = (request: Request) => pass(request, "scores_players", {});
+/** Scorecards of match night, as provisional points. Never replaces what POST stored. */
+export const PUT = async (request: Request) => pass(request, "scores_provisional", { p: await request.json().catch(() => []) });
 /** Every finished match with its points. Repeating it is harmless. */
 export const POST = async (request: Request) => pass(request, "scores_import", { p: await request.json().catch(() => []) });

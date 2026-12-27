@@ -6,7 +6,7 @@ import type { Forecast } from "@/lib/season/forecast";
 import { ordinal } from "@/lib/game";
 import type { ListedPlayer } from "@/lib/room/players";
 import { textOn } from "@/lib/room/state";
-import { type Leaderboard, rankOf, type TeamPlayer } from "@/lib/season/season";
+import { type Leaderboard, provisionalLine, rankOf, type TeamPlayer } from "@/lib/season/season";
 import { useRpc } from "@/lib/season/useRpc";
 import room from "./room.module.css";
 import styles from "./season.module.css";
@@ -58,6 +58,7 @@ export function Table({ myId, team }: { myId: string | null; team: TeamOf }) {
         <p className={styles.after}>
           {started ? `After ${board.matches_done} match${board.matches_done === 1 ? "" : "es"}. Latest points are from ${day(board.last_day!)}.` : "No matches played yet, so everyone starts on 0."}
         </p>
+        {provisionalLine(board.provisional) && <p className={styles.provisional} role="note">{provisionalLine(board.provisional)}</p>}
         {podium && <ol className={styles.podium}>{three.map((r, i) => row(r, i, true))}</ol>}
         <div className={styles.white}>
           {chosen && (
@@ -73,7 +74,7 @@ export function Table({ myId, team }: { myId: string | null; team: TeamOf }) {
         </div>
       </section>
       <ForecastPanel started={started} />
-      {started && <p className={styles.source}>Match data from <a href="https://cricsheet.org">Cricsheet</a>, usually a day or two after a match.</p>}
+      {started && <p className={styles.source}>Match data from <a href="https://cricsheet.org">Cricsheet</a>, usually a day or two after a match. Until then, provisional points from the scorecard at <a href="https://cricketdata.org">CricketData</a>.</p>}
     </>
   );
 }

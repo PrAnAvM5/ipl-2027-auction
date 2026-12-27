@@ -50,13 +50,13 @@ export function Matches({ myId, isAdmin, isOwner, team, changeKey }: { myId: str
     const result = m.status === "abandoned" ? "Abandoned" : m.status === "done" ? (myId ? `You ${m.totals[myId] ?? 0}` : null) : m.locked ? "Waiting for scores" : null;
     return (
       <li key={m.id} className={styles.card2} style={{ "--home": home, "--away": away } as React.CSSProperties}>
-        <button type="button" className={styles.match} aria-expanded={isOpen} aria-label={[title(m), info, result].filter(Boolean).join(", ")} onClick={() => setOpen(isOpen ? null : m.id)}>
+        <button type="button" className={styles.match} aria-expanded={isOpen} aria-label={[title(m), info, result, m.provisional && "provisional"].filter(Boolean).join(", ")} onClick={() => setOpen(isOpen ? null : m.id)}>
           <b style={{ color: textOn(home) }}>{m.home}</b>
           <span>{result ?? shortWhen(m.starts_at)}</span>
           <b style={{ color: textOn(away) }}>{m.away}</b>
         </button>
         <div className={styles.inside}>
-          <p>{info}{m.venue ? `, ${m.venue}` : ""}</p>
+          <p>{m.provisional && <em className={styles.tag}>Provisional</em>}{info}{m.venue ? `, ${m.venue}` : ""}</p>
           {m.status === "scheduled" && myId && players && (
             <>
               {mine.length > 0 && <ul className={styles.faces} aria-hidden="true">{mine.slice(0, 6).map((p) => <li key={p.id}><i><Face name={p.name} role={p.role} code={p.ipl_team} /></i>{shortName(p.name)}</li>)}</ul>}
@@ -107,8 +107,9 @@ function Detail({ m, myId, isAdmin, isOwner, team, onChange }: { m: Match; myId:
     <div className={styles.detail}>
       {error && <p className={room.problem} role="alert">{error}</p>}
       {m.status === "scheduled" && !m.locked && myId && <Cards m={m} players={data} myId={myId} team={team} run={run} busy={busy} />}
-      {m.status === "scheduled" && m.locked && <p className={room.hint}>Power Surge and Kill Switch are closed. Points usually arrive a day or two after the match.</p>}
+      {m.status === "scheduled" && m.locked && <p className={room.hint}>Power Surge and Kill Switch are closed. Provisional points come on match night when possible, the final ones usually a day or two later.</p>}
       {m.status === "abandoned" && <p className={room.hint}>Officially abandoned. No points count, and every Power Surge and Kill Switch used here was given back.</p>}
+      {m.provisional && <p className={styles.provisional} role="note">Provisional score, from the scorecard. Dot balls are still to come, so bowlers will get more. The final points replace it by themselves.</p>}
       {m.status === "done" && <Points m={m} players={data} myId={myId} isAdmin={isAdmin} team={team} run={run} />}
       {isOwner && (m.status !== "scheduled" || m.locked) && <Abandon m={m} run={run} busy={busy} />}
       {isOwner && m.unlinked.length > 0 && <Unlinked list={m.unlinked} run={run} />}
