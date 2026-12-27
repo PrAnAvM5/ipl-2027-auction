@@ -1,79 +1,11 @@
 // Ten bots on the real staging services: signs in, bids at the same moment, counts how fast every phone hears it, opens the
 // app with more and more people, and plays one whole game. Run by hand: Actions > Stress test. Never on the live site.
-import { execFileSync } from "node:child_process";
-import { randomBytes } from "node:crypto";
-import { appendFileSync } from "node:fs";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-
-const { SUPABASE_URL: url, SUPABASE_ANON_KEY: key, DB_URL: db, GITHUB_STEP_SUMMARY: summary } = process.env;
-if (!url || !key || !db) throw new Error("SUPABASE_URL, SUPABASE_ANON_KEY and DB_URL are needed");
-if (db.includes("wixkzukpcdazuaocyfyn")) throw new Error("Never on the live site.");
-
-const password = randomBytes(24).toString("hex");
-const psql = (...a: string[]) => execFileSync("psql", [db, "-X", "-q", "-At", "-v", "ON_ERROR_STOP=1", ...a], { encoding: "utf8", env: { ...process.env, BOT_PASSWORD: password } }).trim();
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const rand = (n: number) => Math.floor(Math.random() * n);
-const say = (line = "") => { console.log(line); if (summary) appendFileSync(summary, line + "\n"); };
-const stat = (a: number[]) => {
-  const s = [...a].sort((x, y) => x - y), at = (q: number) => Math.round(s[Math.min(s.length - 1, Math.floor(s.length * q))] ?? 0);
-  return { n: a.length, mid: at(0.5), p95: at(0.95), max: at(1) };
-};
-const show = (a: number[]) => { const x = stat(a); return `${x.mid} ms | ${x.p95} ms | ${x.max} ms`; };
-let bad = 0;
-const check = (ok: boolean, what: string) => { say(`- ${ok ? "OK" : "**FAILED**"}: ${what}`); if (!ok) bad++; };
-
-interface Lot { id: number; status: string; current_lakh: number | null; base_lakh: number; leader_id: string | null; rtm_holder_id: string | null; version: number; player_id: number }
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- each call answers something else
-type Answer = { data: any; error: { message: string } | null; ms: number };
-class Bot {
-  constructor(readonly code: string, readonly token: string) {}
-  id: Record<number, string> = {};
-  async rpc(game: number, fn: string, args: object = {}): Promise<Answer> {
-    const t = performance.now();
-    try {
-      const r = await fetch(`${url}/rest/v1/rpc/${fn}`, { method: "POST", signal: AbortSignal.timeout(20_000), body: JSON.stringify(args),
-        headers: { apikey: key!, Authorization: `Bearer ${this.token}`, "Content-Type": "application/json", "x-game": String(game) } });
-      const text = await r.text(), body = text ? JSON.parse(text) : null;
-      return { data: r.ok ? body : null, error: r.ok ? null : { message: body?.message ?? `HTTP ${r.status}` }, ms: performance.now() - t };
-    } catch (e) { return { data: null, error: { message: `network: ${(e as Error).name}` }, ms: performance.now() - t }; }
-  }
-  async must(game: number, fn: string, args: object = {}) {
-    const r = await this.rpc(game, fn, args);
-    if (r.error) throw new Error(`${this.code} ${fn}: ${r.error.message}`);
-    return r.data;
-  }
-}
-/** One phone: a live connection of its own that notes when each version of a lot arrives. */
-class Phone {
-  seen = new Map<string, number>();
-  constructor(readonly client: SupabaseClient) {}
-  static async open(bot: Bot, game: number, hear?: (l: Lot) => void): Promise<Phone> {
-    const client = createClient(url!, key!, { auth: { persistSession: false, autoRefreshToken: false } });
-    await client.realtime.setAuth(bot.token);
-    const phone = new Phone(client);
-    await new Promise<void>((ok, no) => {
-      const t = setTimeout(() => no(new Error("no live connection in 15 s")), 15_000);
-      client.channel(`auction:${game}`, { config: { private: true } })
-        .on("broadcast", { event: "lot" }, ({ payload }: { payload: Lot }) => { const k = `${payload.id}:${payload.version}`; if (!phone.seen.has(k)) phone.seen.set(k, performance.now()); hear?.(payload); })
-        .subscribe((s: string, e?: Error) => { if (s === "SUBSCRIBED") { clearTimeout(t); ok(); } else if (s === "CHANNEL_ERROR") { clearTimeout(t); no(e ?? new Error(s)); } });
-    });
-    return phone;
-  }
-  close = () => this.client.realtime.disconnect();
-}
-const dbTime = (fn: string) => { try { const [c, t, m] = psql("-c", `select coalesce(sum(calls),0), coalesce(sum(total_exec_time),0), coalesce(max(max_exec_time),0) from extensions.pg_stat_statements where query ilike '%"${fn}"%'`).split("|").map(Number); return { c, t, m }; } catch { return null; } };
+import { type Bot, check, dbTime, finish, type Lot, Phone, psql, rand, say, show, signIn, sleep, stat, step } from "./bots.ts";
 
 const games = JSON.parse(psql("-f", "scripts/stress/setup.sql").split("\n").at(-1)!) as { stress: number; bots: number };
 let phones: Phone[] = [];
 try {
-  const codes = psql("-c", "select code from franchises order by 1").split("\n");
-  const bots: Bot[] = [];
-  for (const code of codes) {
-    const { data, error } = await createClient(url, key, { auth: { persistSession: false } }).auth.signInWithPassword({ email: `${code.toLowerCase()}@bots.ipl2027.test`, password });
-    if (error) throw error;
-    bots.push(new Bot(code, data.session.access_token));
-  }
-  for (const g of [games.stress, games.bots]) for (const row of psql("-c", `select franchise_code, id from participants where game_id = ${g}`).split("\n")) { const [c, id] = row.split("|"); bots.find((b) => b.code === c)!.id[g] = id; }
+  const bots = await signIn([games.stress, games.bots]);
   const host = bots.find((b) => b.code === "CSK")!;
   const G = games.stress;
 
@@ -118,7 +50,6 @@ try {
   let on = true;
   phones.forEach((p) => p.close());
   phones = await Promise.all(bots.map((b) => Phone.open(b, G, (l) => { if (l.version > current.version || l.id !== current.id) current = l; })));
-  const step = (l: Lot) => (l.current_lakh === null ? l.base_lakh : l.current_lakh + (l.current_lakh < 100 ? 10 : l.current_lakh < 400 ? 25 : 50));
   const t0 = performance.now();
   const people = bots.map(async (b) => {
     while (on) {
@@ -249,5 +180,4 @@ try {
   psql("-c", "update games set name = 'Finished bot game' where name = 'Bot game'");
   psql("-f", "scripts/stress/cleanup.sql");
 }
-say(bad ? `**${bad} checks failed.**` : "**All checks passed.**");
-process.exit(bad ? 1 : 0);
+finish();

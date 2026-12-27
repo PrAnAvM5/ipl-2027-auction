@@ -144,7 +144,9 @@ Match data: [Cricsheet](https://cricsheet.org), Open Data Commons Attribution Li
 
 ## Stress test
 
-Actions > Stress test > Run workflow. Ten bots sign in to staging, bid in the same instant, react to each other for a
+Actions > Stress test > Run workflow, and choose what to test.
+
+**auction**: ten bots sign in to staging, bid in the same instant, react to each other for a
 minute, watch with up to 190 live connections, open the app together, and play one whole game with retentions, RTM and
 trades. The result is on the run's summary page. It refuses the live project, removes its logins, and leaves one
 "Finished bot game" to look at. Not more than a few times a month: it uses live messages from the free plan.
@@ -160,6 +162,34 @@ Result on 26 December 2026, from a GitHub machine in the US (a plain call to Mum
 | Auction page, 100 people in the same second | 6469 ms | 7442 ms | 7515 ms |
 
 One winner in 25 of 25 rounds, no price missed on any phone, no errors, and a whole game of 212 lots added up.
+
+**many**: several auctions at once, ten teams in each reacting to every price for 45 seconds. Results of 27 December 2026
+over four runs (typical, then slowest 5%):
+
+| Auctions at once | Answer to a bid | Price on the phones | |
+| --- | --- | --- | --- |
+| 1 | 0.3 s, 0.4 to 1.1 s | 0.3 s, 0.3 s | fine |
+| 4 | 0.3 s, 0.4 to 1.0 s | 0.3 s, 0.4 s | fine in every run |
+| 6 | 0.4 to 0.5 s, 0.6 to 3.4 s | 0.3 to 0.4 s, 0.5 to 1.3 s | slowed down badly in one run |
+| 8 | 0.5 to 2.1 s, 1.6 to over 20 s | 0.4 to 0.5 s, 0.7 to 4 s | froze in one run |
+
+The database runs out of breath at about 11 bids a second in total. Every phone reads the whole screen again after each
+price, which is ten times as many questions as bids. Without that, 4 at once became faster, but 8 still had stalls of
+over 10 seconds. No price was lost in any run. Private messages, trade offers and injury requests always arrived.
+
+**phone**: the staging site in Chrome, slowed down to a cheap phone on 4G and an old one on 3G. First opening 2 to 4
+seconds to see the price and 4 to 10 seconds until it is live, 265 KB; later prices appear in 0.3 s; memory stays at 5 MB
+after 300 bids. Chrome doesn't slow the live connection itself, and this doesn't test a lost signal.
+
+**season**: every IPL match at Cricsheet, scored by our code and by a separate Python version (`scripts/season`). 27,909
+player scores in 1,243 matches, no difference. Then a season is played day by day in a bot league with trades, an injury
+and power cards, and every team's total is compared after every day. CI does the same with a made-up season.
+
+## How fast scores arrive
+
+Days between a match of IPL 2026 and the date in Cricsheet's file: same day 20, one day 27, two days 14, three to six days
+13. In December 2026 about half of our downloads got a page that checks whether the visitor is a person ("Please wait while your
+request is being verified") instead of the file. We don't try to get around that page. The next run may simply be served.
 
 ## Backups
 

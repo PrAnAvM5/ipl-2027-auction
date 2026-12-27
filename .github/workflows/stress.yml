@@ -1,9 +1,21 @@
 name: Stress test
 
-# Ten bots on staging: simultaneous bids, live delay, many people at once, and one whole game. By hand only, because it
-# uses up part of the free plan's monthly messages.
+# Bots on staging. By hand only, because it uses up part of the free plan's monthly messages.
+#   auction: simultaneous bids, live delay, many people at once, and one whole game
+#   many:    1, 2, 4 and 8 auctions at the same time, then chat, trades and injuries between two phones
+#   phone:   the staging site in a browser slowed down like an old phone on weak mobile data
+#   season:  a real IPL season from Cricsheet through our scoring and a bot league, every point worked out twice
 on:
   workflow_dispatch:
+    inputs:
+      what:
+        description: Which test
+        type: choice
+        options: [auction, many, phone, season]
+        default: auction
+      season:
+        description: "IPL season for the season test"
+        default: "2026"
 
 concurrency: stress
 
@@ -13,6 +25,7 @@ permissions:
 jobs:
   stress:
     name: Bots on staging
+    if: inputs.what != 'season'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     environment: staging
@@ -22,10 +35,72 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci --omit=dev --ignore-scripts
-      - run: node --experimental-transform-types scripts/stress/run.ts
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+        if: inputs.what == 'phone'
+      - run: node --experimental-transform-types "scripts/stress/$SCRIPT.ts"
         env:
+          SCRIPT: ${{ inputs.what == 'auction' && 'run' || inputs.what }}
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
           DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           SITE_URL: ${{ vars.PROD_APP_URL }}
+          APP_URL: ${{ vars.STAGING_DOMAIN && format('https://{0}', vars.STAGING_DOMAIN) }}
+
+  season:
+    name: A real season
+    if: inputs.what == 'season'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: staging
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      SEASON: ${{ inputs.season }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      # One download a day at most: Cricsheet is a free site run by volunteers.
+      - id: day
+        run: echo "day=$(date +%F)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/cricsheet
+          key: cricsheet-ipl-${{ steps.day.outputs.day }}
+      - name: Download every IPL match from Cricsheet
+        run: |
+          mkdir -p "$RUNNER_TEMP/ipl" "$RUNNER_TEMP/cricsheet"
+          cd "$RUNNER_TEMP/cricsheet"
+          for i in 1 2; do
+            unzip -tq ipl.zip 2>/dev/null && break
+            curl -sSL --max-time 90 -o ipl.zip -w "try $i: %{http_code} %{content_type} %{size_download} bytes in %{time_total} s\n" https://cricsheet.org/downloads/ipl_json.zip || true
+            unzip -tq ipl.zip 2>/dev/null && break
+            echo "What the page says:"; python3 -c "import re,html;t=open('ipl.zip',encoding='utf8',errors='replace').read();t=re.sub(r'(?s)<(script|style).*?</\\1>','',t);print(re.sub(r'\s+',' ',html.unescape(re.sub(r'<[^>]+>',' ',t)))[:1200])"
+            sleep 30
+          done
+          unzip -q ipl.zip -d "$RUNNER_TEMP/ipl"
+      - name: Work out every point twice, and see how fast Cricsheet was
+        run: |
+          python3 scripts/season/score_again.py "$RUNNER_TEMP/ipl" "$RUNNER_TEMP/second.json"
+          node --experimental-strip-types scripts/season/prepare.ts "$RUNNER_TEMP/ipl" "$RUNNER_TEMP/second.json" "$SEASON" "$RUNNER_TEMP/season.json"
+      - name: Play the season in a bot league on a throwaway database
+        if: success() || failure()
+        run: npx vitest run -c vitest.db.config.ts tests/db/whole-season.test.ts
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+          SEASON_FILE: ${{ runner.temp }}/season.json
+      - name: Size and time limits on staging (taken back at the end)
+        if: success() || failure()
+        run: node --experimental-strip-types scripts/season/staging_size.ts "$RUNNER_TEMP/season.json"
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
