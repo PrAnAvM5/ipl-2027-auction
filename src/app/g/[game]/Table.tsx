@@ -33,11 +33,11 @@ export function Table({ myId, team }: { myId: string | null; team: TeamOf }) {
             return (
               <li key={r.participant_id}>
                 <button type="button" className={room.teamRow} aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : r.participant_id)}>
-                  <span className={styles.rank}>{started ? rankOf(board.rows, i) : "–"}</span>
+                  <span className={styles.rank}>{started && !r.out ? rankOf(board.rows, i) : "–"}</span>
                   <i style={{ background: t?.colour }} aria-hidden="true" />
                   <span className={room.teamName}>
                     <b>{t?.code}{r.participant_id === myId ? " (you)" : ""}</b>
-                    <small>{cards(r.surges_left, r.kills_left)}</small>
+                    {r.out ? <small data-out="true">Out of the game</small> : <small>{cards(r.surges_left, r.kills_left)}</small>}
                   </span>
                   {started && <span className={styles.latest}>{signed(r.last_day_points)}</span>}
                   <strong>{r.points.toLocaleString("en-IN")}</strong>

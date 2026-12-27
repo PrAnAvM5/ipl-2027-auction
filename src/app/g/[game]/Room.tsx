@@ -79,6 +79,8 @@ export function Room({ initial, game }: { initial: RoomState; game: GameHeader }
   const offers = (trades?.trades ?? []).filter((t) => t.status === "open" && t.to_id === myId).map((t) => team(t.from_id)?.code ?? "A team");
   const { data: swaps, reload: reloadSwaps } = useRpc<Replacement[]>("replacements_view", {}, state.replacements);
   const injuries = game.is_admin ? (swaps ?? []).filter((r) => r.status === "open").map((r) => team(r.participant_id)?.code ?? "A team") : [];
+  // A squad that is too small, as long as it can still be fixed.
+  const short = season && !room ? state.squads.filter((s) => s.squad_count < state.limits.min_squad && !state.out.includes(s.participant_id) && (s.participant_id === myId || game.is_admin)) : [];
   const waiting = offers.length + injuries.length;
 
   // Every chat in one window: everyone, the auction while it is on, and each team in private.
@@ -128,7 +130,7 @@ export function Room({ initial, game }: { initial: RoomState; game: GameHeader }
         </div>
       </header>
 
-      <Asking gameId={game.id} isAdmin={game.is_admin} isOwner={game.is_owner} offers={view === "trades" || room ? [] : offers} injuries={view === "trades" || room ? [] : injuries} />
+      <Asking gameId={game.id} isAdmin={game.is_admin} isOwner={game.is_owner} offers={view === "trades" || room ? [] : offers} injuries={view === "trades" || room ? [] : injuries} short={short.map((s) => ({ code: s.franchise_code, mine: s.participant_id === myId, has: s.squad_count }))} min={state.limits.min_squad} firstMatch={state.first_match} />
       {view !== "auction" && strip && <a href="#auction" className={styles.strip} aria-label="Back to the auction">{strip}</a>}
       {view === "leaderboard" && <Table myId={myId} team={team} />}
       {view === "matches" && <Matches myId={myId} isAdmin={game.is_admin} isOwner={game.is_owner} team={team} changeKey={state.last_chat.main} />}
@@ -182,7 +184,7 @@ export function Room({ initial, game }: { initial: RoomState; game: GameHeader }
           tabs={tabs}
           open={chat}
           live={strip && <div className={styles.strip}>{strip}</div>}
-          action={partner && trades?.open && (offers.includes(partner.franchise_code)
+          action={partner && trades?.open && myId && !state.out.includes(myId) && !state.out.includes(partner.participant_id) && (offers.includes(partner.franchise_code)
             ? <a href="#trades" onClick={() => setChat(null)}>See their offer</a>
             : <a href={`#trades/${partner.franchise_code}`} onClick={() => setChat(null)}>Offer a trade</a>)}
           onOpen={setChat}

@@ -47,12 +47,13 @@ export interface Side {
 
 /** Why this offer can't be sent, or null. The database checks the same things again. */
 export function tradeProblem(me: Side, them: Side, max = { min: 18, squad: 25, overseas: 8 }): string | null {
-  if (!me.out.length || !them.out.length) return "Pick at least one player from each team.";
+  if (!me.out.length && !them.out.length) return "Pick at least one player.";
   for (const s of [me, them]) {
     if (s.money === null) return "Type the money in crore, like 2 or 0.5.";
     if (s.money > s.purse) return `${s.code} has only ₹${s.purse / 100} Cr left.`;
   }
   if (me.money && them.money) return "Only one team can add money.";
+  for (const s of [me, them]) if (!s.out.length && !s.money) return `${s.code} gives nothing yet. Add a player or money.`;
   for (const [s, o] of [[me, them], [them, me]]) {
     const after = s.squad - s.out.length + o.out.length;
     if (after < max.min) return `${s.code} would have ${after} player${after === 1 ? "" : "s"}. Every team needs at least ${max.min} after a trade.`;
@@ -71,6 +72,8 @@ const ERRORS: Record<string, string> = {
   squad_short: "This team would have fewer than 18 players.",
   squad_full: "This team would have more than 25 players.",
   too_many_overseas: "This team would have more than 8 overseas players.",
+  one_side_empty: "Both teams have to give something, a player or money.",
+  team_out: "This team is out of the game.",
   too_many_offers: "You have 20 open offers. Take one back first.",
   already_changed: "This offer isn’t open any more.",
   no_such_trade: "This offer isn’t open any more.",

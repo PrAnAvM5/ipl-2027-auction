@@ -7,6 +7,7 @@ export interface AdminTeam {
   taken: boolean;
   is_admin: boolean;
   leaving: boolean;
+  out: boolean;
   rtm_cards: number;
   players: number;
   retained: number;

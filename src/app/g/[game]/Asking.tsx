@@ -7,14 +7,18 @@ import type { AdminGame } from "./admin/types";
 import styles from "./game.module.css";
 
 /** One line at the top of every page of the game for each thing that waits for an answer. */
-export function Asking({ gameId, isAdmin, isOwner, offers, injuries }: { gameId: number; isAdmin: boolean; isOwner: boolean; offers: string[]; injuries: string[] }) {
+export function Asking({ gameId, isAdmin, isOwner, offers, injuries, short, min, firstMatch }: { gameId: number; isAdmin: boolean; isOwner: boolean; offers: string[]; injuries: string[]; short: { code: string; mine: boolean; has: number }[]; min: number; firstMatch: string | null }) {
   const [o, i] = [offers.length, injuries.length];
   const text = o && i ? `${o + i} trades and injuries wait for your answer`
     : o ? (o === 1 ? `${offers[0]} offers you a trade` : `You have ${o} trade offers`)
     : i ? (i === 1 ? `${injuries[0]} has an injured player to replace` : `${i} teams have an injured player to replace`)
     : null;
+  const by = firstMatch ? ` by ${new Date(firstMatch).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "Asia/Kolkata" })}` : " before the first IPL match";
+  const own = short.find((s) => s.mine), others = short.filter((s) => !s.mine);
   return (
     <div role="status" className={styles.asks}>
+      {own && <Line href="#trades/new" text={`You have ${own.has} players. You need ${min}${by}, or your team is out`} go="Trade" />}
+      {others.length > 0 && <Line href="#squad" text={`${others.map((s) => s.code).join(" and ")} ${others.length === 1 ? "has" : "have"} fewer than ${min} players. They need ${min}${by}`} go="Look" />}
       {text && <Line href="#trades" text={text} go="Look" />}
       {isAdmin && <People gameId={gameId} />}
       {isOwner && <OldForecast gameId={gameId} />}

@@ -28,7 +28,7 @@ export function Teams({ state, myId, over, trading, onChat }: { state: RoomState
                 <i style={{ background: f?.colour }} aria-hidden="true" />
                 <span className={styles.teamName}>
                   <b>{s.franchise_code}{s.participant_id === myId ? " (you)" : ""}</b>
-                  {over && s.squad_count < limits.min_squad ? <small data-out="true">{limits.min_squad - s.squad_count} short of {limits.min_squad}</small> : <small>{s.display_name}</small>}
+                  {state.out.includes(s.participant_id) ? <small data-out="true">Out of the game</small> : over && s.squad_count < limits.min_squad ? <small data-out="true">{limits.min_squad - s.squad_count} short of {limits.min_squad}</small> : <small>{s.display_name}</small>}
                 </span>
                 <span className={styles.teamCount}>
                   {s.squad_count}/{limits.max_squad}, {s.overseas_count} OS
@@ -36,22 +36,22 @@ export function Teams({ state, myId, over, trading, onChat }: { state: RoomState
                 </span>
                 <strong>₹{crore(s.purse_lakh)}</strong>
               </button>
-              {isOpen && myId && (s.participant_id === myId ? trading : state.taken.includes(s.participant_id)) && (
+              {isOpen && myId && !(state.out.includes(s.participant_id) && s.participant_id === myId) && (s.participant_id === myId ? trading : state.taken.includes(s.participant_id)) && (
                 <div className={styles.teamDo}>
                   {s.participant_id === myId
                     ? <a href="#trades/injury">Replace an injured player</a>
-                    : <><button type="button" onClick={() => onChat(s.participant_id)}>Chat with {s.franchise_code}</button>{trading && <a href={`#trades/${s.franchise_code}`}>Offer a trade</a>}</>}
+                    : <><button type="button" onClick={() => onChat(s.participant_id)}>Chat with {s.franchise_code}</button>{trading && !state.out.includes(myId) && !state.out.includes(s.participant_id) && <a href={`#trades/${s.franchise_code}`}>Offer a trade</a>}</>}
                 </div>
               )}
-              {isOpen && <SquadList squad={s} min={limits.min_squad} changeKey={`${state.trades}:${state.replacements}`} />}
+              {isOpen && !state.out.includes(s.participant_id) && <SquadList squad={s} min={limits.min_squad} changeKey={`${state.trades}:${state.replacements}`} />}
             </li>
           );
         })}
       </ul>
       <p className={styles.hint}>
         {over
-          ? `Money left, in crore. OS means overseas. Squads are ${limits.min_squad} to ${limits.max_squad} players.`
-          : `Purses in crore. OS means overseas. Teams with fewer than ${limits.min_squad} players when the auction ends are out of the season.`}
+          ? `Money left, in crore. OS means overseas. Squads are ${limits.min_squad} to ${limits.max_squad} players. A team below ${limits.min_squad} when the first IPL match starts is out, and its players become unsold.`
+          : `Purses in crore. OS means overseas. A team needs ${limits.min_squad} players when the first IPL match starts, or it is out.`}
       </p>
     </section>
   );

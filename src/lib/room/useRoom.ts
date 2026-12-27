@@ -101,6 +101,11 @@ export function useRoom(initial: RoomState, gameId: number, myId: string | null)
     };
   }, [refresh, update, gameId, myId]);
 
+  // The first IPL match has started: squads that are too small go out. The server decides, once.
+  useEffect(() => {
+    if (state.check_due) void supabaseBrowser().rpc("season_check").then(refresh);
+  }, [state.check_due, refresh]);
+
   // Safety net, faster while live updates are down.
   useEffect(() => {
     const t = setInterval(refresh, connection === "live" ? POLL_LIVE_MS : POLL_DOWN_MS);

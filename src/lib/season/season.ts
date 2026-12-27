@@ -6,6 +6,8 @@ export interface BoardRow {
   last_day_points: number;
   surges_left: number;
   kills_left: number;
+  /** Disqualified: listed last, without a place. */
+  out: boolean;
 }
 export interface Leaderboard {
   matches_done: number;

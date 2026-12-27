@@ -8,12 +8,17 @@ const p = (n: number, os = 0) => Array.from({ length: n }, (_, i) => ({ is_overs
 const side = (over: Partial<Side> = {}): Side => ({ code: "RR", purse: 300, squad: 20, overseas: 4, out: p(1), money: 0, ...over });
 
 describe("an offer", () => {
+  it("may be money alone for a player, if the seller still has 18", () => {
+    expect(tradeProblem(side({ squad: 17, out: [], money: 300 }), side({ code: "GT", squad: 19 }))).toBeNull();
+    expect(tradeProblem(side({ squad: 17, out: [], money: 300 }), side({ code: "GT", squad: 18 }))).toContain("GT would have 17");
+  });
   it("may be uneven, with money from one side", () => {
     expect(tradeProblem(side({ out: p(3) }), side({ code: "GT", money: 300 }))).toBeNull();
   });
   it("says what is wrong", () => {
     const say = (a: Partial<Side>, b: Partial<Side> = {}) => tradeProblem(side(a), side({ code: "GT", ...b }));
-    expect(say({ out: [] })).toContain("at least one player from each");
+    expect(say({ out: [] }, { out: [] })).toBe("Pick at least one player.");
+    expect(say({ out: [] })).toBe("RR gives nothing yet. Add a player or money.");
     expect(say({ money: null })).toContain("Type the money");
     expect(say({ money: 301 })).toBe("RR has only ₹3 Cr left.");
     expect(say({ purse: 0, money: 1 })).toBe("RR has only ₹0 Cr left.");

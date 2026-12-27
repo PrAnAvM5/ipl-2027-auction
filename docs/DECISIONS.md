@@ -73,6 +73,9 @@ Short records of choices that shape the project. Newest last.
 | 67 | 2026-12-26 | The stress test runs by hand on staging, with its own bots and games, and never on the live site | It measures the real free plan, and must not disturb a league | Testing on a local copy only |
 | 68 | 2026-12-26 | Backups every night, made by the live site and locked with the owner's public key before they leave it. GitHub keeps them for 30 days. Only a code made in the owner's browser opens them. Private chats between two teams are left out | The free plan has no backups, and files kept with a public repository must be unreadable to others | The database password in a job without approval; a copy in the staging project |
 | 69 | 2026-12-26 | Restoring runs from a release tag with approval, replaces everything at once or nothing, and leaves sign-ins to Google | A restore overwrites the league, so it is as guarded as a release | A restore button in the app |
+| 70 | 2026-12-27 | A team can be put out by an admin at any time. When the first IPL match starts, every team under 18 players goes out by itself, once per game; an admin can bring it back as long as none of its players was taken | Owner's rule: teams tell us, or the date decides | Only showing the team as short |
+| 71 | 2026-12-27 | Players of a team that is out become unsold at once: free for injury replacements, first request wins, and for the Mini Auction. They don't come into an auction that is still running | Owner's choice | Adding them to the main auction |
+| 72 | 2026-12-27 | Money alone for a player is a trade, all season. The seller still needs 18 players afterwards | Owner's rule change, also helps a team that is one short | Money trades only before the Mini Auction |
 
 ## Staying on free plans
 
