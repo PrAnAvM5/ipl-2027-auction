@@ -26,7 +26,7 @@ const browser = await chromium.launch();
 try {
   const bots = await signIn([G]), host = bots[0], me = bots[1];
   await host.must(G, "admin_open_room", { p_room: "marquee" });
-  const jar = await cookies(me);
+  const jar = await cookies(me), full = new Map(psql("-c", "select code, name from franchises").split("\n").map((r) => r.split("|") as [string, string]));
   say("# The real site on slow phones"); say();
   say("From the US, so every trip to the database in Mumbai takes about 0.25 s longer than from India. The browser slows down pages, not the live connection itself."); say();
   say("| Phone | First opening: screen, live | Downloaded | Opening again | A bid of someone else on the screen: typical, slowest 5%, worst | Own tap to own bid | Longest freeze | Back after 15 s without signal |"); say("|---|---|---|---|---|---|---|---|");
@@ -64,7 +64,7 @@ try {
       if (at) waits.push(at - t); else lost++;
     }
     const t = performance.now(); await page.getByTestId("quick-bid").click({ timeout: 10_000 });
-    const mine = await page.getByTestId("leader").filter({ hasText: me.code }).waitFor({ timeout: 15_000 }).then(() => Math.round(performance.now() - t), () => 0);
+    const mine = await page.getByTestId("leader").filter({ hasText: full.get(me.code)! }).waitFor({ timeout: 15_000 }).then(() => Math.round(performance.now() - t), () => 0);
     const longest = await page.evaluate(() => Math.round((window as unknown as { longest: number }).longest));
     // Signal gone for 15 seconds (the live connection too), one more bid meanwhile, then back.
     lot = (await host.must(G, "room_state")).lot;
@@ -72,10 +72,10 @@ try {
     const away = await bots[4].rpc(G, "place_bid", { p_lot_id: lot.id, p_amount_lakh: step(lot) }); await sleep(10_000);
     await ctx.setOffline(false); await net(false);
     const t2 = performance.now();
-    const back = away.error ? 0 : await page.waitForFunction((code) => document.querySelector('[data-testid="leader"]')?.textContent?.includes(code), bots[4].code, { timeout: 30_000, polling: 50 }).then(() => Math.round(performance.now() - t2), () => 0);
+    const back = away.error ? 0 : await page.waitForFunction((name) => document.querySelector('[data-testid="leader"]')?.textContent?.includes(name), full.get(bots[4].code)!, { timeout: 30_000, polling: 50 }).then(() => Math.round(performance.now() - t2), () => 0);
     say(`| ${p.name} | ${first.map((x) => (x / 1000).toFixed(1) + " s").join(", ")} | ${Math.round(size / 1024)} KB | ${(again[1] / 1000).toFixed(1)} s | ${show(waits).replaceAll(" | ", ", ")}${lost ? ` (${lost} not seen)` : ""} | ${mine || "over 15 s"}${mine ? " ms" : ""} | ${longest} ms | ${away.error ? `not measured (${away.error.message})` : back ? `${(back / 1000).toFixed(1)} s` : "over 30 s"} |`);
     if (wrong.length) { check(false, `${p.name}: no errors in the page (${wrong[0]})`); }
-    const h = await host.must(G, "host_hammer") as Lot; if (h.status === "rtm_offer") await bots.find((b) => b.id[G] === h.rtm_holder_id)!.must(G, "rtm_respond", { p_use: false });
+    const h = (await host.rpc(G, "host_hammer")).data as Lot | null; if (h?.status === "rtm_offer") await bots.find((b) => b.id[G] === h.rtm_holder_id)!.must(G, "rtm_respond", { p_use: false });
     await ctx.close();
   }
   say();
