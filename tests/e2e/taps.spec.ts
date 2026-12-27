@@ -81,6 +81,10 @@ test("at every moment there is a button for whoever has to act, and every page o
   await see("opened again and somebody up", button(admin, "Pause"));
   await button(admin, "Pause").click();
   await button(admin, "Auction options").click();
+  // The options come below the auction, and opening them brings them on screen.
+  const panel = admin.getByRole("region", { name: "Auction options" });
+  await expect(panel.getByRole("heading")).toBeInViewport();
+  expect((await panel.boundingBox())!.y).toBeGreaterThan((await admin.getByTestId("lot").boundingBox())!.y);
   await button(admin, "Finish the auction").click();
   await button(admin, /Tap again/).click();
   await buyer.goto("/g/1#trades");
