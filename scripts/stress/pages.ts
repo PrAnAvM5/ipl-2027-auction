@@ -1,9 +1,10 @@
 // What every page loads on staging, as an ordinary player: requests, bytes, time. Then where the database spent its time.
 import { chromium, devices } from "@playwright/test";
 import { execFileSync } from "node:child_process";
-const site = process.env.APP_URL!, GAME = process.env.PAGES_GAME ?? "108", team = process.env.PAGES_TEAM ?? "KKR";
+const site = process.env.APP_URL!, team = process.env.PAGES_TEAM ?? "KKR";
 if (!site) throw new Error("APP_URL is needed");
 const psql = (q: string) => execFileSync("psql", [process.env.DB_URL!, "-X", "-q", "-At", "-c", q], { encoding: "utf8" }).trim();
+const GAME = process.env.PAGES_GAME ?? psql("select id from games where name = 'Game by bots'"); if (!GAME) throw new Error("There is no Game by bots.");
 const b = await chromium.launch(), ctx = await b.newContext({ ...devices["Pixel 7"], timezoneId: "Asia/Kolkata" });
 const p = await ctx.newPage(), cdp = await ctx.newCDPSession(p); await cdp.send("Network.enable");
 interface R { url: string; kind: string; size: number; ms: number; start: number; cached: boolean }

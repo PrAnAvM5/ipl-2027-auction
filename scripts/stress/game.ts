@@ -21,6 +21,8 @@ const tell = (s: string) => { story.push(s); console.log(s); };
 const count = (m: Map<string, number>, k: string) => m.set(k, (m.get(k) ?? 0) + 1);
 const FINE = /^(bid_too_low|already_leading|lot_not_open|time_up|insufficient_purse|squad_full|overseas_full|not_enough_money|too_many_overseas|player_moved_on|player_taken|asked_first|already_asked|already_changed|none_left|already_declared|already_targeted|not_in_this_match|own_player|nobody_owns_him|too_late|already_paused)$/;
 
+// Only a new Game by bots replaces the old one. The other tests leave it alone: people look at it.
+psql("-c", `update public.games set name = 'Bot game' where name in ('Finished bot game', '${NAME}') and exists (select 1 from auth.users where email = 'csk@ipl2027.test')`);
 const first = JSON.parse(psql("-f", "scripts/stress/setup.sql").split("\n").at(-1)!) as { bots: number };
 psql("-c", `update games set name = '${NAME}' where id = ${first.bots}`);
 const G = first.bots, phones = new Map<Bot, Phone>();
