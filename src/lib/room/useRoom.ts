@@ -88,8 +88,9 @@ export function useRoom(initial: RoomState, gameId: number, myId: string | null)
       channel.subscribe((status: string) => {
         if (stopped) return;
         setConnection(status === "SUBSCRIBED" ? "live" : "reconnecting");
-        // Catch up on anything missed while disconnected. Outside an auction the page itself is new enough the first time.
+        // Catch up on anything missed while disconnected. Outside an auction the page is seconds old the first time, so that can wait a little.
         if (was || latest.current.open_room) refreshSoon();
+        else soon ??= setTimeout(refresh, 1000 + Math.random() * 3000);
         was = true;
       });
     });

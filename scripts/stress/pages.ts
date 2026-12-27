@@ -25,7 +25,7 @@ const stats = () => psql("select coalesce(sum(calls),0) || '|' || coalesce(round
 await step("login page", () => p.goto(`${site}/login`));
 await step("sign in, home", async () => { await p.getByRole("button", { name: team, exact: true }).click(); await p.getByRole("region", { name: "Your games" }).waitFor(); });
 await step("game, first time", async () => { await p.goto(`${site}/g/${GAME}`, { waitUntil: "commit" }); await p.getByRole("heading", { name: "Leaderboard" }).waitFor(); });
-for (const [h, ready] of [["matches", "Finished"], ["auction", "Biggest buys"], ["squad", ""], ["players", ""], ["trades", ""], ["trades/new", "New trade"], ["rulebook", ""], ["more", ""], ["leaderboard", "Leaderboard"]] as const)
+for (const [h, ready] of [["matches", "Matches"], ["auction", "Biggest buys"], ["squad", ""], ["players", ""], ["trades", ""], ["trades/new", "New trade"], ["rulebook", ""], ["more", ""], ["leaderboard", "Leaderboard"]] as const)
   await step(`#${h}`, async () => { await p.evaluate((x) => { location.hash = x; }, h); if (ready) await p.getByRole("heading", { name: ready }).first().waitFor({ timeout: 15000 }); });
 await step("one minute, doing nothing", async () => {}, 60_000);
 await step("game, second time", async () => { await p.goto(`${site}/`); await p.goto(`${site}/g/${GAME}`, { waitUntil: "commit" }); await p.getByRole("heading", { name: "Leaderboard" }).waitFor(); });
