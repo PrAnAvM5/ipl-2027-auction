@@ -151,20 +151,22 @@ async function play(G: number, nr: number, bots: Bot[]) {
 
   /** Plays the player who is up until he is gone. Copes with whatever a person does meanwhile. */
   const finishLot = async (id: number) => {
-    let bids = 0, nasty = lucky(setup.mischief), pausedAt = 0;
+    let bids = 0, nasty = lucky(setup.mischief), pausedAt = 0, told: (Lot & { left: number | null }) | null = null;
+    // Every answer brings the player's state along. Reading it once more costs a trip to India, so that is only for when a person may have done something.
+    const hear = (a: { data: (Lot & { deadline: string | null; server_now: number }) | null }[]) => { const l = a.map((x) => x.data).filter((x) => x?.id === id).sort((x, y) => y!.version - x!.version)[0]; told = l && !slow ? { ...l, left: l.deadline ? Date.parse(l.deadline) - l.server_now : null } : null; };
     for (;;) {
-      const lot = await read(id), over = (lot.left ?? 1) <= 0;
+      const lot: Lot & { left: number | null } = told ?? await read(id), over = (lot.left ?? 1) <= 0; told = null;
       if (lot.status === "paused") { pausedAt ||= Date.now(); if (Date.now() - pausedAt > 120_000) { await ask(host, "host_resume"); pausedAt = 0; } else await sleep(1000); await beatIfDue(); continue; }
       pausedAt = 0;
       if (lot.status === "live") {
         if (over) { await ask(pick(mine), "tick", { p_lot_id: id }); await sleep(slow ? 400 : 50); continue; }
         if (nasty) { nasty = false; await mischief(lot, "live"); continue; }
         const some = mine.filter((b) => wants(b, lot)).sort(() => rng() - 0.5).slice(0, human ? 1 : 3);
-        if (!some.length) { if (slow) { await sleep(Math.min(700, Math.max(50, lot.left ?? 700))); await beatIfDue(); } else await ask(host, "host_hammer"); continue; }
+        if (!some.length) { if (slow) { await sleep(Math.min(700, Math.max(50, lot.left ?? 700))); await beatIfDue(); } else hear([await ask(host, "host_hammer")]); continue; }
         await think();
         const r = await Promise.all(some.map((b) => { const room = worth(b, lot.player_id) - step(lot), m = money.get(b.id[G])!, extra = room > 400 && m.purse > 4000 ? 150 : room > 150 && m.purse > 2500 ? 50 : 0; return ask(b, "place_bid", { p_lot_id: id, p_amount_lakh: Math.min(step(lot) + extra, m.purse) }); }));
-        const n = r.filter((x) => !x.error).length; bids += n;
-        if (!n && !slow) await ask(host, "host_hammer");
+        const n = r.filter((x) => !x.error).length; bids += n; hear(r);
+        if (!n && !slow) hear([await ask(host, "host_hammer")]);
         continue;
       }
       if (["rtm_offer", "rtm_raise", "rtm_decide"].includes(lot.status)) {
@@ -174,9 +176,9 @@ async function play(G: number, nr: number, bots: Bot[]) {
         await think();
         const m = money.get(who.id[G])!;
         if (nasty) { nasty = false; const x = mine.find((b) => b !== who); if (x) await refuse(x, "Someone else answers the RTM", lot.status === "rtm_raise" ? "rtm_raise" : lot.status === "rtm_offer" ? "rtm_respond" : "rtm_decide", lot.status === "rtm_raise" ? { p_amount_lakh: now + 100 } : lot.status === "rtm_offer" ? { p_use: true } : { p_match: true }, ["not_rtm_holder", "not_buyer", "time_up"]); }
-        if (lot.status === "rtm_offer") await ask(who, "rtm_respond", { p_use: worth(who, p) * 1.2 >= now && m.purse - now > (17 - m.n) * 40 });
-        else if (lot.status === "rtm_raise") { const more = worth(who, p) * 1.3 > now + 100 && m.purse > now + 100 && lucky(50); await ask(who, "rtm_raise", { p_amount_lakh: more ? now + 100 : null }); }
-        else await ask(who, "rtm_decide", { p_match: now <= worth(who, p) * 1.4 && now <= m.purse });
+        if (lot.status === "rtm_offer") hear([await ask(who, "rtm_respond", { p_use: worth(who, p) * 1.2 >= now && m.purse - now > (17 - m.n) * 40 })]);
+        else if (lot.status === "rtm_raise") { const more = worth(who, p) * 1.3 > now + 100 && m.purse > now + 100 && lucky(50); hear([await ask(who, "rtm_raise", { p_amount_lakh: more ? now + 100 : null })]); }
+        else hear([await ask(who, "rtm_decide", { p_match: now <= worth(who, p) * 1.4 && now <= m.purse })]);
         continue;
       }
       return { lot, bids };
@@ -191,11 +193,12 @@ async function play(G: number, nr: number, bots: Bot[]) {
     if (st.open_room !== room && !st.up) await ask(host, "admin_open_room", { p_room: room });
     await ask(host, "host_set_timer", { p_seconds: timer });
     let id = st.up;
+    await look();
     for (;;) {
-      await beatIfDue(); await look();
+      await beatIfDue();
       if (stop && !id) return false;
       if (!id) {
-        const s = await host.rpc(G, "host_start_lot");
+        const [s] = await Promise.all([host.rpc(G, "host_start_lot"), look()]);
         if (s.error?.message === "no_queued_lots") return true;
         if (s.error) {
           if (s.error.message === "room_closed") { await log(G, "info", "The auction was closed by hand."); return false; }
@@ -205,14 +208,14 @@ async function play(G: number, nr: number, bots: Bot[]) {
         id = (s.data as Lot).id; up++; stuck = 0;
       }
       const { lot, bids } = await finishLot(id), p = all.get(lot.player_id)!;
-      const [x] = await q<{ sold_to: string | null; sold_lakh: number; sold_via: string }>("select sold_to, sold_lakh, sold_via from lots where id = $1", [id]);
+      const x = lot as Lot & { sold_to: string | null; sold_lakh: number; sold_via: string }, checked = wrong(`After ${p.name}`);
       if (lot.status === "sold") { sold++; spent += x.sold_lakh; await log(G, "info", `${p.name}: ${code(x.sold_to)}, ${say.cr(x.sold_lakh)}${x.sold_via === "rtm" ? " with RTM" : ""} (${bids} bids).`); }
       else if (lot.status === "unsold") await log(G, "info", `${p.name}: unsold.`);
       for (const [b, phone] of phones) {
         const k = `${id}:${lot.version}`; for (let i = 0; i < 60 && !phone.seen.has(k); i++) await sleep(50);
         if (phone.seen.has(k)) heard++; else { missed++; console.log(`${b.code} didn't hear ${k}`); }
       }
-      await wrong(`After ${p.name}`);
+      await checked;
       if (up === 60 || up === 180) await browse(`during the auction, after ${up} players`);
       if (slow) await sleep(slow * 2500);
       const was = id; id = null;
