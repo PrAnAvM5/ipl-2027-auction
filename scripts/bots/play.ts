@@ -143,7 +143,9 @@ async function play(G: number, nr: number, bots: Bot[]) {
   const wants = (b: Bot, lot: Lot) => {
     const m = money.get(b.id[G])!, c = chars.get(b)!; if (b.id[G] === lot.leader_id || !can(b, lot, step(lot))) return false;
     const need = Math.max(0, 19 - m.n), spare = m.purse - need * 60; // keep something for the rest of the squad
-    return step(lot) <= Math.min(worth(b, lot.player_id) * (m.n < 18 && m.purse > need * 400 ? 1.4 : 1), spare) && rng() > c.lazy;
+    // The emptier the squad, the more a player is worth; whoever has plenty lets the others have a turn.
+    const hunger = m.n < 18 ? (m.purse > need * 400 ? 1.4 : 1) + (18 - m.n) / 12 : m.n < 21 ? 0.7 : 0.35;
+    return step(lot) <= Math.min(worth(b, lot.player_id) * hunger, spare) && rng() > c.lazy;
   };
 
   /** Plays the player who is up until he is gone. Copes with whatever a person does meanwhile. */
@@ -210,7 +212,7 @@ async function play(G: number, nr: number, bots: Bot[]) {
         if (phone.seen.has(k)) heard++; else { missed++; console.log(`${b.code} didn't hear ${k}`); }
       }
       await wrong(`After ${p.name}`);
-      if (sold && sold % 60 === 0) await browse(`during the auction (${sold} sold)`);
+      if (up === 60 || up === 180) await browse(`during the auction, after ${up} players`);
       if (slow) await sleep(slow * 2500);
       const was = id; id = null;
       if (lucky(setup.mischief / 2)) { await mischief(lot, "over"); const [again] = await q<{ id: number }>("select id from lots where game_id = $1 and status in ('live', 'paused', 'rtm_offer', 'rtm_raise', 'rtm_decide')", [G]); if (again) { id = again.id; if (again.id === was && (await read(was)).status === "paused") await ask(host, "host_resume"); } }

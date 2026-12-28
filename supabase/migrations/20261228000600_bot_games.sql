@@ -370,6 +370,7 @@ declare
   mine  int;
   his   int;
   money int;
+  short boolean;
   r     jsonb;
   s     game_settings;
 begin
@@ -380,10 +381,14 @@ begin
     select p.* into b from participants p where p.game_id = p_game and p.out_at is null and p.user_id is not null and p.id <> a.id
       order by (select count(*) from ownerships where participant_id = p.id and valid_to is null) > s.min_squad desc, random() limit 1;
     if a.id is null or b.id is null then return; end if;
-    select player_id into his from ownerships where participant_id = b.id and valid_to is null order by _bot_worth(p_game, a.id, player_id) - _bot_worth(p_game, b.id, player_id) + 150 * random() desc limit 1;
+    short := (select count(*) from ownerships where participant_id = a.id and valid_to is null) < s.min_squad;
+    -- Whoever is short looks for someone he can pay, and leaves something for the next one.
+    select o.player_id into his from ownerships o join players pl on pl.id = o.player_id where o.participant_id = b.id and o.valid_to is null
+      and (not short or (not pl.is_overseas and 1.8 * _bot_worth(p_game, b.id, o.player_id) <= greatest(a.purse_lakh * 0.5, 300)))
+      order by _bot_worth(p_game, a.id, o.player_id) - _bot_worth(p_game, b.id, o.player_id) + 150 * random() desc limit 1;
     select player_id into mine from ownerships where participant_id = a.id and valid_to is null order by _bot_worth(p_game, b.id, player_id) - _bot_worth(p_game, a.id, player_id) + 150 * random() desc limit 1;
     if his is null then continue; end if;
-    if (select count(*) from ownerships where participant_id = a.id and valid_to is null) < s.min_squad or mine is null or random() < 0.3 then
+    if short or mine is null or random() < 0.3 then
       mine := null;
       money := least(a.purse_lakh, 5 * ceil(_bot_worth(p_game, b.id, his) * (1.5 + random()) / 5)::int);
       if money < 5 then continue; end if;
