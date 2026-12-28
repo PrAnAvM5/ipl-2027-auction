@@ -86,6 +86,21 @@ test("a tap in the instant the price changes is not counted", async ({ browser }
   expect(await serviceRest()!.get("bids", `lot_id=eq.${lot.id}&select=id`)).toHaveLength(1);
 });
 
+test("after someone else bids first, the button works again without waiting for the whole room", async ({ browser }) => {
+  const lot = await startPlayer("is_capped=eq.true&is_overseas=eq.false"); // base 2 Cr
+  const page = await openRoom(browser, "RR");
+  await expect(quick(page)).toContainText("₹2 Cr");
+  // Reading the whole room takes far too long, and the first bid arrives after KKR's.
+  await page.route("**/rest/v1/rpc/room_state*", async (r) => (await new Promise((done) => setTimeout(done, 7000)), r.continue().catch(() => {})));
+  await page.route("**/rest/v1/rpc/place_bid*", async (r) => (await kkr.bid(lot.id, 300), r.continue()), { times: 1 });
+  await page.waitForTimeout(400);
+  await quick(page).click();
+  await expect(page.locator("p[role=alert]")).toHaveText("Someone bid first. Check the new price.");
+  await expect(quick(page)).toBeEnabled({ timeout: 1000 });
+  await tapBid(page, "₹3.25 Cr");
+  await expect(reason(page)).toContainText("You have the highest bid at ₹3.25 Cr", { timeout: 3000 });
+});
+
 test("a double tap bids once", async ({ browser }) => {
   const lot = await startPlayer("is_capped=eq.true&is_overseas=eq.false");
   const page = await openRoom(browser, "RR");
