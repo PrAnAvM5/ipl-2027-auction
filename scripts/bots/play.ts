@@ -52,7 +52,7 @@ async function play(G: number, nr: number, bots: Bot[]) {
     else if (r.error && !FINE.has(r.error.message)) await log(G, "bug", `${b.code} called ${fn} and got "${r.error.message}". Sent: ${JSON.stringify(args).slice(0, 200)}`);
     return r;
   };
-  let net = 0, refused = 0;
+  let net = 0, refused = 0, looking = Promise.resolve();
   /** Something the app must say no to. */
   const refuse = async (b: Bot, what: string, fn: string, args: object, answers: string[]) => {
     const r = await b.rpc(G, fn, args), said = r.error?.message;
@@ -88,7 +88,7 @@ async function play(G: number, nr: number, bots: Bot[]) {
     if (human) {
       await log(G, "info", `Waiting for ${human.code}: choose whom you keep, then tap "I'm ready".`);
       await chat(host, "Choose the players you keep. We start when you're ready.");
-      for (let i = 0; i < 400 && !go && !stop; i++) await sleep(3000);
+      for (let i = 0; i < 1200 && !go && !stop; i++) await sleep(1000);
       if (!go && !stop) await log(G, "info", "Nobody tapped \"I'm ready\" in 20 minutes, so the auction starts.");
     }
     await wrong("After the retentions");
@@ -156,13 +156,13 @@ async function play(G: number, nr: number, bots: Bot[]) {
     const hear = (a: { data: (Lot & { deadline: string | null; server_now: number }) | null }[]) => { const l = a.map((x) => x.data).filter((x) => x?.id === id).sort((x, y) => y!.version - x!.version)[0]; told = l && !slow ? { ...l, left: l.deadline ? Date.parse(l.deadline) - l.server_now : null } : null; };
     for (;;) {
       const lot: Lot & { left: number | null } = told ?? await read(id), over = (lot.left ?? 1) <= 0; told = null;
-      if (lot.status === "paused") { pausedAt ||= Date.now(); if (Date.now() - pausedAt > 120_000) { await ask(host, "host_resume"); pausedAt = 0; } else await sleep(1000); await beatIfDue(); continue; }
+      if (lot.status === "paused") { pausedAt ||= Date.now(); if (Date.now() - pausedAt > 120_000) { await ask(host, "host_resume"); pausedAt = 0; } else await sleep(1000); continue; }
       pausedAt = 0;
       if (lot.status === "live") {
         if (over) { await ask(pick(mine), "tick", { p_lot_id: id }); await sleep(slow ? 400 : 50); continue; }
         if (nasty) { nasty = false; await mischief(lot, "live"); continue; }
         const some = mine.filter((b) => wants(b, lot)).sort(() => rng() - 0.5).slice(0, human ? 1 : 3);
-        if (!some.length) { if (slow) { await sleep(Math.min(700, Math.max(50, lot.left ?? 700))); await beatIfDue(); } else hear([await ask(host, "host_hammer")]); continue; }
+        if (!some.length) { if (slow) { await sleep(Math.min(700, Math.max(50, lot.left ?? 700))); } else hear([await ask(host, "host_hammer")]); continue; }
         await think();
         const r = await Promise.all(some.map((b) => { const room = worth(b, lot.player_id) - step(lot), m = money.get(b.id[G])!, extra = room > 400 && m.purse > 4000 ? 150 : room > 150 && m.purse > 2500 ? 50 : 0; return ask(b, "place_bid", { p_lot_id: id, p_amount_lakh: Math.min(step(lot) + extra, m.purse) }); }));
         const n = r.filter((x) => !x.error).length; bids += n; hear(r);
@@ -172,7 +172,7 @@ async function play(G: number, nr: number, bots: Bot[]) {
       if (["rtm_offer", "rtm_raise", "rtm_decide"].includes(lot.status)) {
         const who = byId(lot.status === "rtm_raise" ? lot.leader_id : lot.rtm_holder_id), p = lot.player_id, now = lot.current_lakh!;
         if (over) { await ask(pick(mine), "tick", { p_lot_id: id }); await sleep(200); continue; }
-        if (!who || lucky(chars.get(who)!.lazy * 10)) { await sleep(Math.min(1000, Math.max(50, lot.left ?? 1000))); await beatIfDue(); if (who) await sleep(Math.max(0, lot.left ?? 0)); continue; } // a person, or a bot that is asleep: the clock decides
+        if (!who || lucky(chars.get(who)!.lazy * 10)) { await sleep(Math.min(1000, Math.max(50, lot.left ?? 1000))); if (who) await sleep(Math.max(0, lot.left ?? 0)); continue; } // a person, or a bot that is asleep: the clock decides
         await think();
         const m = money.get(who.id[G])!;
         if (nasty) { nasty = false; const x = mine.find((b) => b !== who); if (x) await refuse(x, "Someone else answers the RTM", lot.status === "rtm_raise" ? "rtm_raise" : lot.status === "rtm_offer" ? "rtm_respond" : "rtm_decide", lot.status === "rtm_raise" ? { p_amount_lakh: now + 100 } : lot.status === "rtm_offer" ? { p_use: true } : { p_match: true }, ["not_rtm_holder", "not_buyer", "time_up"]); }
@@ -184,8 +184,6 @@ async function play(G: number, nr: number, bots: Bot[]) {
       return { lot, bids };
     }
   };
-  let lastBeat = 0;
-  const beatIfDue = async () => { if (Date.now() - lastBeat > 10_000) { lastBeat = Date.now(); await beat(); } };
 
   /** Everyone still waiting in this part of the auction. False when the run was stopped. */
   const part = async (room: "marquee" | "main") => {
@@ -195,7 +193,7 @@ async function play(G: number, nr: number, bots: Bot[]) {
     let id = st.up;
     await look();
     for (;;) {
-      await beatIfDue();
+     
       if (stop && !id) return false;
       if (!id) {
         const [s] = await Promise.all([host.rpc(G, "host_start_lot"), look()]);
@@ -216,7 +214,7 @@ async function play(G: number, nr: number, bots: Bot[]) {
         if (phone.seen.has(k)) heard++; else { missed++; console.log(`${b.code} didn't hear ${k}`); }
       }
       await checked;
-      if (up === 60 || up === 180) await browse(`during the auction, after ${up} players`);
+      if (up === 60 || up === 180) lookAround(`during the auction, after ${up} players`);
       if (slow) await sleep(slow * 2500);
       const was = id; id = null;
       if (lucky(setup.mischief / 2)) { await mischief(lot, "over"); const [again] = await q<{ id: number }>("select id from lots where game_id = $1 and status in ('live', 'paused', 'rtm_offer', 'rtm_raise', 'rtm_decide')", [G]); if (again) { id = again.id; if (again.id === was && (await read(was)).status === "paused") await ask(host, "host_resume"); } }
@@ -226,7 +224,7 @@ async function play(G: number, nr: number, bots: Bot[]) {
   const left = async (room: string) => (await q<{ n: number }>("select count(*)::int n from lots l join auction_sets s on s.id = l.set_id where l.game_id = $1 and s.room = $2 and l.status in ('queued', 'live', 'paused', 'rtm_offer', 'rtm_raise', 'rtm_decide')", [G, room]))[0].n;
   let [{ finished }] = await q<{ finished: boolean }>("select finished from auction_state where game_id = $1", [G]);
   if (!finished && await left("marquee")) {
-    await browse("before the auction");
+    lookAround("before the auction");
     if (!await part("marquee")) return end();
     await log(G, "ok", `The marquee set is over: ${sold} sold for ${say.cr(spent)}.`);
   }
@@ -239,28 +237,31 @@ async function play(G: number, nr: number, bots: Bot[]) {
     const sizes = await q<{ c: string; n: number; purse: number }>("select p.franchise_code c, p.purse_lakh purse, count(o.id)::int n from participants p left join ownerships o on o.participant_id = p.id and o.valid_to is null where p.game_id = $1 group by 1, 2 order by 1", [G]);
     await log(G, await wrong("After the auction") ? "info" : "ok", `The auction is over: ${up} times a player was up, ${sold} sold for ${say.cr(spent)}. Squads: ${sizes.map((s) => `${s.c} ${s.n} (${say.cr(s.purse)} left)`).join(", ")}.`);
     await chat(host, "Auction finished! Trades are open.");
-    await browse("after the auction");
+    lookAround("after the auction");
   }
   if (until === "auction" || stop) return end();
 
   // 3. Trades, then the season. These run in the database, through the same functions a phone calls.
   const [{ n: matches }] = await q<{ n: number }>("select count(*)::int n from matches where game_id = $1", [G]);
   if (!matches) {
-    for (let i = 0; i < 8; i++) { await q("select _bots_offer($1, 8)", [G]); await beatIfDue(); }
+    for (let i = 0; i < 8; i++) { await q("select _bots_offer($1, 8)", [G]); }
     const [t] = await q<{ n: number; yes: number }>("select count(*)::int n, count(*) filter (where status = 'accepted')::int yes from trades where game_id = $1", [G]);
     await log(G, await wrong("After the trades") ? "info" : "ok", `${t.n} offers, ${t.yes} trades.`);
   }
   if (until === "trades" || stop) return end();
   if (!matches) await q("select _bot_season($1, $2)", [G, setup.season]);
   if (until === "all") {
-    for (let togo = 1; togo && !stop;) { const [{ r }] = await q<{ r: { left: number } }>("select _bots_process($1, 5) r", [G]); togo = r.left; await beatIfDue(); }
+    for (let togo = 1; togo && !stop;) { const [{ r }] = await q<{ r: { left: number } }>("select _bots_process($1, 5) r", [G]); togo = r.left; }
     const [w] = await q<{ v: { value: { rows: { participant_id: string; points: number }[] } } }>("select _bot_act($1, $2, 'leaderboard()') v", [G, mine[0].id[G]]);
     if (!stop) await log(G, "ok", `The season is over. ${code(w.v.value.rows[0].participant_id)} wins with ${w.v.value.rows[0].points} points.`);
   } else await log(G, "info", "The season is ready. Open the game, Matches, and process one match after another.");
-  await browse("in the season");
+  lookAround("in the season");
   return end();
 
+  /** In the background, so nobody waits for it. */
+  function lookAround(when: string) { looking = looking.then(() => browse(when)); }
   async function end() {
+    await looking;
     for (const p of phones.values()) p.close();
     if (heard + missed) await log(G, missed ? "bug" : "ok", missed ? `${missed} of ${heard + missed} live messages never reached a phone. It would have caught up by itself within 15 seconds.` : `Every phone heard every sale (${heard}).`);
     if (refused) await log(G, "ok", `${refused} forbidden things were refused with the right answer.`);
@@ -296,9 +297,11 @@ async function play(G: number, nr: number, bots: Bot[]) {
   }
 }
 
-let status = "done", timer: ReturnType<typeof setInterval> | undefined;
+let status = "done", timer: ReturnType<typeof setInterval> | undefined, pulse: ReturnType<typeof setInterval> | undefined;
 try {
   await beat();
+  // Shows that the run is alive, and hears "Stop" and "I'm ready", whatever the games are doing.
+  pulse = setInterval(() => void beat().catch((e) => { if ((e as Error).message === "The run was deleted.") stop = true; else console.log("beat:", (e as Error).message); }), 3000);
   for (const y of [2025, 2026]) {
     if ((await q<{ n: number }>("select count(*)::int n from bot_seasons where season = $1", [y]))[0].n === 74) continue;
     const { matches } = JSON.parse(readFileSync(`scripts/bots/season-${y}.json`, "utf8")) as { matches: object[] };
@@ -325,7 +328,7 @@ try {
   status = "failed"; console.error(e);
   await log(null, "bug", `The run stopped: ${(e as Error).message}`).catch(() => undefined);
 } finally {
-  clearInterval(timer);
+  clearInterval(timer); clearInterval(pulse);
   await q("update bot_runs set status = $2, facts = $3, beat_at = now() where id = $1", [RUN, status, JSON.stringify(facts)]).catch(console.error);
   await db.end();
 }
