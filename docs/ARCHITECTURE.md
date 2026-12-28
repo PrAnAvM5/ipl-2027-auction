@@ -47,8 +47,9 @@ paused can wrap live and every rtm_* state
 
 - `live`: bids accepted until `deadline`. Each bid resets the timer (10, 20, 30 or 60 s).
 - Timer runs out or host presses "Sold": no bids means `unsold`; otherwise RTM check.
-- RTM applies to marquee players only. The marquee set was settled offline and is not in
-  the live pool, so in the live auction a lot always goes straight to `sold`.
+- RTM works in the whole auction, marquee and main, also for players who come back unsold (decision 79).
+- Retained and RTM players share one set of limits: 6 in all, at most 5 capped and 2 uncapped.
+- An admin can cancel an RTM at any step. The buyer then pays his last bid and no card is used.
 - RTM is offered when the player's real IPL franchise holder has an RTM card,
   is not the top bidder, and could legally take the player at that price.
 - `rtm_offer` (20 s): holder uses RTM or not.
@@ -66,7 +67,7 @@ paused can wrap live and every rtm_* state
 
 - Squad at most 25. Overseas at most 8.
 - The amount cannot exceed the team's purse. Nothing is held back for the
-  18-player minimum: a team that finishes below it is disqualified.
+  18-player minimum: a team with fewer than 18 players when the first IPL match starts is out.
   `squad_summary.max_bid_lakh` gives each team's highest legal bid, so the UI
   can hide bid buttons.
 

@@ -11,7 +11,7 @@ Short records of choices that shape the project. Newest last.
 | 5 | 2026-12-18 | Public GitHub repo | Unlimited free Actions minutes, so hourly monitoring fits; no secrets in the repo | Private repo with monitoring every 3 hours |
 | 6 | 2026-12-18 | Google sign-in | Free, no email rate limits, one tap on phones | Email magic links (free tier sends ~2 per hour), Resend SMTP, admin-set passwords |
 | 7 | 2026-12-18 | Supabase and Vercel functions in Mumbai (ap-south-1 / bom1) | Most players are in India; region is the biggest factor in bid delay | Frankfurt |
-| 8 | 2026-12-18 | Sentry (free plan) for browser and server errors | See the exact error, device and step when a player hits a bug | Vercel logs only |
+| 8 | 2026-12-18 | Sentry (free plan) for browser and server errors (not installed as of 28 December 2026) | See the exact error, device and step when a player hits a bug | Vercel logs only |
 | 9 | 2026-12-18 | Staging and production as separate free Supabase projects | Testing never touches real squads; free plan allows two projects | One project with schemas |
 | 10 | 2026-12-18 | RTM is declared in a 20 s window after the timer ends, before SOLD | Bidding finishes normally, nobody is cut out early; satisfies "declare before SOLD" | Declaring at any time during bidding; both |
 | 11 | 2026-12-18 | After RTM, the leading bidder may raise by any amount or keep the price | The rulebook gives one final bid but does not require a raise | Raise required by at least one step |
@@ -111,9 +111,9 @@ Short records of choices that shape the project. Newest last.
 
 | Service | Free limit | Our expected use |
 | --- | --- | --- |
-| Supabase | 2 projects, 500 MB database, 200 concurrent realtime connections, 2 M realtime messages a month; pauses after 7 days idle | 2 projects, under 10 MB, 11 connections, a few thousand messages per auction; the hourly monitor prevents pausing |
+| Supabase | 2 projects, 500 MB database, 200 concurrent realtime connections, 2 M realtime messages a month; pauses after 7 days idle | 2 projects, 15 MB live and 53 MB staging in December 2026, 11 connections, about 11,000 messages for a whole auction; the hourly monitor prevents pausing |
 | Vercel Hobby | Non-commercial use, generous bandwidth | A private game among friends |
 | GitHub Actions | Unlimited minutes on public repos | CI on every PR, hourly monitor |
-| Sentry Developer | 5,000 errors a month | A handful |
+| Sentry Developer (not installed) | 5,000 errors a month | A handful |
 
 None of these accounts need a payment method, so nothing can be billed by surprise.
