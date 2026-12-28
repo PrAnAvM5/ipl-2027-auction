@@ -27,7 +27,7 @@ describe("opening a game in one trip", () => {
     expect(o.first.team_points).toHaveLength(1);
     expect(o.first.leaderboard).toEqual(await g.as("RR", `select leaderboard()`));
     expect(o.first.team_points).toEqual(await g.as("RR", `select team_points($1)`, [g.pid("RR")]));
-    expect(o.first).not.toHaveProperty("chat_auction");
+    expect(o.first.forecast_view).toEqual(await g.as("RR", `select forecast_view()`));
   });
   it("gives nothing for a game you are not in", async () => {
     expect(await g.as("RR", `select open_game(999)`)).toBeNull();
