@@ -30,8 +30,11 @@ export function useAction(applyResult: (lot: Lot) => void, refresh: () => Promis
       } else if (data && typeof data === "object" && "version" in data) {
         applyResult(data as Lot);
       }
-      // The answer to a bid holds everything a bid changes.
-      if (error || fn !== "place_bid") await refresh();
+      // The answer to a bid holds everything a bid changes. After a refusal the room is read in the background: the new
+      // price comes by live message, and a locked button could cost someone the player. Without an answer the button
+      // stays locked until the room is read, because that bid may have counted.
+      if (fn !== "place_bid" || status === 0) await refresh();
+      else if (error) void refresh();
       setBusy(false);
       return !error;
     },
