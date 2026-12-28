@@ -6,7 +6,6 @@ name: Stress test
 #   phone:   the staging site in a browser slowed down like an old phone on weak mobile data
 #   pressure: many people open the real site in the same second
 #   pages:   what every page loads, and where the database spends its time
-#   usage:   reads how much of the free plan the staging database uses
 #   game:    the Game by bots on staging, up to the trades; the game stays there to look at
 #   game-season: the same, and then a whole IPL season, on a database of its own
 #   bots:    a run of the bots page, with everything in it, on a database of its own
@@ -17,11 +16,7 @@ on:
       what:
         description: Which test
         type: choice
-<<<<<<< HEAD
-        options: [auction, many, phone, pages, pressure, usage, season, game, game-season]
-=======
-        options: [auction, many, phone, pages, pressure, season, game, game-season, bots]
->>>>>>> main
+        options: [auction, many, phone, pages, pressure, usage, season, game, game-season, bots]
         default: auction
       season:
         description: "IPL season for the season test"
