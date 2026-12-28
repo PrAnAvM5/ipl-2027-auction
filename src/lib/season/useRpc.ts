@@ -20,6 +20,7 @@ function show(k: Kept, answer: Answer) {
 function load(id: string, fn: string, params: string, key: string) {
   const k = keptFor(id), turn = ++k.turn;
   k.asking = key;
+  k.again = () => load(id, fn, params, key);
   void supabaseBrowser().rpc(fn, JSON.parse(params)).then(({ data, error }: { data: unknown; error: unknown }) => {
     if (turn !== k.turn) return; // a newer question is on its way
     k.asking = null;
@@ -27,6 +28,14 @@ function load(id: string, fn: string, params: string, key: string) {
     k.key = key;
     k.at = Date.now();
     show(k, { data, state: "ready" });
+  });
+}
+
+/** Much changed at once: everything on screen is read again now, the rest when it is next shown. */
+export function outdateAll() {
+  store.forEach((k) => {
+    outdate(k);
+    if (k.listeners.size) k.again?.();
   });
 }
 

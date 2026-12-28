@@ -10,7 +10,7 @@ import styles from "./home.module.css";
 
 /** A card for every game with where you stand in it, then the next match. */
 export function HomeView({ home, email }: { home: HomeState; email: string }) {
-  const { games, next_match: next, waiting, is_owner } = home;
+  const { next_match: next, waiting, is_owner } = home, games = home.games.filter((g) => !g.bots), bots = home.games.filter((g) => g.bots);
 
   return (
     <main className={styles.screen} data-page="home">
@@ -70,6 +70,14 @@ export function HomeView({ home, email }: { home: HomeState; email: string }) {
         </section>
       )}
       {is_owner && <NewGame />}
+      {home.bots && (
+        <section className={styles.match} aria-label="Bot matches">
+          <p className={styles.label}>Bot matches</p>
+          <p className={styles.when}>Let bots play whole games to find bugs. Only you see this, and only on staging.</p>
+          {bots.map((g) => <a key={g.id} className={styles.bot} href={`/g/${g.id}`}><b>{g.name}</b><span>{stageOf(g)}</span></a>)}
+          <Link href="/bots" prefetch={false} className={styles.botStart}>{bots.length ? "Start and reports" : "Start a bot match"}</Link>
+        </section>
+      )}
       <Signature />
     </main>
   );

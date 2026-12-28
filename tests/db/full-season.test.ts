@@ -115,7 +115,7 @@ it.each([1, 2, 3])("a whole game played by bots, from empty to the leaderboard (
   // Nothing of this touched the other games.
   expect(await g.q(`select 1 from ownerships where game_id <> $1`, [id])).toEqual([]);
   // The stress test's cleanup removes such a game completely.
-  await g.q(`update games set name = 'Bot game' where id = $1`, [id]);
+  await g.q(`update games set made_by = 'test' where id = $1`, [id]);
   await g.su.query(readFileSync("scripts/stress/cleanup.sql", "utf8"));
   expect(await g.q(`select 1 from games where id = $1`, [id])).toEqual([]);
   expect(await g.q(`select 1 from participants where game_id = $1`, [id])).toEqual([]);

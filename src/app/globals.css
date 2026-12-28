@@ -45,6 +45,7 @@
 :root:has([data-page="admin"]) { --page: var(--sky); }
 :root:has([data-page="auction"]), :root:has([data-page="matches"]) { --page: var(--blue); --on-page: #fff; }
 :root:has([data-page="leaderboard"]) { --page: var(--sky); }
+:root:has([data-page="bots"]) { --page: var(--green); }
 :root:has([data-page="players"]) { --page: var(--green); }
 :root:has([data-page="trades"]) { --page: var(--yellow); --accent: var(--blue); --on-accent: #fff; --accent-edge: var(--ink); }
 :root:has([data-page="more"]), :root:has([data-page="rulebook"]) { --page: var(--red); }

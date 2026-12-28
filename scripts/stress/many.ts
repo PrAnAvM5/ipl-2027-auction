@@ -10,7 +10,7 @@ try {
   const more = psql("-c", `do $$ declare g int; c text; i int := 0; begin
       perform set_config('request.jwt.claim.sub', (select id::text from auth.users where email = 'csk@ipl2027.test'), true);
       foreach c in array array['yellow','blue','violet','green','orange','yellow','blue'] loop
-        i := i + 1; g := owner_create_game('Load test ' || i, c);
+        i := i + 1; g := owner_create_game('Load test ' || i, c); update games set made_by = 'test' where id = g;
         update participants p set user_id = u.id, display_name = 'Bot ' || p.franchise_code, is_admin = p.franchise_code = 'CSK'
         from auth.users u where p.game_id = g and u.email = lower(p.franchise_code) || '@bots.ipl2027.test';
       end loop; end $$`, "-c", "select id from games where name like 'Load test %' order by id").split("\n").map(Number);

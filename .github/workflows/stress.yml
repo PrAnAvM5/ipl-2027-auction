@@ -8,6 +8,7 @@ name: Stress test
 #   pages:   what every page loads, and where the database spends its time
 #   game:    the Game by bots on staging, up to the trades; the game stays there to look at
 #   game-season: the same, and then a whole IPL season, on a database of its own
+#   bots:    a run of the bots page, with everything in it, on a database of its own
 #   season:  a real IPL season from Cricsheet through our scoring and a bot league, every point worked out twice
 on:
   workflow_dispatch:
@@ -15,14 +16,14 @@ on:
       what:
         description: Which test
         type: choice
-        options: [auction, many, phone, pages, pressure, season, game, game-season]
+        options: [auction, many, phone, pages, pressure, season, game, game-season, bots]
         default: auction
       season:
         description: "IPL season for the season test"
         default: "2026"
 
 # One test at a time on staging; tests with a database of their own can run next to it.
-concurrency: ${{ inputs.what == 'game-season' && github.run_id || 'stress' }}
+concurrency: ${{ (inputs.what == 'game-season' || inputs.what == 'bots') && github.run_id || 'stress' }}
 
 permissions:
   contents: read
@@ -30,7 +31,7 @@ permissions:
 jobs:
   stress:
     name: Bots on staging
-    if: inputs.what != 'season' && inputs.what != 'game-season'
+    if: inputs.what != 'season' && inputs.what != 'game-season' && inputs.what != 'bots'
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ inputs.what == 'game' && 100 || 45 }}
     environment: staging
@@ -106,6 +107,34 @@ jobs:
           export DB_URL SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="${PUBLISHABLE_KEY:-$ANON_KEY}" SEASON="$FILE"
           scripts/test_teams.sh
           node --experimental-transform-types scripts/stress/game.ts
+
+  bots:
+    name: A run of the bots page
+    if: inputs.what == 'bots'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      TEST_PASSWORD: throwaway-password-0001
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps --only-shell chromium
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.7.0
+      - run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,storage-api,mailpit,postgres-meta,supavisor
+      - run: |
+          eval "$(supabase status -o env)"
+          export DB_URL SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="${PUBLISHABLE_KEY:-$ANON_KEY}"
+          export NEXT_PUBLIC_SUPABASE_URL="$SUPABASE_URL" NEXT_PUBLIC_SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" APP_URL=http://localhost:3000
+          scripts/test_teams.sh
+          npx next build > build.log 2>&1 || { tail -40 build.log; exit 1; }
+          (npx next start > site.log 2>&1 &)
+          scripts/bots/try.sh
 
   season:
     name: A real season

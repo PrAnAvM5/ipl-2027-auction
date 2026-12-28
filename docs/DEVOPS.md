@@ -207,6 +207,17 @@ after 300 bids. Chrome doesn't slow the live connection itself, and this doesn't
 player scores in 1,243 matches, no difference. Then a season is played day by day in a bot league with trades, an injury
 and power cards, and every team's total is compared after every day. CI does the same with a made-up season.
 
+## Bot matches
+
+The owner starts them on `/bots` (home page, staging only) and watches in the normal game page.
+
+- **Setup, once:** a fine-grained GitHub token for this repository only, with *Actions: read and write* and nothing else, saved in Vercel as `BOTS_KEY` for *Preview*. It works after the next deploy to staging. When it expires the page says so.
+- **How it runs:** the page makes the games (`bots_start`) and starts `.github/workflows/bots.yml` with the number of the run. `scripts/bots/play.ts` signs the bots in and plays. One run at a time, up to four games in it.
+- **Checks:** `_bot_problems()` adds up every purse, squad, sale, card and point again without the app's own sums, after every player and every match. Forbidden things must be refused with the right answer. A real browser opens every page a few times during the auction.
+- **Season:** `bots_process()` lets the bots play cards and trade, moves the game's dates so that match is just over, and stores the points through `_import_matches`, like the real thing.
+- **Clean-up:** only by the owner, with Delete on the page. A whole auction uses roughly 11,000 live messages of the plan's 2 million a month.
+- **Trying a change to the bots:** Actions, Stress test, `bots`, on a branch. It plays two games with a season on a database of its own.
+
 ## How fast scores arrive
 
 Days between a match of IPL 2026 and the date in Cricsheet's file: same day 20, one day 27, two days 14, three to six days
