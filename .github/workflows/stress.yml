@@ -13,7 +13,7 @@ on:
       what:
         description: Which test
         type: choice
-        options: [auction, many, phone, season, game, game-season, practice, hand-over]
+        options: [auction, many, phone, season, game, game-season, practice, hand-over, pack]
         default: auction
       season:
         description: "IPL season for the season test"
@@ -28,7 +28,7 @@ permissions:
 jobs:
   stress:
     name: Bots on staging
-    if: inputs.what != 'season' && inputs.what != 'game-season' && inputs.what != 'practice' && inputs.what != 'hand-over'
+    if: inputs.what != 'season' && inputs.what != 'game-season' && inputs.what != 'practice' && inputs.what != 'pack' && inputs.what != 'hand-over'
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ inputs.what == 'game' && 100 || 45 }}
     environment: staging
@@ -152,6 +152,36 @@ jobs:
           node --experimental-strip-types scripts/season/practice.ts "$RUNNER_TEMP/season.json"
         env:
           DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+
+  pack:
+    name: Pack real seasons
+    if: inputs.what == 'pack'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - id: day
+        run: echo "day=$(date +%F)" >> "$GITHUB_OUTPUT"
+      # Only from today's file: this never asks Cricsheet itself.
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/cricsheet
+          key: cricsheet-ipl-${{ steps.day.outputs.day }}
+          restore-keys: cricsheet-ipl-
+          fail-on-cache-miss: true
+      - run: |
+          unzip -q "$RUNNER_TEMP/cricsheet/ipl.zip" -d "$RUNNER_TEMP/ipl"
+          python3 scripts/season/score_again.py "$RUNNER_TEMP/ipl" "$RUNNER_TEMP/second.json"
+          for y in 2025 2026; do
+            node --experimental-strip-types scripts/season/prepare.ts "$RUNNER_TEMP/ipl" "$RUNNER_TEMP/second.json" $y "$RUNNER_TEMP/s$y.json" | tail -1
+            node --experimental-strip-types scripts/season/pack.ts "$RUNNER_TEMP/s$y.json" $y "$RUNNER_TEMP/p$y.json"
+            gzip -9nc "$RUNNER_TEMP/p$y.json" | base64 -w 3000 | sed "s/^/DATA$y /"
+          done
 
   season:
     name: A real season
