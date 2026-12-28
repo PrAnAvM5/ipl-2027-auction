@@ -208,7 +208,7 @@ async function play(G: number, nr: number, bots: Bot[]) {
         id = (s.data as Lot).id; up++; stuck = 0;
       }
       const { lot, bids } = await finishLot(id), p = all.get(lot.player_id)!;
-      const x = lot as Lot & { sold_to: string | null; sold_lakh: number; sold_via: string }, checked = wrong(`After ${p.name}`);
+      const x = lot as unknown as { sold_to: string | null; sold_lakh: number; sold_via: string }, checked = wrong(`After ${p.name}`);
       if (lot.status === "sold") { sold++; spent += x.sold_lakh; await log(G, "info", `${p.name}: ${code(x.sold_to)}, ${say.cr(x.sold_lakh)}${x.sold_via === "rtm" ? " with RTM" : ""} (${bids} bids).`); }
       else if (lot.status === "unsold") await log(G, "info", `${p.name}: unsold.`);
       for (const [b, phone] of phones) {
