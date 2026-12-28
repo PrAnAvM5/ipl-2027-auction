@@ -37,6 +37,19 @@ describe("replacing an injured player", () => {
     expect((await g.q(`select decided_by from replacements`))[0].decided_by).toBe(g.users.get("SRH"));
   });
 
+  it("never lets a player count for two teams: after a trade he is free from Monday", async () => {
+    await g.as("CSK", `select admin_assign_player($1, $2, 200)`, [id["Rohit Sharma"], g.pid("LSG")]);
+    const t = await g.as("RR", `select trade_offer($1, $2, $3)`, [g.pid("GT"), [id["Virat Kohli"]], [id["Rajat Patidar"]]]);
+    await g.as("GT", `select trade_answer($1, true)`, [t]); // Kohli counts for RR until Monday
+    await decide("SRH", await ask("GT", "Virat Kohli", "Ishan Kishan"));
+    await decide("SRH", await ask("LSG", "Rohit Sharma", "Virat Kohli"));
+    const rows = await g.q(`select p.franchise_code c, o.valid_from = _next_monday() monday from ownerships o join participants p on p.id = o.participant_id
+      where player_id = $1 and o.valid_to is distinct from o.valid_from order by o.valid_from`, [id["Virat Kohli"]]);
+    expect(rows.map((r) => r.c)).toEqual(["RR", "LSG"]);
+    expect(rows[1].monday).toBe(true);
+    expect(await g.q(`select 1 from ownerships a join ownerships b on b.player_id = a.player_id and b.id > a.id and tstzrange(a.valid_from, a.valid_to) && tstzrange(b.valid_from, b.valid_to)`)).toEqual([]);
+  });
+
   it("leaves earlier points where they are and counts the new player from the next match", async () => {
     await g.q(`update ownerships set valid_from = '2026-10-01'`);
     await match("a", `now() - interval '3 days'`, { "Virat Kohli": 100, "Ishan Kishan": 40 });
