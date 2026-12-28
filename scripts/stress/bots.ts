@@ -25,7 +25,7 @@ export interface Lot { id: number; status: string; current_lakh: number | null; 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- each call answers something else
 export type Answer = { data: any; error: { message: string } | null; ms: number };
 export class Bot {
-  constructor(readonly code: string, readonly token: string) {}
+  constructor(readonly code: string, public token: string) {}
   id: Record<number, string> = {};
   async rpc(game: number, fn: string, args: object = {}): Promise<Answer> {
     const t = performance.now();

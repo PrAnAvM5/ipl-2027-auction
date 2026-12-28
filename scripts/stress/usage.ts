@@ -1,10 +1,3 @@
 import { execFileSync } from "node:child_process";
-const q = (t: string, s: string) => { try { console.log(`US ${t}\n` + execFileSync("psql", [process.env.DB_URL!, "-X", "-q", "-A", "-t", "-c", `begin read only; ${s}; rollback`], { encoding: "utf8" }).trim().split("\n").map((l) => "US   " + l).join("\n")); } catch (e) { console.log(`US ${t} failed ${(e as Error).message.split("\n").at(-2)}`); } };
-q("size", "select pg_size_pretty(pg_database_size(current_database()))");
-q("schemas", "select schemaname, pg_size_pretty(sum(pg_total_relation_size(relid))) from pg_stat_all_tables group by 1 order by sum(pg_total_relation_size(relid)) desc limit 8");
-q("messages per day", "select inserted_at::date, count(*), pg_size_pretty(sum(length(payload::text))::bigint) from realtime.messages group by 1 order by 1");
-q("messages per kind", "select split_part(topic,':',1), event, count(*), round(avg(length(payload::text))) from realtime.messages group by 1,2 order by 3 desc limit 12");
-q("messages per topic", "select topic, inserted_at::date, count(*) from realtime.messages where event in ('lot','room','squad') group by 1,2 order by 3 desc limit 20");
-q("games", "select id, name, created_at::timestamp(0) from games order by id");
-q("users seen in 30 days", "select count(*) filter (where last_sign_in_at > now() - interval '30 days'), count(*) from auth.users");
-q("limits", "select name, setting from pg_settings where name in ('max_connections','shared_buffers','statement_timeout')");
+console.log("US " + execFileSync("psql", [process.env.DB_URL!, "-X", "-q", "-At", "-v", "ON_ERROR_STOP=1", "-c", `select set_config('request.jwt.claim.sub', (select id::text from auth.users where email = 'csk@ipl2027.test'), false);
+select 'RUN ' || bots_start('{"games": 1, "me": null, "spend": 50, "chance": 50, "mischief": 40, "speed": "fast", "until": "season", "season": 2026, "seed": 2027, "teams": [{"code":"CSK","style":"random"},{"code":"GT","style":"random"},{"code":"KKR","style":"random"},{"code":"LSG","style":"random"},{"code":"PBKS","style":"random"},{"code":"RCB","style":"random"},{"code":"RR","style":"random"},{"code":"SRH","style":"random"}]}');`], { encoding: "utf8" }).trim().split("\n").at(-1));

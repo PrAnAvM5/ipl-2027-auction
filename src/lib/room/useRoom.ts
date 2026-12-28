@@ -11,7 +11,7 @@ export type Connection = "connecting" | "live" | "reconnecting";
 
 /** While live updates are down the room asks for changes itself; while they work this is only a safety net. */
 const POLL_AUCTION_MS = 15_000;
-const POLL_QUIET_MS = 60_000;
+const PULSE_MS = 10_000;
 const POLL_DOWN_MS = 2_000;
 /** A sale tells every phone to read the room again. Spread out, so the database doesn't get all questions in one instant. */
 const SPREAD_MS = 300;
@@ -116,9 +116,17 @@ export function useRoom(initial: RoomState, gameId: number, myId: string | null)
   // Safety net, faster while live updates are down.
   const auction = !!state.open_room;
   useEffect(() => {
-    // A phone in a pocket asks nothing; it catches up when it comes back.
-    const ask = () => document.visibilityState === "visible" && void refresh();
-    const t = setInterval(ask, connection !== "live" ? POLL_DOWN_MS : auction ? POLL_AUCTION_MS : POLL_QUIET_MS);
+    // A phone in a pocket asks nothing; it catches up when it comes back. Outside an auction it only takes the pulse,
+    // and reads the room when that has changed.
+    const ask = async () => {
+      if (document.visibilityState !== "visible") return;
+      if (connection === "live" && !auction) {
+        const { data, error } = await supabaseBrowser().rpc("room_pulse");
+        if (error || data === latest.current.pulse) return;
+      }
+      void refresh();
+    };
+    const t = setInterval(ask, connection !== "live" ? POLL_DOWN_MS : auction ? POLL_AUCTION_MS : PULSE_MS);
     return () => clearInterval(t);
   }, [connection, auction, refresh]);
 

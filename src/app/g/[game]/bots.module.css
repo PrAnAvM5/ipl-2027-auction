@@ -1,0 +1,10 @@
+.bar { margin: 0 14px 14px; padding: 12px 14px; border-radius: 16px; background: #fff; color: var(--ink); border: 3px dashed var(--ink); display: flex; flex-direction: column; gap: 10px; }
+.bar p { margin: 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 15px; line-height: 1.4; }
+.bar a { min-height: 32px; display: inline-flex; align-items: center; color: inherit; font-weight: 700; }
+.bar a[data-bug] { color: var(--bad); }
+.bar button { flex: 1; min-height: 46px; padding: 0 12px; border-radius: 12px; border: 2px solid var(--ink); background: #fff; color: var(--ink); font-size: 15px; font-weight: 700; }
+.bar button[data-main] { min-height: 52px; background: var(--red); font-size: 17px; font-weight: 900; }
+.bar button:disabled { opacity: 0.6; }
+.bar div { display: flex; gap: 8px; }
+.bar small { font-size: 14px; line-height: 1.4; color: var(--text-2); }
+.bar p[role="alert"] { color: var(--bad); }

@@ -9,6 +9,8 @@ export interface Kept {
   asking: string | null;
   turn: number;
   listeners: Set<() => void>;
+  /** Asks the last question again. */
+  again?: () => void;
 }
 export const newKept = (answer: Answer): Kept => ({ answer, key: null, at: 0, asking: null, turn: 0, listeners: new Set() });
 
