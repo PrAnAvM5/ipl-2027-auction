@@ -1,0 +1,38 @@
+name: Bots
+
+# Plays the games that the owner starts on the bots page of staging. The page starts this with the number of the run;
+# everything that was chosen is in the database. Never touches the live site.
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Number of the run (the bots page fills this in)
+        required: true
+
+# One run at a time, so the bots' logins and the plan's live connections are enough.
+concurrency: bots
+
+permissions:
+  contents: read
+
+jobs:
+  play:
+    name: Run ${{ inputs.run }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    environment: staging
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: node --experimental-transform-types scripts/bots/play.ts
+        env:
+          RUN: ${{ inputs.run }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          APP_URL: ${{ vars.STAGING_DOMAIN && format('https://{0}', vars.STAGING_DOMAIN) }}

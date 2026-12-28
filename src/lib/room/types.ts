@@ -62,6 +62,8 @@ export interface NextLot {
 
 export interface RoomState {
   server_now: number;
+  /** Changes with everything else here. A phone compares it to see whether it missed something. */
+  pulse?: string;
   phase: string;
   /** The auction room that is open, if any. */
   open_room: AuctionRoom | null;

@@ -20,6 +20,7 @@ import { Asking } from "./Asking";
 import { AuctionAdmin } from "./AuctionAdmin";
 import { AuctionSetup, NextStep } from "./AuctionSetup";
 import { BidDock } from "./BidDock";
+import { BotBar } from "./BotBar";
 import { BottomBar } from "./BottomBar";
 import { type ChatTab, ChatWindow, Thread } from "./Chat";
 import { HostBar } from "./HostBar";
@@ -144,6 +145,7 @@ export function Room({ initial, game }: { initial: RoomState; game: GameHeader }
       </header>
 
       <Asking gameId={game.id} isAdmin={game.is_admin} isOwner={game.is_owner} offers={view === "trades" || room ? [] : offers} injuries={view === "trades" || room ? [] : injuries} />
+      {game.bots && game.is_owner && <BotBar gameId={game.id} view={view} season={season} changeKey={`${state.phase}:${state.pulse}`} refresh={() => void refresh()} />}
       {view !== "auction" && strip && <a href="#auction" className={styles.strip} aria-label="Back to the auction">{strip}</a>}
       {view === "leaderboard" && <Table myId={myId} team={team} />}
       {view === "matches" && <Matches myId={myId} isAdmin={game.is_admin} isOwner={game.is_owner} team={team} changeKey={state.last_chat.main} />}

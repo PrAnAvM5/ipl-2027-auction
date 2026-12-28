@@ -22,9 +22,12 @@ export interface GameHeader {
   is_owner: boolean;
   /** Asked to leave, waiting for an admin. */
   leaving: boolean;
+  /** The run of the bots page that made this game, on staging. */
+  bots: number | null;
 }
 export interface HomeGame {
   id: number;
+  bots: number | null;
   name: string;
   colour: Colour;
   team: string | null;
@@ -41,6 +44,8 @@ export interface HomeGame {
 }
 export interface HomeState {
   is_owner: boolean;
+  /** The owner, on staging: he can let bots play. */
+  bots: boolean;
   games: HomeGame[];
   next_match: { home: string; away: string; starts_at: string; venue: string | null } | null;
   waiting: { game: string; code: string }[];
