@@ -25,7 +25,7 @@ sql "select bots_go($GAME)" > /dev/null
 MINE=0
 for _ in $(seq 1 60); do
   sleep 1
-  if sql "select set_config('app.game_now', '$GAME', false); select place_bid(l.id, coalesce(l.current_lakh + 50, l.base_lakh)) from lots l where l.game_id = $GAME and l.status = 'live'" 2> /dev/null | grep -q '"id"'; then MINE=$((MINE + 1)); fi
+  if [[ $MINE -lt 6 ]] && sql "select set_config('app.game_now', '$GAME', false); select place_bid(l.id, coalesce(l.current_lakh + 50, l.base_lakh)) from lots l where l.game_id = $GAME and l.status = 'live'" 2> /dev/null | grep -q '"id"'; then MINE=$((MINE + 1)); fi
 done
 UP=$(sql "select count(*) from lots where game_id = $GAME and status in ('sold', 'unsold')")
 sql "select bots_stop($RUN)" > /dev/null
