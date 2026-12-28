@@ -33,6 +33,13 @@ const functions = (role: string) => g.q<{ call: string; name: string }>(`select 
   from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prorettype <> 'trigger'::regtype and has_function_privilege($1, p.oid, 'execute') order by 1`, [role]);
 const tables = () => g.q<{ t: string }>(`select relname t from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r', 'v') order by 1`);
 
+it("every function of ours has a fixed search path", async () => {
+  const loose = await g.q<{ f: string }>(`select p.oid::regprocedure::text as f from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prokind = 'f'
+    and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')
+    and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')`);
+  expect(loose.map((r) => r.f)).toEqual([]);
+});
+
 describe("someone who isn't signed in", () => {
   it("can call only the health check and the locked calls of our own jobs", async () => {
     expect((await functions("anon")).map((f) => f.name).filter((n) => !n.startsWith("_"))).toEqual(["backup_export", "health_check", "scores_import", "scores_players", "scores_provisional", "scores_run"]);

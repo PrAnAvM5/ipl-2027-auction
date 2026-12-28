@@ -15,15 +15,16 @@ touches real squads or purses.
 ## Branches and pull requests
 
 1. Branch from `main`: `feat/...`, `fix/...`, `chore/...`.
-2. Commit in small steps with conventional messages (`feat: add rtm raise`).
-3. Open a pull request. CI must pass and the owner must approve.
-4. Squash-merge into `main`. `main` deploys to staging automatically.
+2. Commit in small steps, each with a message that says what changes.
+3. Open a pull request. All four CI checks must pass.
+4. Merge into `main` with a merge commit. `main` deploys to staging automatically.
 5. Check staging. To release, tag: `git tag v0.2.0 && git push --tags`.
    The production deploy waits for approval in the GitHub `production` environment.
 
-Branch protection on `main` (Settings, Branches): require a pull request,
-require the `Unit tests and types`, `Database rules (integration tests)` and
-`Migrations on real Supabase` checks, require review from code owners, no force pushes.
+Not switched on yet (checked 28 December 2026): protection of `main` (Settings, Branches). Until then nothing but
+habit stops a push straight to `main`. To set: require a pull request, require the checks `Unit tests and types`,
+`Database rules (integration tests)`, `Migrations on real Supabase` and `App end-to-end (phone, full local Supabase)`,
+no force pushes.
 
 ## Database migrations
 
@@ -229,6 +230,7 @@ request is being verified") instead of the file. We don't try to get around that
 `backup.yml` runs every night at about 3 in India. It proves to the live site which job it is, gets back everything
 except private chats, already locked, and keeps the file for 30 days under the run. Turn it on once in the app:
 Settings, Backups. The code shown there is the only way to open a backup, so it belongs in a password manager.
+Until it is turned on the run is green but keeps no file, so check that the run has a file called `backup`.
 Run it by hand before an auction (Actions > Backup > Run workflow), or use "Download a backup now" in the app.
 
 After a disaster:
