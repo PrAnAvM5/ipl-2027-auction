@@ -19,7 +19,8 @@ touches real squads or purses.
 3. Open a pull request. All four CI checks must pass.
 4. Merge into `main` with a merge commit. `main` deploys to staging automatically.
 5. Check staging. To release, tag: `git tag v0.2.0 && git push --tags`.
-   The production deploy waits for approval in the GitHub `production` environment.
+   The release stops unless CI passed on `main` for exactly that commit (`scripts/tests_passed.sh`); it waits if CI
+   is still running. Then it waits for approval in the GitHub `production` environment.
 
 Not switched on yet (checked 28 December 2026): protection of `main` (Settings, Branches). Until then nothing but
 habit stops a push straight to `main`. To set: require a pull request, require the checks `Unit tests and types`,

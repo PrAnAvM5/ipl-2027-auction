@@ -1,7 +1,7 @@
 name: Deploy
 
 # main  -> staging (automatic after merge)
-# v*    -> production (tag a release; needs approval in the "production" environment)
+# v*    -> production (tag a release; its tests must have passed on main, and it needs approval in the "production" environment)
 on:
   push:
     branches: [main]
@@ -15,7 +15,24 @@ permissions:
   contents: read
 
 jobs:
+  # Before the approval, and without any secret. Staging doesn't wait: its changes were tested in their pull request.
+  tests-passed:
+    name: Tests passed for this release
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - run: scripts/tests_passed.sh "$GITHUB_REPOSITORY" "$GITHUB_SHA"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   deploy:
+    needs: tests-passed
+    # On main the job above is skipped, which would skip this one too.
+    if: ${{ !cancelled() && (needs.tests-passed.result == 'success' || (github.ref == 'refs/heads/main' && needs.tests-passed.result == 'skipped')) }}
     name: Deploy to ${{ startsWith(github.ref, 'refs/tags/v') && 'production' || 'staging' }}
     runs-on: ubuntu-24.04
     environment: ${{ startsWith(github.ref, 'refs/tags/v') && 'production' || 'staging' }}

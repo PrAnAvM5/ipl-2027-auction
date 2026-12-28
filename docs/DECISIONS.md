@@ -106,6 +106,7 @@ Short records of choices that shape the project. Newest last.
 | 100 | 2026-12-28 | Bot matches: the owner starts them on `/bots`, on staging only. The auction is played by GitHub's machines through the same door as a phone; matches are processed one by one inside the database, and the dates move along | Free, runs with the phone locked, and Power Surge and Kill Switch can be tried before each match | Bots in the owner's browser; a server of our own |
 | 101 | 2026-12-28 | The real 2025 and 2026 seasons are kept in the repository (`scripts/bots/season-*.json`, from Cricsheet, points by our own scoring). Players who changed team play for their team of 2027 | Repeatable, and nothing is downloaded for a test | A download for every run; made-up points |
 | 102 | 2026-12-28 | A player who was traded and then became free before Monday starts for his third team on Monday, not at once | His old team still scores with him until Monday, so his points counted twice. Found by the bots | Ending his time at the old team early |
+| 103 | 2026-12-29 | A release only starts when CI passed on `main` for exactly that commit. Staging still deploys at once | Owner's choice: a broken version must not reach the live site, and staging should stay fast | Both wait (7 minutes more for every change); neither |
 
 ## Staying on free plans
 
