@@ -142,7 +142,8 @@ async function play(G: number, nr: number, bots: Bot[]) {
   const can = (b: Bot, lot: Lot, amount: number) => { const m = money.get(b.id[G])!, p = all.get(lot.player_id)!; return m.n < 25 && !(p.abroad && m.abroad >= 8) && amount <= m.purse; };
   const wants = (b: Bot, lot: Lot) => {
     const m = money.get(b.id[G])!, c = chars.get(b)!; if (b.id[G] === lot.leader_id || !can(b, lot, step(lot))) return false;
-    const need = Math.max(0, 19 - m.n), spare = m.purse - need * 60; // keep something for the rest of the squad
+    // Keep something for the rest of the squad, and never spend nearly everything on one star.
+    const need = Math.max(0, 19 - m.n), spare = Math.min(m.purse - need * 90, m.n < 16 ? m.purse * 0.4 : m.purse);
     // The emptier the squad, the more a player is worth; whoever has plenty lets the others have a turn.
     const hunger = m.n < 18 ? (m.purse > need * 400 ? 1.4 : 1) + (18 - m.n) / 12 : m.n < 21 ? 0.7 : 0.35;
     return step(lot) <= Math.min(worth(b, lot.player_id) * hunger, spare) && rng() > c.lazy;
@@ -161,7 +162,7 @@ async function play(G: number, nr: number, bots: Bot[]) {
         const some = mine.filter((b) => wants(b, lot)).sort(() => rng() - 0.5).slice(0, human ? 1 : 3);
         if (!some.length) { if (slow) { await sleep(Math.min(700, Math.max(50, lot.left ?? 700))); await beatIfDue(); } else await ask(host, "host_hammer"); continue; }
         await think();
-        const r = await Promise.all(some.map((b) => { const room = worth(b, lot.player_id) - step(lot); return ask(b, "place_bid", { p_lot_id: id, p_amount_lakh: Math.min(step(lot) + (room > 400 ? 150 : room > 150 ? 50 : 0), money.get(b.id[G])!.purse) }); }));
+        const r = await Promise.all(some.map((b) => { const room = worth(b, lot.player_id) - step(lot), m = money.get(b.id[G])!, extra = room > 400 && m.purse > 4000 ? 150 : room > 150 && m.purse > 2500 ? 50 : 0; return ask(b, "place_bid", { p_lot_id: id, p_amount_lakh: Math.min(step(lot) + extra, m.purse) }); }));
         const n = r.filter((x) => !x.error).length; bids += n;
         if (!n && !slow) await ask(host, "host_hammer");
         continue;
@@ -232,8 +233,8 @@ async function play(G: number, nr: number, bots: Bot[]) {
     const again = `again${G}`;
     if (!facts[again]) { const n = await ask(host, "admin_add_unsold_set"); facts[again] = true; await log(G, "info", `${n.data ?? 0} unsold players come back once.`); if (n.data && !await part("main")) return end(); }
     await ask(host, "admin_finish_auction"); finished = true;
-    const sizes = await q<{ c: string; n: number }>("select p.franchise_code c, count(o.id)::int n from participants p left join ownerships o on o.participant_id = p.id and o.valid_to is null where p.game_id = $1 group by 1 order by 1", [G]);
-    await log(G, await wrong("After the auction") ? "info" : "ok", `The auction is over: ${up} times a player was up, ${sold} sold for ${say.cr(spent)}. Squads: ${sizes.map((s) => `${s.c} ${s.n}`).join(", ")}.`);
+    const sizes = await q<{ c: string; n: number; purse: number }>("select p.franchise_code c, p.purse_lakh purse, count(o.id)::int n from participants p left join ownerships o on o.participant_id = p.id and o.valid_to is null where p.game_id = $1 group by 1, 2 order by 1", [G]);
+    await log(G, await wrong("After the auction") ? "info" : "ok", `The auction is over: ${up} times a player was up, ${sold} sold for ${say.cr(spent)}. Squads: ${sizes.map((s) => `${s.c} ${s.n} (${say.cr(s.purse)} left)`).join(", ")}.`);
     await chat(host, "Auction finished! Trades are open.");
     await browse("after the auction");
   }

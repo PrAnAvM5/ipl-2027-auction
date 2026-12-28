@@ -319,7 +319,8 @@ end $$;
 create function public._bot_worth(p_game int, p_team uuid, p_player int) returns numeric
 language sql stable set search_path = public as $$
   select greatest(30, 0.5 * coalesce((select price_lakh from ownerships where game_id = p_game and player_id = p_player and valid_to is null), 30)
-      + 9 * coalesce((select avg(mp.points) from match_points mp join matches m on m.id = mp.match_id where m.game_id = p_game and mp.player_id = p_player), 25))
+      + 9 * coalesce((select avg(mp.points) from match_points mp join matches m on m.id = mp.match_id where m.game_id = p_game and mp.player_id = p_player),
+        (select least(40, 6 + price_lakh / 25.0) from ownerships where game_id = p_game and player_id = p_player and valid_to is null), 6))
     * (0.75 + 0.5 * ((hashtext(p_team::text || p_player) & 1023) / 1023.0))
 $$;
 
