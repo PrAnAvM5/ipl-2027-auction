@@ -22,10 +22,11 @@ touches real squads or purses.
    The release stops unless CI passed on `main` for exactly that commit (`scripts/tests_passed.sh`); it waits if CI
    is still running. Then it waits for approval in the GitHub `production` environment.
 
-Not switched on yet (checked 28 December 2026): protection of `main` (Settings, Branches). Until then nothing but
-habit stops a push straight to `main`. To set: require a pull request, require the checks `Unit tests and types`,
-`Database rules (integration tests)`, `Migrations on real Supabase` and `App end-to-end (phone, full local Supabase)`,
-no force pushes.
+`main` is protected by the ruleset `main` (Settings, Rules, Rulesets), since 29 December 2026: changes come through a pull
+request, the checks `Unit tests and types`, `Database rules (integration tests)`, `Migrations on real Supabase` and
+`App end-to-end (phone, full local Supabase)` must pass, and nobody can delete or overwrite the branch. No approval is
+needed, because one person works on it: nobody can approve his own pull request. In an emergency the owner can set the
+ruleset to Disabled for a moment.
 
 ## Database migrations
 
