@@ -36,7 +36,7 @@ describe("player filters", () => {
     expect(names({ status: "sold", role: "Batter" })).toEqual([]);
     expect(names({ status: "sold", role: "Bowler" })).toEqual(["Arshdeep Singh"]);
   });
-  it("names how a player joined, except a normal auction buy", () => {
-    expect([acquired("retained"), acquired("auction"), acquired(null)]).toEqual(["Retained", "", ""]);
+  it("names how a player joined in one word", () => {
+    expect([acquired("retained"), acquired("auction"), acquired(null)]).toEqual(["Retained", "Auction", ""]);
   });
 });
