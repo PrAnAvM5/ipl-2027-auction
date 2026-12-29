@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Badge, Slots, Sticker } from "@/components/Sticker";
+import { Badge, How, Slots, Sticker } from "@/components/Sticker";
 import { crore } from "@/lib/money";
+import { FRANCHISES } from "@/lib/franchises";
 import type { RoomState, Squad } from "@/lib/room/types";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { acquired } from "@/lib/room/players";
@@ -71,6 +72,7 @@ interface Owned {
 function SquadList({ squad, changeKey }: { squad: Squad; changeKey: string }) {
   const [players, setPlayers] = useState<Owned[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [only, setOnly] = useState<string | null>(null); // an IPL team
   // Read again whenever this team buys or loses someone.
   useEffect(() => {
     let current = true;
@@ -89,18 +91,27 @@ function SquadList({ squad, changeKey }: { squad: Squad; changeKey: string }) {
     };
   }, [squad.participant_id, squad.squad_count, squad.purse_lakh, changeKey]);
 
+  const from = FRANCHISES.map((f) => ({ code: f.code, n: (players ?? []).filter((p) => p.ipl_team === f.code).length })).filter((f) => f.n);
+  const shown = (players ?? []).filter((p) => !from.some((f) => f.code === only) || p.ipl_team === only); // the last player of a team may have been traded
+
   if (!players) return <p className={styles.hint}>{failed ? "Couldn’t load this squad. Close it and try again." : "Loading…"}</p>;
   if (!players.length) return <p className={styles.hint}>No players yet.</p>;
   return (
     <div className={styles.squadList}>
+      {from.length > 1 && (
+        <div className={styles.from} role="group" aria-label="IPL team">
+          <span aria-hidden="true">Their IPL teams</span>
+          {from.map((f) => <button key={f.code} type="button" aria-pressed={only === f.code} aria-label={`${f.n} from ${f.code}`} onClick={() => setOnly(only === f.code ? null : f.code)}>{f.code} <b>{f.n}</b></button>)}
+        </div>
+      )}
       {ROLES.map((role) => {
-        const group = players.filter((p) => p.role === role);
+        const group = shown.filter((p) => p.role === role);
         if (!group.length) return null;
         return (
           <div key={role}>
             <h3>{PLURAL[role]} ({group.length})</h3>
-            <ul className={styles.four}>
-              {group.map((p) => <li key={p.player_id}><Sticker name={p.name} role={p.role} code={p.ipl_team} overseas={p.is_overseas} lines={[`₹${crore(p.price_lakh)}`, acquired(p.acquired_via)]} /></li>)}
+            <ul className={styles.three}>
+              {group.map((p) => <li key={p.player_id}><Sticker name={p.name} role={p.role} code={p.ipl_team} overseas={p.is_overseas} lines={[<strong key="price">₹{crore(p.price_lakh)} Cr</strong>, acquired(p.acquired_via) && <How key="how" way={acquired(p.acquired_via)} />]} /></li>)}
             </ul>
           </div>
         );

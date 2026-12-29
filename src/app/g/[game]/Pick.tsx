@@ -29,7 +29,7 @@ export function Pick({ title, hint, players, picked, one, onTap, onClose }: { ti
                   return (
                     <li key={p.id}>
                       <button type="button" aria-pressed={on} aria-label={p.name} onClick={() => { onTap(p); if (one) onClose(); }}>
-                        <Sticker name={p.name} role={p.role} code={p.ipl_team} overseas={p.is_overseas} tone={on ? "now" : "plain"} lines={[p.ipl_team, shortFigures(p.name, p.role)]} foot={on ? "Chosen" : "Choose"} />
+                        <Sticker name={p.name} role={p.role} code={p.ipl_team} overseas={p.is_overseas} tone={on ? "now" : "plain"} lines={[shortFigures(p.name, p.role)]} foot={on ? "Chosen" : "Choose"} />
                       </button>
                     </li>
                   );

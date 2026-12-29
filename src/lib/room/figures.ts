@@ -23,6 +23,14 @@ export function figuresOf(name: string, rows = last as unknown as Record<string,
 /** Whether his wickets say more about him than his runs. */
 export const bowls = (role: string, f: Figures) => role === "Bowler" || (role === "All-rounder" && f.wickets >= f.runs / 20);
 
+/** One line where there is room: "270 runs, IPL 2026", for an all-rounder both: "270 runs, 12 wickets, IPL 2026". */
+export function longFigures(name: string, role: string): string | null {
+  const f = figuresOf(name);
+  if (!f) return null;
+  const runs = `${f.runs} run${f.runs === 1 ? "" : "s"}`, wickets = `${f.wickets} wicket${f.wickets === 1 ? "" : "s"}`;
+  return `${role === "All-rounder" ? `${runs}, ${wickets}` : bowls(role, f) ? wickets : runs}, ${f.season}`;
+}
+
 /** One line for a small sticker: "412 runs, IPL 26". */
 export function shortFigures(name: string, role: string): string | null {
   const f = figuresOf(name);

@@ -1,12 +1,16 @@
 .face { display: block; width: 100%; height: 100%; }
 .sticker { position: relative; min-width: 0; height: 100%; padding: 4px; display: flex; flex-direction: column; border-radius: 9px; background: #fff; color: var(--ink); box-shadow: 0 0 0 1px rgba(20, 22, 58, 0.08), 0 3px 0 rgba(20, 22, 58, 0.25); font-size: 12px; line-height: 1.2; text-align: left; }
-.photo { aspect-ratio: 1.06; border-radius: 6px; overflow: hidden; }
-.sticker b { padding: 4px 2px 0; font-size: 14px; line-height: 1.15; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sticker b span { display: block; font-size: 12px; font-weight: 500; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
-.sticker small { letter-spacing: -0.3px; display: block; padding: 1px 2px 0; font-size: 12px; font-weight: 400; color: var(--text-2); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.photo { position: relative; aspect-ratio: 1.06; border-radius: 6px; overflow: hidden; }
+.ipl { position: absolute; left: 3px; bottom: 3px; padding: 2px 6px; border-radius: 9px; border: 2px solid #fff; font-size: 12px; line-height: 1.1; font-weight: 700; letter-spacing: 0; }
+.how { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.sticker b { padding: 4px 2px 0; font-size: 14px; line-height: 1.15; font-weight: 700; overflow-wrap: anywhere; }
+.sticker b span { display: block; font-size: 12px; font-weight: 500; color: var(--muted); }
+.sticker small { letter-spacing: -0.3px; display: block; padding: 1px 2px 0; font-size: 12px; font-weight: 400; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.sticker small strong { font-size: 14px; font-weight: 700; color: var(--ink); white-space: nowrap; }
 .sticker > :last-child { margin-bottom: 2px; }
 .sticker > .foot { margin: auto -1px -1px; }
 .foot { padding: 5px 7px; border-radius: 6px; background: var(--surface-2); font-size: 13px; line-height: 1.15; font-weight: 700; font-variant-numeric: tabular-nums; }
+.foot span { display: block; font-size: 12px; font-weight: 500; }
 .sticker b + .foot, .sticker small + .foot { margin-top: 4px; }
 .sticker[data-tone="ink"] .foot { background: var(--ink); color: #fff; }
 .sticker[data-tone="now"] .foot { background: var(--red); }

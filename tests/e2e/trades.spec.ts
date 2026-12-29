@@ -82,7 +82,8 @@ test("two players for one plus money: offered, seen by nobody else, accepted, ev
   await trades(admin);
   await admin.getByRole("button", { name: "Reverse this trade" }).click();
   await admin.getByRole("button", { name: "Yes, reverse it" }).click();
-  await expect(admin.getByText(/^Reversed by an admin on/)).toBeVisible();
+  await expect(admin.getByRole("region", { name: "Reversed trades" }).getByText(/^Reversed by an admin on/)).toBeVisible();
+  await expect(admin.getByRole("region", { name: "Agreed trades" })).toContainText("No trades yet.");
   await expect(teams.getByRole("button", { name: /^RR/ })).toContainText("2/25", { timeout: 5000 });
   await expect(teams.getByRole("button", { name: /^RR/ })).toContainText("₹10");
   expect(errors).toEqual([]);

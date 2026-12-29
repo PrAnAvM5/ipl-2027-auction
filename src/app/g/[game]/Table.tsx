@@ -55,6 +55,7 @@ export function Table({ myId, team }: { myId: string | null; team: TeamOf }) {
   const chosen = three.find((r) => r.participant_id === open);
   return (
     <>
+      {!started && <ForecastPanel started={false} />}
       <section className={styles.board} aria-label="Leaderboard">
         <h2 className={room.title}>Leaderboard</h2>
         {started && place && <p className={styles.place}>{place}</p>}
@@ -82,7 +83,7 @@ export function Table({ myId, team }: { myId: string | null; team: TeamOf }) {
           {started && myId && <Best id={myId} day={board.last_day} />}
         </div>
       </section>
-      <ForecastPanel started={started} />
+      {started && <ForecastPanel started />}
       {started && <p className={styles.source}>Match data from <a href="https://cricsheet.org">Cricsheet</a>, usually a day or two after a match. Until then, provisional points from the scorecard at <a href="https://cricketdata.org">CricketData</a>.</p>}
     </>
   );
@@ -132,7 +133,7 @@ function ForecastPanel({ started }: { started: boolean }) {
   const percent = (p: number) => (p < 0.005 ? "<1" : String(Math.round(p * 100)));
   const k = (n: number) => `${(n / 1000).toFixed(1)}k`;
   return (
-    <details className={styles.forecast} open={!started}>
+    <details className={styles.forecast} data-top={!started || undefined} open={!started}>
       <summary>Pre-season forecast</summary>
       <h3>Who will win it?</h3>
       <div className={styles.shares} aria-hidden="true">

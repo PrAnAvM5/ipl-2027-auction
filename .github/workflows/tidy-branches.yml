@@ -8,8 +8,8 @@ on:
       mode:
         description: What to do
         type: choice
-        options: [list, delete]
-        default: list
+        options: [delete, list]
+        default: delete
       extra:
         description: Branches that may go although they aren't merged (names, with spaces between)
         type: string
