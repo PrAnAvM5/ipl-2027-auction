@@ -41,7 +41,7 @@ export function Trades({ view, swaps, part, online, state, myId, isAdmin, team, 
   const canTrade = view.open && !!myId && !state.out.includes(myId);
   const forMe = view.trades.filter((t) => t.status === "open" && t.to_id === myId);
   const mine = view.trades.filter((t) => t.status === "open" && t.from_id === myId);
-  const done = view.trades.filter((t) => t.status === "accepted" || t.status === "reversed");
+  const agreed = view.trades.filter((t) => t.status === "accepted"), reversed = view.trades.filter((t) => t.status === "reversed");
   const asked = swaps.filter((r) => r.status === "open");
   const settled = swaps.filter((r) => r.status === "approved" || r.status === "reversed");
   const refused = swaps.filter((r) => r.participant_id === myId && r.status === "declined");
@@ -107,15 +107,25 @@ export function Trades({ view, swaps, part, online, state, myId, isAdmin, team, 
       )}
       <section aria-label="Agreed trades">
         <h3>Agreed trades</h3>
-        {!done.length && <p className={room.hint}>No trades yet.</p>}
-        {done.map((t) => (
-          <Deal key={t.id} t={t} team={team} who={who} off={t.status === "reversed"}>
-            <p data-ok={t.status === "accepted"}>Agreed on <time dateTime={t.answered_at!}>{fullTime(t.answered_at!)}</time></p>
-            {t.reversed_at && <p>Reversed by an admin on <time dateTime={t.reversed_at}>{fullTime(t.reversed_at)}</time></p>}
-            {isAdmin && t.status === "accepted" && <Reverse busy={busy} onSure={() => void run("admin_reverse_trade", { p_id: t.id }, "Reversed. Players and money are back where they were.")} />}
+        {!agreed.length && <p className={room.hint}>No trades yet.</p>}
+        {agreed.map((t) => (
+          <Deal key={t.id} t={t} team={team} who={who}>
+            <p data-ok="true">Agreed on <time dateTime={t.answered_at!}>{fullTime(t.answered_at!)}</time></p>
+            {isAdmin && <Reverse busy={busy} onSure={() => void run("admin_reverse_trade", { p_id: t.id }, "Reversed. Players and money are back where they were.")} />}
           </Deal>
         ))}
       </section>
+      {reversed.length > 0 && (
+        <section aria-label="Reversed trades">
+          <h3>Reversed trades</h3>
+          {reversed.map((t) => (
+            <Deal key={t.id} t={t} team={team} who={who} off>
+              <p>Agreed on <time dateTime={t.answered_at!}>{fullTime(t.answered_at!)}</time></p>
+              {t.reversed_at && <p>Reversed by an admin on <time dateTime={t.reversed_at}>{fullTime(t.reversed_at)}</time></p>}
+            </Deal>
+          ))}
+        </section>
+      )}
       {settled.length + refused.length > 0 && (
         <section aria-label="Injury replacements">
           <h3>Injury replacements</h3>
@@ -171,7 +181,7 @@ function Deal({ t, team, who, off, children }: { t: Trade; team: TeamOf; who: Wh
 
 /** One player who changes hands. Never his price: only what is traded is shown. */
 function Man({ p, name }: { p?: ListedPlayer; name: string }) {
-  return <li data-man="true"><Sticker name={name} role={p?.role} code={p?.ipl_team} overseas={p?.is_overseas} lines={[p && `${p.role === "Wicketkeeper" ? "Keeper" : p.role}, ${p.ipl_team}`, p && shortFigures(p.name, p.role)]} /></li>;
+  return <li data-man="true"><Sticker name={name} role={p?.role} code={p?.ipl_team} overseas={p?.is_overseas} lines={[p && (p.role === "Wicketkeeper" ? "Keeper" : p.role), p && shortFigures(p.name, p.role)]} /></li>;
 }
 
 /** Who goes out and who comes in. */
@@ -213,7 +223,7 @@ function Side({ label, chosen, add, onOpen, onRemove }: { label: string; chosen:
     <ul className={styles.stack} aria-label={label}>
       {chosen.map((p) => (
         <li key={p.id}>
-          <Sticker name={p.name} role={p.role} code={p.ipl_team} overseas={p.is_overseas} lines={[`${p.role === "Wicketkeeper" ? "Keeper" : p.role}, ${p.ipl_team}`, shortFigures(p.name, p.role)]} />
+          <Sticker name={p.name} role={p.role} code={p.ipl_team} overseas={p.is_overseas} lines={[p.role === "Wicketkeeper" ? "Keeper" : p.role, shortFigures(p.name, p.role)]} />
           {onRemove && <button type="button" aria-label={`Remove ${p.name}`} onClick={() => onRemove(p.id)}><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="m3 3 10 10M13 3 3 13" /></svg></button>}
         </li>
       ))}

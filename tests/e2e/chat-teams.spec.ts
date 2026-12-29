@@ -161,7 +161,7 @@ test("players: search and filters, and the list follows the auction", async ({ b
   await csk.rpc("host_hammer");
   await page.getByLabel("Status").selectOption("sold");
   await expect(page.getByText("1 player", { exact: true })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Players" })).toContainText("KKR ₹7");
+  await expect(page.getByRole("region", { name: "Players" })).toContainText("Sold to KKR ₹7 Cr");
 });
 
 test("chat works on a weak 3G phone", async ({ browser }) => {

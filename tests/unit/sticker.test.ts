@@ -2,7 +2,7 @@ import { statSync } from "node:fs";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FRANCHISES } from "../../src/lib/franchises";
-import { figuresOf, fullSeason } from "../../src/lib/room/figures";
+import { figuresOf, fullSeason, longFigures } from "../../src/lib/room/figures";
 import { lookOf, shortName, splitName } from "../../src/lib/sticker";
 
 const names = readFileSync("data/players_2027.csv", "utf8").trim().split("\n").slice(1).map((l) => l.split(",")[0]);
@@ -47,4 +47,11 @@ describe("sounds", () => {
     expect(Math.min(...sizes)).toBeGreaterThan(1000);
     expect(sizes.reduce((a, b) => a + b)).toBeLessThan(300_000);
   });
+});
+
+it("writes a player's last season out in full, both figures for an all-rounder", () => {
+  expect(longFigures("Suryakumar Yadav", "Batter")).toMatch(/^\d+ runs, IPL 20\d\d$/);
+  expect(longFigures("Rashid Khan", "Bowler")).toMatch(/^\d+ wickets, /);
+  expect(longFigures("Shivam Dube", "All-rounder")).toMatch(/^\d+ runs, \d+ wickets?, /);
+  expect(longFigures("Nobody Known", "Batter")).toBeNull();
 });

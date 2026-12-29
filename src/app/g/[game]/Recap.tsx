@@ -46,7 +46,7 @@ export function Recap({ state, team, isAdmin }: { state: RoomState; team: TeamOf
           <ol className={room.players}>
             {biggest(data, 6).map((p) => {
               const t = team(p.participant_id);
-              return <li key={p.player}><Sticker name={p.player} role={p.role} code={t?.code} overseas={p.is_overseas} lines={[`${p.role === "Wicketkeeper" ? "Keeper" : p.role === "All-rounder" ? "All-round" : p.role} to ${t?.code}`]} foot={`₹${crore(p.price_lakh)} Cr`} tone="ink" /></li>;
+              return <li key={p.player}><Sticker name={p.player} role={p.role} code={p.ipl_team} overseas={p.is_overseas} lines={[p.role === "Wicketkeeper" ? "Keeper" : p.role]} strip={t?.colour} foot={<><span>Sold to {t?.code}</span> ₹{crore(p.price_lakh)} Cr</>} /></li>;
             })}
           </ol>
           <h2 className={styles.title}>What each team spent</h2>

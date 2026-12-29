@@ -15,12 +15,11 @@ import styles from "./season.module.css";
 const when = (iso: string | Date) => new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const title = (m: Match) => `${m.home} v ${m.away}`;
 const shortWhen = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-/** "Yours 3, SRH 4, RCB 2": how many players every team has in a match. */
-function counts(playing: ListedPlayer[], myId: string, team: TeamOf, hidden: number): string {
+/** "SRH 4, RCB 2": how many players the other teams have in a match. */
+function rivals(playing: ListedPlayer[], myId: string, team: TeamOf): string {
   const by = new Map<string, number>();
   for (const p of playing) by.set(p.owner_id!, (by.get(p.owner_id!) ?? 0) + 1);
-  const others = [...by].filter(([id]) => id !== myId).sort((a, b) => b[1] - a[1]).map(([id, n]) => `${team(id)?.code} ${n}`);
-  return [`Yours ${by.get(myId) ?? 0}${hidden ? ` (${hidden} not shown)` : ""}`, ...others].join(", ");
+  return [...by].filter(([id]) => id !== myId).sort((a, b) => b[1] - a[1]).map(([id, n]) => `${team(id)?.code} ${n}`).join(", ");
 }
 const PER_PAGE = 6;
 const STANDING: Partial<Record<Standing, string>> = { final: "Final", provisional: "Provisional", incomplete: "Incomplete", late: "No points yet", abandoned: "Abandoned" };
@@ -71,8 +70,9 @@ export function Matches({ myId, isAdmin, isOwner, team, changeKey }: { myId: str
           <p>{STANDING[is] && <em className={styles.tag} data-is={is}>{STANDING[is]}</em>}{info}{m.venue ? `, ${m.venue}` : ""}</p>
           {m.status === "scheduled" && myId && players && (
             <>
+              <p className={styles.yours} data-none={!mine.length || undefined}><b>{mine.length ? `${mine.length} of yours play` : "None of yours play"}</b>{mine.length > 6 && ` (${mine.length - 6} not shown)`}</p>
               {mine.length > 0 && <ul className={styles.faces} aria-hidden="true">{mine.slice(0, 6).map((p) => <li key={p.id}><i><Face name={p.name} role={p.role} code={p.ipl_team} /></i>{shortName(p.name)}</li>)}</ul>}
-              <p>{counts(playing, myId, team, Math.max(0, mine.length - 6))}</p>
+              {playing.length > mine.length && <p>Others: {rivals(playing, myId, team)}</p>}
             </>
           )}
           {m.cards.length > 0 && (
@@ -170,18 +170,18 @@ function Cards({ m, players, myId, team, run, busy }: { m: Match; players: Match
               {surged ? "Used here" : armed === "surge" ? "Tap to confirm" : "Use"}
             </button>
           </div>
-          <div className={styles.card}>
+          <div className={styles.card} data-kill="true">
             <span><b>Kill Switch</b><small>One rival player scores 0 in this match. {left.kills_left} left.</small></span>
+            {left.kills_left > 0 && (
+              <select value={target} aria-label="Player for the Kill Switch" onChange={(e) => { setTarget(e.target.value); setArmed(null); }}>
+                <option value="">Choose a rival’s player</option>
+                {targets.map((p) => <option key={p.player_id} value={p.player_id}>{p.name} ({team(p.owner_id)?.code})</option>)}
+              </select>
+            )}
             <button type="button" disabled={busy || left.kills_left < 1 || !target} data-armed={armed === "kill"} onClick={() => tap("kill")}>
               {armed === "kill" ? "Tap to confirm" : "Use"}
             </button>
           </div>
-          {left.kills_left > 0 && (
-            <select value={target} aria-label="Player for the Kill Switch" onChange={(e) => { setTarget(e.target.value); setArmed(null); }}>
-              <option value="">Choose a rival’s player</option>
-              {targets.map((p) => <option key={p.player_id} value={p.player_id}>{p.name} ({team(p.owner_id)?.code})</option>)}
-            </select>
-          )}
           {armed && <p className={room.hint}>This can’t be cancelled, and everyone sees it in the chat.</p>}
         </>
       )}

@@ -107,6 +107,8 @@ Short records of choices that shape the project. Newest last.
 | 101 | 2026-12-28 | The real 2025 and 2026 seasons are kept in the repository (`scripts/bots/season-*.json`, from Cricsheet, points by our own scoring). Players who changed team play for their team of 2027 | Repeatable, and nothing is downloaded for a test | A download for every run; made-up points |
 | 102 | 2026-12-28 | A player who was traded and then became free before Monday starts for his third team on Monday, not at once | His old team still scores with him until Monday, so his points counted twice. Found by the bots | Ending his time at the old team early |
 | 103 | 2026-12-29 | A release only starts when CI passed on `main` for exactly that commit. Staging still deploys at once | Owner's choice: a broken version must not reach the live site, and staging should stay fast | Both wait (7 minutes more for every change); neither |
+| 104 | 2026-12-29 | On every player card the photo is his real life (IPL team, overseas), and what lies below or beside it is the game (who has him, price, how he came). Icons always stand with their word. Squads show three cards in a row, the Players tab one player per row | Owner's choice; IPL team and buyer were easy to mix up, and names ended in dots | Four cards in a row; letters such as M for Marquee |
+| 105 | 2026-12-29 | Bugs are kept in GitHub Issues with two labels: major or minor, and fix now, next release or later. Security problems are not written there, because the repo is public | Owner's idea; a list that closes itself with the fix | A file in the repo |
 
 ## Staying on free plans
 

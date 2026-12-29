@@ -35,7 +35,7 @@ describe("RTM", () => {
 });
 
 it("ranks auction buys without retentions, and adds up spending with them", () => {
-  const p = (player: string, participant_id: string, price_lakh: number, via: Purchase["via"]): Purchase => ({ player, participant_id, price_lakh, via, role: "Batter", is_overseas: false });
+  const p = (player: string, participant_id: string, price_lakh: number, via: Purchase["via"]): Purchase => ({ player, participant_id, price_lakh, via, role: "Batter", ipl_team: "MI", is_overseas: false });
   const all = [p("Kept", "a", 1800, "retained"), p("X", "a", 500, "auction"), p("Y", "b", 900, "marquee"), p("Z", "b", 900, "rtm")];
   expect(biggest(all, 2).map((x) => x.player)).toEqual(["Y", "Z"]);
   expect(spending(all)).toEqual([{ participant_id: "a", total: 2300, retained: 1800, bought: 500, players: 2 }, { participant_id: "b", total: 1800, retained: 0, bought: 1800, players: 2 }]);

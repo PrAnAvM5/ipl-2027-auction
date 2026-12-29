@@ -42,8 +42,13 @@ test("an admin pastes the auction result, fixes a mistake, saves, and everyone s
     await expect(p.getByText(/fewer than 18|You need 18/)).toHaveCount(0);
     await teams.getByRole("button", { name: /^CSK/ }).click();
     await expect(teams).toContainText("Suryakumar Yadav");
-    await expect(teams).toContainText("Marquee set");
-    await expect(teams).toContainText("₹14.5");
+    await expect(teams.getByRole("listitem").filter({ hasText: "Suryakumar Yadav" }).last()).toContainText(/MI.*₹14.5 CrMarquee/);
+    // Only the players of one IPL team, for whoever thinks about a Power Surge.
+    await teams.getByRole("button", { name: /from MI$/ }).click();
+    await expect(teams).toContainText("Suryakumar Yadav");
+    await expect(teams).not.toContainText("Ruturaj Gaikwad");
+    await teams.getByRole("button", { name: /from MI$/ }).click();
+    await expect(teams).toContainText("Ruturaj Gaikwad");
   }
   await page.goto("/g/1/admin");
   await other.getByRole("link", { name: /^Auction/ }).click(); // the finished auction, as a recap
@@ -52,7 +57,7 @@ test("an admin pastes the auction result, fixes a mistake, saves, and everyone s
   await expect(recap.getByLabel("Team")).toHaveCount(0); // the long list only opens on request
   await recap.getByRole("button", { name: "See every sale (20)" }).click();
   await recap.getByLabel("Team").selectOption({ label: "Chennai Super Kings" });
-  await expect(recap).toContainText("Marquee set");
+  await expect(recap).toContainText("Marquee");
   await other.goto("/g/1#players");
   await other.getByLabel("Status").selectOption("sold");
   await expect(other.getByText("20 players")).toBeVisible();

@@ -112,7 +112,7 @@ export function Thread({ feed, myId, canSend, team, onSend }: {
           const mine = x.participant_id === myId;
           return (
             <div key={x.key} className={styles.message} data-mine={mine}>
-              <span className={styles.from}>
+              <span className={styles.sender}>
                 <i style={{ background: team(x.participant_id)?.colour }} aria-hidden="true" />
                 {mine ? "You" : team(x.participant_id)?.code ?? "Admin"}
                 {x.created_at && <time dateTime={x.created_at}>{shortTime(x.created_at)}</time>}

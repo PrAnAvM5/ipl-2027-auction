@@ -1,9 +1,10 @@
 "use client";
 import { useState } from "react";
-import { shortFigures } from "@/lib/room/figures";
-import { Sticker } from "@/components/Sticker";
+import { longFigures } from "@/lib/room/figures";
+import { How, Photo } from "@/components/Sticker";
 import { crore } from "@/lib/money";
 import { acquired, filterPlayers, type ListedPlayer, STATUS_FILTERS, type StatusFilter } from "@/lib/room/players";
+import { textOn } from "@/lib/room/state";
 import { useMore } from "@/lib/useMore";
 import { useRpc } from "@/lib/season/useRpc";
 import styles from "./room.module.css";
@@ -44,16 +45,34 @@ export function Players({ changeKey, team }: { changeKey: string; team: (id: str
       <p className={styles.hint} aria-live="polite">
         {players ? `${shown.length} player${shown.length === 1 ? "" : "s"}` : failed ? "Couldn’t load the players. Go back and try again." : "Loading…"}
       </p>
-      <ul className={styles.players}>
+      <ul className={styles.everyone}>
         {some.map((p) => (
-          <li key={p.id}>
-            <Sticker name={p.name} role={p.role} code={p.ipl_team} overseas={p.is_overseas} tone={p.status === "live" ? "now" : p.status === "sold" || p.status === "unsold" ? "ink" : "plain"}
-              lines={[`${p.role === "Wicketkeeper" ? "Keeper" : p.role}, ${p.ipl_team}`, [!p.is_capped && "Uncapped", p.status === "sold" ? acquired(p.via) : p.status === "marquee" ? "settled offline" : p.status === "upcoming" ? p.set ?? "no set yet" : null].filter(Boolean).join(", "), shortFigures(p.name, p.role)]}
-              foot={p.status === "sold" ? `${team(p.owner_id)?.code} ₹${crore(p.price_lakh ?? 0)}` : p.status === "live" ? "On now" : p.status === "unsold" ? "Unsold" : p.status === "marquee" ? "Marquee" : `Base ₹${crore(p.base_lakh)}`} />
-          </li>
+          <Row key={p.id} p={p} team={team(p.owner_id)} />
         ))}
       </ul>
       {more}
     </section>
+  );
+}
+
+/** One player over the whole width. The photo is his real life, the strip on the right is this game. */
+function Row({ p, team }: { p: ListedPlayer; team: { code: string; colour: string } | null }) {
+  const way = p.status === "sold" ? acquired(p.via) : "";
+  return (
+    <li data-now={p.status === "live" || undefined}>
+      <div className={styles.shot}><Photo name={p.name} role={p.role} code={p.ipl_team} overseas={p.is_overseas} /></div>
+      <div className={styles.about1}>
+        <b>{p.name}</b>
+        <span>{p.role === "Wicketkeeper" ? "Keeper" : p.role}{p.is_capped ? "" : ", uncapped"}</span>
+        <span>{longFigures(p.name, p.role) ?? "No T20 figures yet"}</span>
+      </div>
+      <div className={styles.fate} data-is={p.status} style={team && p.status === "sold" ? { background: team.colour, color: textOn(team.colour) } : undefined}>
+        {p.status === "sold" ? <><span>{way === "Retained" ? "Kept by" : way === "Traded" || way === "Replacement" ? "Now at" : "Sold to"} {team?.code}</span> <b>₹{crore(p.price_lakh ?? 0)} Cr</b>{way && <How way={way} />}</>
+          : p.status === "live" ? <b>On now</b>
+          : p.status === "unsold" ? <b>Unsold</b>
+          : p.status === "marquee" ? <><b>Marquee</b> <span>settled offline</span></>
+          : <><span>{p.set ?? "No set yet"}</span> <b>₹{crore(p.base_lakh)} Cr</b> <span>base price</span></>}
+      </div>
+    </li>
   );
 }

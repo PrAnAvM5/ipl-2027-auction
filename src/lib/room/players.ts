@@ -31,7 +31,7 @@ export function filterPlayers(all: ListedPlayer[], f: { text: string; role: stri
 }
 
 const VIA: Record<string, string> = {
-  retained: "Retained", marquee: "Marquee set", auction: "", rtm: "RTM", trade: "Traded", replacement: "Replacement", admin: "Added by admin",
+  retained: "Retained", marquee: "Marquee", auction: "Auction", rtm: "RTM", trade: "Traded", replacement: "Replacement", admin: "Added by admin",
 };
-/** How a team got a player; empty for a normal auction buy. */
+/** How a team got a player, in one word. */
 export const acquired = (via: string | null) => (via ? VIA[via] ?? "" : "");

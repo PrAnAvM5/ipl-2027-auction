@@ -1,6 +1,7 @@
 export interface Purchase {
   player: string;
   role: string;
+  ipl_team: string;
   is_overseas: boolean;
   participant_id: string;
   price_lakh: number;
