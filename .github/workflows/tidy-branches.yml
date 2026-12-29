@@ -1,0 +1,37 @@
+name: Tidy branches
+run-name: Tidy branches (${{ inputs.mode }})
+# By hand only. "list" shows what would go; "delete" deletes it. Merged work stays in main, and the run's log keeps
+# each branch's last commit, so a branch can be made again.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: What to do
+        type: choice
+        options: [list, delete]
+        default: list
+      extra:
+        description: Branches that may go although they aren't merged (names, with spaces between)
+        type: string
+        default: diag/game1-state test/cricketdata test/look
+
+permissions: {}
+
+jobs:
+  tidy:
+    name: Tidy branches
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - run: |
+          read -ra extra <<< "$EXTRA"
+          scripts/tidy_branches.sh "$GITHUB_REPOSITORY" "$MODE" "${extra[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.mode }}
+          EXTRA: ${{ inputs.extra }}
