@@ -79,7 +79,7 @@ jobs:
       # One request, once a day at most. When Cricsheet wants a person instead, the season is a made-up one.
       - id: day
         run: echo "day=$(date +%F)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v6
         id: had
         with:
           path: ${{ runner.temp }}/cricsheet
@@ -97,7 +97,7 @@ jobs:
           else
             rm -f "$RUNNER_TEMP/cricsheet/ipl.zip"; echo "Cricsheet asked for a person, so this is a made-up season."; echo "FILE=made-up" >> "$GITHUB_ENV"
           fi
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@v6
         if: env.FILE != 'made-up' && steps.had.outputs.cache-hit != 'true'
         with:
           path: ${{ runner.temp }}/cricsheet
@@ -162,7 +162,7 @@ jobs:
       # One download a day at most: Cricsheet is a free site run by volunteers.
       - id: day
         run: echo "day=$(date +%F)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/cricsheet
           key: cricsheet-ipl-${{ steps.day.outputs.day }}

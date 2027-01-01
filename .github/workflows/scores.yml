@@ -76,7 +76,7 @@ jobs:
         with:
           node-version-file: .nvmrc
       # Kept between runs, so every scorecard is asked for once. A cache, because an artifact here can be downloaded by anyone.
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v6
         with:
           path: ${{ runner.temp }}/cards
           key: cards-${{ github.run_id }}-${{ github.run_attempt }}
@@ -84,7 +84,7 @@ jobs:
       - run: node --experimental-strip-types scripts/fetch_cards.ts "$RUNNER_TEMP/cards" 2027
         env:
           CRICKETDATA_KEY: ${{ secrets.CRICKETDATA_KEY }}
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@v6
         with:
           path: ${{ runner.temp }}/cards
           key: cards-${{ github.run_id }}-${{ github.run_attempt }}
@@ -100,7 +100,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v6
         with:
           path: ${{ runner.temp }}/cards
           key: cards-${{ github.run_id }}-${{ github.run_attempt }}
@@ -123,7 +123,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v6
         with:
           path: ${{ runner.temp }}/cards
           key: cards-${{ github.run_id }}-${{ github.run_attempt }}
